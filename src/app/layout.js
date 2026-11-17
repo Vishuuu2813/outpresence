@@ -1,4 +1,5 @@
 import './globals.css';
+import { AuthProvider } from '@/components/auth/AuthProvider.jsx';
 
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
@@ -40,7 +41,9 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-white text-ink-900 antialiased">{children}</body>
+      <body className="min-h-screen bg-white text-ink-900 antialiased">
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   );
 }
