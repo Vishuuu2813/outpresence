@@ -19,10 +19,10 @@ dist/
 .env.test.local
 .env.production.local
 
-# uploads / generated assets
-public/uploads/
-public/generated/
-uploads/
+# runtime uploads (root only - keep src/app/uploads tracked)
+/public/uploads/
+/public/generated/
+/uploads/
 
 # logs
 npm-debug.log*
