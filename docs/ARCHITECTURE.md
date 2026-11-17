@@ -130,6 +130,15 @@ A diner taps the stand → `/r/:slug` (or `/p/:slug` directly) → the profile r
 with its Google review link → the app records `scan` analytics → the diner is nudged
 to Google.
 
+Both surfaces are idiomatic server code, never the legacy controller:
+
+| File | Job |
+| --- | --- |
+| `src/services/profileService.js` | identifier resolution (slug, `previousSlugs`, `qrPermanentId`, `_id`, asset code), profile read, visit analytics, `qrRedirectMode` → URL |
+| `src/app/p/[slug]/page.js` | server component + `generateMetadata`; `?src=qr\|nfc` decides `qr_visit` vs `profile_view` |
+| `src/app/r/[slug]/route.js` | 302 to profile, Google, WhatsApp, website or a custom URL; crawler UAs go to the profile so OG tags render |
+| `src/app/api/qrcodes/[code]/route.js` | printed-card fallback; an unassigned card answers `isUnassignedAsset` and `/p/<code>` offers on-scan pairing |
+
 `/api/reviews/generate-draft` is the AI step: it reads the business profile and recent
 keywords, calls OpenAI/Gemini, and stores a `ReviewDraft`. Without an API key the
 service returns a deterministic template - the flow never hard-fails on a missing key.
@@ -178,6 +187,16 @@ POST             /api/uploads
 POST             /api/uploads/base64
 POST             /api/uploads/proxy
 GET              /uploads/:path*            (disk streaming, not under /api)
+```
+
+**Public pages and metadata routes** (server components, not bridged):
+
+```
+GET              /p/:slug                  SSR profile + OpenGraph/Twitter/JSON-LD
+GET              /r/:slug                  scan redirect, honours qrRedirectMode
+GET              /api/qrcodes/:code        printed-card fallback
+GET              /robots.txt               app/robots.js
+GET              /sitemap.xml              app/sitemap.js (active businesses)
 ```
 
 **Bridged** (legacy controller through `expressRoute`, grouped by area):

@@ -20,7 +20,11 @@ printable QR/NFC assets, and owner analytics. Multi-tenant.
 Verified by `npm run build` and manual smoke tests:
 
 - **Landing page** (`/`), **register**, **login**, **dashboard shell** with business list.
-- **46 API routes** with full parity with the old Express server:
+- **Public surface**: `/p/[slug]` server-rendered profile (OpenGraph, Twitter and
+  LocalBusiness JSON-LD, `?src=qr` attribution, AI review assistant), `/r/[slug]` scan
+  redirect honouring `qrRedirectMode`, `/api/qrcodes/[code]` printed-card fallback,
+  `robots.txt` + `sitemap.xml`. All reads go through `src/services/profileService.js`.
+- **47 API routes** with full parity with the old Express server:
   - auth: register, login, me, change-password
   - businesses: list, get, create, update, delete (slug history, owner provisioning, cascade delete)
   - profiles: dashboard read/update, public read by slug, QR/NFC asset pairing
@@ -35,12 +39,9 @@ Verified by `npm run build` and manual smoke tests:
 
 ## 2. What is NOT built yet (this is the work)
 
-1. `/p/[slug]` - public profile page + social/SEO metadata (the core product surface)
-2. `/r/[slug]` - scan redirect honouring `qrRedirectMode` + unassigned `QrCodeAsset` fallback
-3. `robots.txt` / `sitemap.xml`
-4. Dashboard sub-pages: profile editor, QR assets, review drafts, analytics, billing
-5. `/admin` console UI (users, bulk QR registry, AI settings) + card studio
-6. Tests, Redis rate limiting, object storage
+1. Dashboard sub-pages: profile editor, QR assets, review drafts, analytics, billing
+2. `/admin` console UI (users, bulk QR registry, AI settings) + card studio
+3. Tests, Redis rate limiting, object storage
 
 Details, ordering and checkboxes: `plan.md` section 7.
 

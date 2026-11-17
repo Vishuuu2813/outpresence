@@ -65,7 +65,7 @@ src/
     page.js                   marketing landing page
     api/.../route.js          one file per URL - see section 5
     uploads/[...path]/route.js  streams <cwd>/uploads/* (uploads live outside /public)
-  components/                 shared UI (ui/, review/, qr/, card-studio/)
+  components/                 shared UI (ui/, profile/, review/, qr/, card-studio/)
   constants/index.js          roles, events, categories, themes
   controllers/                legacy Express controllers (see section 6)
   lib/
@@ -131,8 +131,15 @@ Ported from Express through `expressRoute()` (behaviour identical):
 | AI admin  | `GET/PUT ai-settings`, `ai-generate-prompt`, `generate-stand-image`, `bake-stand-artwork`, `scrape-google-profile`                          |
 | Uploads   | `POST /api/uploads` (multipart), `POST /api/uploads/base64`, `GET /api/uploads/proxy?url=`, `GET /uploads/[...path]`                        |
 
-Not yet ported: `/p/:slug` (public profile page + crawler social preview), `/r/:slug`
-redirect, `robots.txt`, `sitemap.xml`. These become real Next.js pages/metadata - see 7.1.
+Public surface (idiomatic, no legacy controller - all reads go through
+`src/services/profileService.js`):
+
+| Route | Purpose |
+| --- | --- |
+| `GET /p/:slug` | server-rendered profile + `generateMetadata` (OpenGraph, Twitter, LocalBusiness JSON-LD); `?src=qr\|nfc` attribution |
+| `GET /r/:slug` | scan redirect honouring `qrRedirectMode`; crawlers are sent to the profile |
+| `GET /api/qrcodes/:code` | printed-card fallback: assigned business, or `isUnassignedAsset` |
+| `GET /robots.txt` `/sitemap.xml` | `app/robots.js`, `app/sitemap.js` |
 
 ## 6. The legacy controller layer (important)
 
@@ -153,16 +160,17 @@ Rules for working with them:
 
 ## 7. Roadmap
 
-### 7.1 Phase 1 - public surface (next)
+### 7.1 Phase 1 - public surface (shipped)
 
-- [ ] `src/app/p/[slug]/page.js` - server-rendered profile, `generateMetadata` for social
+- [x] `src/app/p/[slug]/page.js` - server-rendered profile, `generateMetadata` for social
       cards (replaces `renderSocialPreviewOrRedirect`), `?src=qr` attribution.
-- [ ] `src/app/r/[slug]/route.js` - fast redirect honouring `qrRedirectMode`
+- [x] `src/app/r/[slug]/route.js` - fast redirect honouring `qrRedirectMode`
       (`smart_review` → `/p/slug`, `direct_google`, `whatsapp`, `website`, `custom`).
-- [ ] `src/app/api/qrcodes/[code]/route.js` fallback so an unassigned printed card still
+- [x] `src/app/api/qrcodes/[code]/route.js` fallback so an unassigned printed card still
       resolves and increments `scanCount`.
-- [ ] `robots.txt` + `sitemap.xml` via `app/robots.js` and `app/sitemap.js`.
-- [ ] Port `PublicProfilePage` + `ReviewAssistantModal` from the old client.
+- [x] `robots.txt` + `sitemap.xml` via `app/robots.js` and `app/sitemap.js`.
+- [x] Port `PublicProfilePage` + `ReviewAssistantModal` from the old client
+      (`src/components/profile/*`, plus on-scan asset activation).
 
 ### 7.2 Phase 2 - authenticated app
 

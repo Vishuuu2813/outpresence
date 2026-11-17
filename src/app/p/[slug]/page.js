@@ -1,0 +1,131 @@
+import { cache } from 'react';
+import { headers } from 'next/headers';
+import { notFound } from 'next/navigation';
+import { PublicProfilePage } from '@/components/profile/PublicProfilePage.jsx';
+import { UnassignedAssetPage } from '@/components/profile/UnassignedAssetPage.jsx';
+import { ENV } from '@/lib/env.js';
+import { connectDB } from '@/lib/mongodb.js';
+import { ensureProfile, getPublicProfile, trackPublicVisit } from '@/services/profileService.js';
+
+// Profile data is per-business and per-scan: never prerender at build time.
+export const dynamic = 'force-dynamic';
+
+// One DB read per request even though generateMetadata and the page both need it.
+const loadProfile = cache(async (slug) => {
+  await connectDB();
+  return getPublicProfile(slug);
+});
+
+function localBusinessJsonLd(business, profile, canonicalUrl) {
+  const address = business.address || {};
+  const socials = business.socialLinks || {};
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'LocalBusiness',
+    name: business.name,
+    url: canonicalUrl,
+    description: profile?.seo?.metaDescription || business.description || business.tagline || undefined,
+    image: profile?.seo?.ogImageUrl || profile?.branding?.coverImageUrl || business.logoUrl || undefined,
+    telephone: business.phone || undefined,
+    email: business.email || undefined,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: address.street || undefined,
+      addressLocality: address.city || undefined,
+      addressRegion: address.state || undefined,
+      postalCode: address.zip || undefined,
+      addressCountry: address.country || undefined,
+    },
+    openingHoursSpecification: (business.openingHours || [])
+      .filter((entry) => entry?.day && !entry.isClosed)
+      .map((entry) => ({
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: entry.day,
+        opens: entry.open,
+        closes: entry.close,
+      })),
+    sameAs: [socials.instagram, socials.facebook, socials.youtube, socials.twitter].filter(Boolean),
+  };
+}
+
+export async function generateMetadata({ params }) {
+  const { slug } = await params;
+  const { business, profile } = await loadProfile(slug);
+
+  if (!business) {
+    return {
+      title: 'Profile not found',
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const origin = ENV.APP_URL.replace(/\/+$/, '');
+  const canonicalUrl = `${origin}/p/${business.slug}`;
+  const location = business.address?.city ? ` in ${business.address.city}` : '';
+  const title = profile?.seo?.metaTitle || `${business.name}${location}`;
+  const description =
+    profile?.seo?.metaDescription ||
+    business.tagline ||
+    business.description?.slice(0, 160) ||
+    `Visit ${business.name}${location}. Read verified customer reviews and share your feedback.`;
+  const image =
+    profile?.seo?.ogImageUrl || profile?.branding?.coverImageUrl || business.logoUrl || '';
+
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: canonicalUrl },
+    robots: { index: true, follow: true },
+    openGraph: {
+      // Next only accepts its own OG type union ('website' | 'profile' | 'article' ...);
+      // the schema.org LocalBusiness identity comes from the JSON-LD block below.
+      type: 'website',
+      url: canonicalUrl,
+      siteName: business.name,
+      title,
+      description,
+      ...(image ? { images: [{ url: image, alt: business.name }] } : {}),
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      ...(image ? { images: [image] } : {}),
+    },
+  };
+}
+
+export default async function PublicProfileRoute({ params, searchParams }) {
+  const { slug } = await params;
+  const query = (await searchParams) || {};
+  const { business, profile: storedProfile, asset, isUnassignedAsset } = await loadProfile(slug);
+
+  // A printed card with no business yet: activation, not a 404.
+  if (isUnassignedAsset) return <UnassignedAssetPage asset={asset} />;
+
+  if (!business) notFound();
+
+  const profile = await ensureProfile(business._id, storedProfile);
+
+  const requestHeaders = await headers();
+  trackPublicVisit({
+    business,
+    source: query.src || 'direct',
+    fingerprint: query.fp || '',
+    referrer: requestHeaders.get('referer') || '',
+    userAgent: requestHeaders.get('user-agent') || '',
+  });
+
+  const canonicalUrl = `${ENV.APP_URL.replace(/\/+$/, '')}/p/${business.slug}`;
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd(business, profile, canonicalUrl)) }}
+      />
+      <PublicProfilePage business={business} profile={profile} />
+    </>
+  );
+}
