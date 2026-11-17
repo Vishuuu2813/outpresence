@@ -1,5 +1,8 @@
 # OutPresence
 
+> **Starting here?** Read [`START.md`](START.md) first - it states where the build stands and
+> contains the one-line prompt that resumes work. Then `plan.md` for the roadmap.
+
 Reputation and presence platform for local businesses: a public profile per business, an AI
 review assistant that turns guests into published Google reviews, printable QR/NFC assets and
 owner analytics.
@@ -56,6 +59,7 @@ phased roadmap and `AGENTS.md` for repo conventions.
 
 | Document                             | Read it when                                              |
 | ------------------------------------ | --------------------------------------------------------- |
+| [`START.md`](START.md)               | You are new here or resuming - start with this one        |
 | [`plan.md`](plan.md)                 | You want to know what is done and what is next            |
 | [`docs/SETUP.md`](docs/SETUP.md)     | You are running the project for the first time            |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | You are about to add an endpoint, page or model  |

@@ -1,8 +1,8 @@
 # AGENTS.md - working rules for OutPresence
 
-Read `plan.md` first. It holds the product definition, the endpoint map and the roadmap.
-Then `docs/ARCHITECTURE.md` for how a request flows. If you are resuming in a fresh chat,
-`docs/BOOTSTRAP_PROMPT.md` has the exact prompt to start from.
+Read `START.md` first: it states what already works, what is left, and the exact prompt that
+resumes the build. Then `plan.md` (product definition, endpoint map, roadmap) and
+`docs/ARCHITECTURE.md` (how a request flows).
 
 ## Commands
 
