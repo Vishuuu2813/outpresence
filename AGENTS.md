@@ -1,6 +1,8 @@
 # AGENTS.md - working rules for OutPresence
 
 Read `plan.md` first. It holds the product definition, the endpoint map and the roadmap.
+Then `docs/ARCHITECTURE.md` for how a request flows. If you are resuming in a fresh chat,
+`docs/BOOTSTRAP_PROMPT.md` has the exact prompt to start from.
 
 ## Commands
 
@@ -9,6 +11,7 @@ npm install          # once
 npm run dev          # http://localhost:3000
 npm run build        # must pass before any commit is considered done
 npm start            # production server
+npm run seed         # idempotent plans (+ super admin via SEED_ADMIN_PASSWORD)
 ```
 
 ## Where things live
@@ -54,3 +57,6 @@ npm start            # production server
   excluding the route.
 - After finishing a logical change: commit with a `feat:` / `fix:` / `docs:` prefix naming the
   area, and push to `origin/main`.
+- Keep `plan.md` true. A feature is not done until its checkbox is ticked in the same commit.
+- New env var: update `src/lib/env.js`, `.env.example` and the table in `docs/SETUP.md` together.
+- No separate Express server, no `pages/` directory, no TypeScript migration mid-task.

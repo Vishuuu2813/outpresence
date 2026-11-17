@@ -12,6 +12,7 @@ multi-tenant API.
 ```bash
 npm install
 cp .env.example .env.local     # then fill in MONGODB_URI and JWT_SECRET
+npm run seed                   # plans (+ super admin if SEED_ADMIN_PASSWORD is set)
 npm run dev                    # http://localhost:3000
 ```
 
@@ -21,6 +22,8 @@ Check the API is alive:
 curl http://localhost:3000/api/health
 ```
 
+Full walkthrough, env reference and troubleshooting: [`docs/SETUP.md`](docs/SETUP.md).
+
 ## Scripts
 
 | Script          | What it does                          |
@@ -28,7 +31,7 @@ curl http://localhost:3000/api/health
 | `npm run dev`   | Next dev server with hot reload        |
 | `npm run build` | Production build (must pass)           |
 | `npm start`     | Serve the production build             |
-| `npm run seed`  | Seed plans + a super admin (planned)   |
+| `npm run seed`  | Idempotent plans + optional super admin |
 
 ## What works today
 
@@ -49,16 +52,29 @@ The marketing landing page exists; the authenticated dashboard, admin console an
 `/p/<slug>` page still need their UI ported from the previous client. See `plan.md` for the
 phased roadmap and `AGENTS.md` for repo conventions.
 
+## Documentation
+
+| Document                             | Read it when                                              |
+| ------------------------------------ | --------------------------------------------------------- |
+| [`plan.md`](plan.md)                 | You want to know what is done and what is next            |
+| [`docs/SETUP.md`](docs/SETUP.md)     | You are running the project for the first time            |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | You are about to add an endpoint, page or model  |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | You are about to open a PR                                |
+| [`AGENTS.md`](AGENTS.md)             | You are an AI agent (or reviewing one)                    |
+| [`docs/BOOTSTRAP_PROMPT.md`](docs/BOOTSTRAP_PROMPT.md) | You want to resume this build in a fresh chat |
+
 ## Project structure
 
 ```
 src/app          routes (pages + API route handlers)
 src/components   shared UI
+src/constants    roles, statuses, enums
 src/controllers  legacy Express controllers (bridged - see plan.md §6)
 src/lib          env, db, auth, http helpers, adapters, utils
 src/models       Mongoose schemas
 src/services     business logic
 uploads/         runtime files (git-ignored)
+scripts/         seed + one-off maintenance scripts
 ```
 
 ## Environment variables
@@ -67,7 +83,8 @@ See [`.env.example`](./.env.example). The important ones:
 
 - `MONGODB_URI` - OutPresence's own database.
 - `JWT_SECRET` / `JWT_EXPIRES_IN` - API tokens.
-- `NEXT_PUBLIC_APP_URL` / `APP_URL` - public origin used for absolute asset + QR URLs.
+- `APP_URL` / `CLIENT_URL` - public origin used for absolute asset + QR URLs.
+- `PUBLIC_PROFILE_DOMAIN` - domain printed on QR/NFC cards.
 - `OPENAI_API_KEY`, `OPENAI_MODEL`, `GEMINI_API_KEY` - review generation.
 - `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` - billing.
 

@@ -6,6 +6,17 @@
 
 Last updated: 2026-11-17
 
+## 0. Reading order
+
+| Document | Use it for |
+| -------- | ---------- |
+| `plan.md` (this file) | product definition, endpoint map, roadmap |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | request lifecycle, guards, data model, how to add a feature |
+| [`docs/SETUP.md`](docs/SETUP.md) | first run, env reference, troubleshooting, deploy |
+| [`docs/BOOTSTRAP_PROMPT.md`](docs/BOOTSTRAP_PROMPT.md) | copy-paste prompts to cold-start or resume this build in Qoder |
+| [`AGENTS.md`](AGENTS.md) | hard rules for agents (and humans) editing this repo |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | branch, commit, PR checklist |
+
 ---
 
 ## 1. What OutPresence is
