@@ -155,12 +155,14 @@ Rules for working with them:
 
 ### 7.2 Phase 2 - authenticated app
 
-- [ ] `(auth)` group: `/login`, `/register` with an `AuthProvider` (client context, token in
-      `localStorage` + httpOnly cookie mirror).
-- [ ] `(dashboard)` group with layout + sidebar: overview, profile editor, QR assets,
-      review drafts, analytics, billing.
-- [ ] Replace `client/src/services/api.js` with `src/lib/client/api.js` (single fetch wrapper,
-      bearer injection, JSON envelope unwrapping, 401 → logout).
+- [x] `(auth)` group: `/login` and `/register` with `AuthProvider` (client context, JWT in
+      `localStorage` mirrored to a cookie so server components can read it).
+- [x] `(dashboard)` group shell: guarded layout + sidebar (overview, businesses, profile, QR,
+      reviews, analytics, billing).
+- [x] Dashboard overview reads `/api/businesses` through `src/lib/client/api.js`.
+- [x] Design-system primitives for the new brand tokens: `Button`, `Input`/`Textarea`,
+      `Card`/`StatCard`, `Badge`.
+- [ ] Remaining dashboard pages: profile editor, QR assets, review drafts, analytics, billing.
 - [ ] Server components read directly from services where possible; keep `'use client'`
       only for interactive islands.
 
