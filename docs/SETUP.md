@@ -97,6 +97,11 @@ PowerShell:
 $env:SEED_ADMIN_PASSWORD="changeme123"; npm run seed
 ```
 
+Expected output ends with `done`. Node prints a `MODULE_TYPELESS_PACKAGE_JSON`
+warning because `src/**` is ESM while `package.json` has no `type` field (the config
+files are CommonJS) - Node detects the module type and the seed runs normally. It is
+noise, not a failure.
+
 ---
 
 ## 5. Run it
@@ -153,6 +158,7 @@ works with `next start` and in Docker, but **not** on Vercel's read-only filesys
 | `Cannot find module 'sharp'`                                   | `npm rebuild sharp`, or install the platform binary for your OS.            |
 | Port 3000 already in use                                        | `npm run dev -- -p 3001` (and update `APP_URL`).                            |
 | AI drafting returns a canned template                           | No `OPENAI_API_KEY` / `GEMINI_API_KEY` set - this is the intended fallback.  |
+| `MODULE_TYPELESS_PACKAGE_JSON` warning from `npm run seed`      | Expected: `src/**` is ESM, the config files are CJS. Harmless.              |
 | Build fails on `await params`                                   | Next 15 requires `const { slug } = await context.params`.                   |
 
 ---
