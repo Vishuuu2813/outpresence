@@ -1,0 +1,56 @@
+# AGENTS.md - working rules for OutPresence
+
+Read `plan.md` first. It holds the product definition, the endpoint map and the roadmap.
+
+## Commands
+
+```bash
+npm install          # once
+npm run dev          # http://localhost:3000
+npm run build        # must pass before any commit is considered done
+npm start            # production server
+```
+
+## Where things live
+
+- New endpoint: `src/services/<domain>Service.js` + `src/app/api/<path>/route.js`.
+  Route handler shape:
+
+  ```js
+  import { handler, success, readJson } from '@/lib/http.js';
+  import { requireUser } from '@/lib/auth.js';
+
+  export const GET = handler(async (request) => {
+    const user = await requireUser(request);
+    return success(await listThings(user));
+  });
+  ```
+
+- Business rules never live in a route file. Route = parse, guard, call service, return.
+- `src/controllers/*` is the legacy Express layer. It is wired through
+  `src/lib/expressBridge.js`. Fix bugs there, but do not add features there - write a service.
+- `src/models/*` owns the data contract. Renaming a field means migrating data first.
+- Client-only code (hooks, context, canvas) must start with `'use client'`.
+
+## Conventions
+
+- ESM everywhere, `.js` extensions in relative imports, `@/` alias for `src/`.
+- Errors: `throw badRequest('...')`, `unauthorized()`, `forbidden()`, `notFound()`,
+  `new ApiError(message, status)`. Never hand-roll an error response.
+- Response envelope is fixed: `{ success: true, data, message?, count? }` or
+  `{ success: false, error: { message, details? } }`. Do not invent new shapes.
+- Auth stays JWT in `Authorization: Bearer`. Guards: `requireUser`, `requireSuperAdmin`,
+  `requireTenant(request, businessId, user)`.
+- Every business-scoped route must enforce tenant isolation.
+- Comments: sparse, and only when they explain a decision (why, not what).
+
+## Guardrails
+
+- Never commit `.env*` files. Secrets only in `.env.local`.
+- Never remove the slug history logic in `businessService.updateBusiness` - printed QR codes
+  depend on it.
+- Never make model collection names configurable per environment; production data is live.
+- `npm run build` must pass. If a ported controller breaks the build, fix it rather than
+  excluding the route.
+- After finishing a logical change: commit with a `feat:` / `fix:` / `docs:` prefix naming the
+  area, and push to `origin/main`.
