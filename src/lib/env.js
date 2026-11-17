@@ -9,6 +9,10 @@ const toInt = (value, fallback) => {
 export const ENV = {
   NODE_ENV: process.env.NODE_ENV || 'development',
   APP_URL: process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
+  // Same origin as APP_URL in a single Next.js deployment; kept as a separate
+  // key because the ported controllers still reference CLIENT_URL.
+  CLIENT_URL:
+    process.env.CLIENT_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
   PUBLIC_PROFILE_DOMAIN:
     process.env.PUBLIC_PROFILE_DOMAIN ||
     process.env.NEXT_PUBLIC_APP_URL ||
@@ -18,6 +22,7 @@ export const ENV = {
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
   OPENAI_API_KEY: process.env.OPENAI_API_KEY || '',
   OPENAI_MODEL: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+  GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
   AI_PROVIDER: process.env.AI_PROVIDER || 'openai',
   RAZORPAY_KEY_ID: process.env.RAZORPAY_KEY_ID || '',
   RAZORPAY_KEY_SECRET: process.env.RAZORPAY_KEY_SECRET || '',

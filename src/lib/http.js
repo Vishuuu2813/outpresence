@@ -19,10 +19,10 @@ export const unauthorized = (message = 'Authentication required.') => new ApiErr
 export const forbidden = (message = 'Access denied.') => new ApiError(message, 403);
 export const notFound = (message = 'Resource not found.') => new ApiError(message, 404);
 
-/** Successful envelope: { success: true, data, message? } */
-export function success(data = null, { status = 200, message } = {}) {
+/** Successful envelope: { success: true, data, message?, ...extra } */
+export function success(data = null, { status = 200, message, extra } = {}) {
   return NextResponse.json(
-    { success: true, ...(message ? { message } : {}), data },
+    { success: true, ...(message ? { message } : {}), ...(extra || {}), data },
     { status }
   );
 }
