@@ -25,8 +25,8 @@ import {
   PanelHeader,
   SearchInput,
   Select,
-  Spinner,
   StatTile,
+  TableSkeleton,
   formatDate,
   inputClass,
 } from '@/components/admin/AdminUI.jsx';
@@ -90,7 +90,7 @@ export function AccountsPage() {
     setError('');
 
     try {
-      const payload = await api.raw('/api/admin/users');
+      const payload = await api.raw('/api/admin/users', { fresh: silent });
       setUsers(Array.isArray(payload?.data) ? payload.data : []);
     } catch (err) {
       setError(err.message || 'Unable to load accounts.');
@@ -237,9 +237,7 @@ export function AccountsPage() {
         />
 
         {loading ? (
-          <div className="flex items-center justify-center gap-3 py-16 text-sm text-ink-500">
-            <Spinner className="h-5 w-5 text-brand-600" /> Loading accounts...
-          </div>
+          <TableSkeleton rows={7} cols={6} />
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={Users}

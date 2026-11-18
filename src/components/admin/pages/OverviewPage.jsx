@@ -25,7 +25,9 @@ import {
   Panel,
   PanelHeader,
   Spinner,
+  StatGridSkeleton,
   StatTile,
+  TableSkeleton,
   formatDate,
   relativeTime,
 } from '@/components/admin/AdminUI.jsx';
@@ -86,9 +88,9 @@ export function OverviewPage() {
 
     try {
       const [overview, activity, healthPayload] = await Promise.allSettled([
-        api.raw('/api/admin/overview'),
-        api.raw('/api/admin/audit-logs?limit=7'),
-        api.raw('/api/health'),
+        api.raw('/api/admin/overview', { fresh: silent }),
+        api.raw('/api/admin/audit-logs?limit=7', { fresh: silent }),
+        api.raw('/api/health', { fresh: silent }),
       ]);
 
       if (overview.status === 'fulfilled') {
@@ -133,8 +135,16 @@ export function OverviewPage() {
       {error && <Alert tone="error">{error}</Alert>}
 
       {loading ? (
-        <div className="flex items-center justify-center gap-3 rounded-2xl border border-ink-100 bg-white py-20 text-sm text-ink-500">
-          <Spinner className="h-5 w-5 text-brand-600" /> Loading platform metrics...
+        <div className="space-y-4">
+          <StatGridSkeleton count={6} />
+          <div className="grid gap-4 xl:grid-cols-3">
+            <div className="overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-card xl:col-span-2">
+              <TableSkeleton rows={6} cols={4} />
+            </div>
+            <div className="overflow-hidden rounded-2xl border border-ink-100 bg-white shadow-card">
+              <TableSkeleton rows={6} cols={2} />
+            </div>
+          </div>
         </div>
       ) : (
         <>

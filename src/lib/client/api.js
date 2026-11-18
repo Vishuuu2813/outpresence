@@ -38,7 +38,54 @@ function parse(text) {
   }
 }
 
-async function send(path, { method = 'GET', body, headers = {}, signal } = {}) {
+const GET_TTL_MS = 60 * 1000;
+const getCache = new Map();
+
+function readCache(key) {
+  const hit = getCache.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.at > hit.ttl) {
+    getCache.delete(key);
+    return null;
+  }
+  return hit.payload;
+}
+
+/** Drop cached GETs. Any mutation clears the whole cache so lists never look stale. */
+export function invalidateApiCache(prefix = '') {
+  if (!prefix) {
+    getCache.clear();
+    return;
+  }
+  for (const key of getCache.keys()) {
+    if (key.startsWith(prefix)) getCache.delete(key);
+  }
+}
+
+const inFlight = new Map();
+
+async function send(path, options = {}) {
+  const { method = 'GET', fresh = false, ttl = GET_TTL_MS } = options;
+  const isGet = method === 'GET';
+
+  if (isGet && !fresh) {
+    const cached = readCache(path);
+    if (cached) return cached;
+    // Two components asking for the same list share one request.
+    if (inFlight.has(path)) return inFlight.get(path);
+  }
+
+  const task = perform(path, options, { isGet, ttl });
+  if (isGet) inFlight.set(path, task);
+
+  try {
+    return await task;
+  } finally {
+    if (isGet) inFlight.delete(path);
+  }
+}
+
+async function perform(path, { method = 'GET', body, headers = {}, signal } = {}, { isGet, ttl }) {
   const token = authToken.get();
   const isForm = body instanceof FormData;
 
@@ -57,9 +104,15 @@ async function send(path, { method = 'GET', body, headers = {}, signal } = {}) {
 
   if (!response.ok || payload?.success === false) {
     const message = payload?.error?.message || `Request failed (${response.status})`;
-    if (response.status === 401) authToken.clear();
+    if (response.status === 401) {
+      authToken.clear();
+      invalidateApiCache();
+    }
     throw new ApiError(message, response.status, payload?.error?.details);
   }
+
+  if (isGet) getCache.set(path, { at: Date.now(), payload, ttl });
+  else invalidateApiCache();
 
   return payload;
 }
@@ -79,6 +132,9 @@ export const api = {
   /** Full envelope - pagination, stats, counts, message. */
   raw: (path, options) => send(path, options),
   rawPost: (path, body, options) => send(path, { ...options, method: 'POST', body }),
+
+  /** Force the next GET to hit the network (after a write you did outside this client). */
+  invalidate: invalidateApiCache,
 
   /** POST a JSON body and save the binary response to disk (ZIP exports). */
   async download(path, body, filename = 'download.zip') {

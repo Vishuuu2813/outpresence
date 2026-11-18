@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ExternalLink, Menu, X } from 'lucide-react';
 import { useAuth } from '@/components/auth/AuthProvider.jsx';
+import { api } from '@/lib/client/api.js';
 import { AdminSidebar } from '@/components/admin/AdminSidebar.jsx';
 import { Spinner } from '@/components/admin/AdminUI.jsx';
 
@@ -33,6 +34,28 @@ export default function AdminLayout({ children }) {
     if (!isAuthenticated) router.replace('/login');
     else if (!isSuperAdmin) router.replace('/dashboard');
   }, [isAuthenticated, isSuperAdmin, loading, router]);
+
+  // Warm the first screen while the browser is idle so navigation feels instant.
+  useEffect(() => {
+    if (!isSuperAdmin) return undefined;
+    const warm = () => {
+      [
+        '/api/admin/overview',
+        '/api/admin/users',
+        '/api/admin/bulk-qr?page=1&limit=25',
+        '/api/admin/audit-logs?page=1&limit=30',
+      ].forEach((path) => {
+        api.raw(path).catch(() => {});
+      });
+    };
+
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(warm, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(warm, 300);
+    return () => window.clearTimeout(id);
+  }, [isSuperAdmin]);
 
   if (loading || !isAuthenticated || !isSuperAdmin) {
     return (

@@ -12,8 +12,8 @@ import {
   Panel,
   PanelHeader,
   SearchInput,
-  Spinner,
   StatTile,
+  TableSkeleton,
   formatDateTime,
   relativeTime,
 } from '@/components/admin/AdminUI.jsx';
@@ -47,7 +47,7 @@ export function AuditPage() {
       setError('');
 
       try {
-        const payload = await api.raw(`/api/admin/audit-logs?page=${page}&limit=${PAGE_SIZE}`);
+        const payload = await api.raw(`/api/admin/audit-logs?page=${page}&limit=${PAGE_SIZE}`, { fresh: silent });
         setLogs(Array.isArray(payload?.data) ? payload.data : []);
         setPagination(payload?.pagination || { page, pages: 1, total: 0, limit: PAGE_SIZE });
       } catch (err) {
@@ -115,9 +115,7 @@ export function AuditPage() {
         />
 
         {loading ? (
-          <div className="flex items-center justify-center gap-3 py-16 text-sm text-ink-500">
-            <Spinner className="h-5 w-5 text-brand-600" /> Loading the trail...
-          </div>
+          <TableSkeleton rows={8} cols={5} />
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={ScrollText}

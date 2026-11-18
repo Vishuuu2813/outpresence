@@ -158,6 +158,9 @@ const businessSchema = new mongoose.Schema(
   }
 );
 
+businessSchema.index({ createdAt: -1 });
+businessSchema.index({ isActive: 1, createdAt: -1 });
+
 businessSchema.pre('validate', function () {
   if (!this.qrPermanentId) {
     const hex = (this._id || new mongoose.Types.ObjectId()).toString().slice(-8);

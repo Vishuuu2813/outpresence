@@ -14,8 +14,8 @@ import {
   PanelHeader,
   SearchInput,
   Select,
-  Spinner,
   StatTile,
+  TableSkeleton,
   formatDate,
 } from '@/components/admin/AdminUI.jsx';
 
@@ -45,7 +45,7 @@ export function BusinessesPage() {
     setError('');
 
     try {
-      const payload = await api.raw('/api/businesses');
+      const payload = await api.raw('/api/businesses', { fresh: silent });
       setBusinesses(Array.isArray(payload?.data) ? payload.data : []);
     } catch (err) {
       setError(err.message || 'Unable to load businesses.');
@@ -125,9 +125,7 @@ export function BusinessesPage() {
         />
 
         {loading ? (
-          <div className="flex items-center justify-center gap-3 py-16 text-sm text-ink-500">
-            <Spinner className="h-5 w-5 text-brand-600" /> Loading businesses...
-          </div>
+          <TableSkeleton rows={7} cols={7} />
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={SearchX}

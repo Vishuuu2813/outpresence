@@ -28,9 +28,9 @@ import {
   PanelHeader,
   SearchInput,
   Select,
-  Spinner,
   StatTile,
   StatusPill,
+  TableSkeleton,
 } from '@/components/admin/AdminUI.jsx';
 import {
   AssignByCodeModal,
@@ -96,7 +96,7 @@ export function QrRegistryPage() {
       if (group !== 'all') params.set('groupName', group);
 
       try {
-        const payload = await api.raw(`/api/admin/bulk-qr?${params.toString()}`);
+        const payload = await api.raw(`/api/admin/bulk-qr?${params.toString()}`, { fresh: silent });
         setItems(Array.isArray(payload?.data) ? payload.data : []);
         setPagination(payload?.pagination || { page, pages: 1, total: 0, limit: PAGE_SIZE });
         setStats(payload?.stats || null);
@@ -304,9 +304,7 @@ export function QrRegistryPage() {
           )}
 
           {loading ? (
-            <div className="flex items-center justify-center gap-3 py-16 text-sm text-ink-500">
-              <Spinner className="h-5 w-5 text-brand-600" /> Loading inventory...
-            </div>
+            <TableSkeleton rows={8} cols={7} />
           ) : items.length === 0 ? (
             <EmptyState
               icon={SearchX}

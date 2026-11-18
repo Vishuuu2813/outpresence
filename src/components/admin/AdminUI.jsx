@@ -360,3 +360,42 @@ export function relativeTime(value) {
   if (diff < 7 * day) return `${Math.floor(diff / day)}d ago`;
   return formatDate(value);
 }
+
+export function Skeleton({ className }) {
+  return <div className={cn('animate-pulse rounded-md bg-ink-100', className)} />;
+}
+
+export function StatGridSkeleton({ count = 6 }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {Array.from({ length: count }).map((_, index) => (
+        <div key={index} className="rounded-2xl border border-ink-100 bg-white p-4 shadow-card">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="mt-3 h-7 w-20" />
+          <Skeleton className="mt-3 h-3 w-32" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function TableSkeleton({ rows = 6, cols = 5 }) {
+  return (
+    <div className="divide-y divide-ink-100">
+      {Array.from({ length: rows }).map((_, row) => (
+        <div
+          key={row}
+          className="grid items-center gap-4 px-4 py-4"
+          style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
+        >
+          {Array.from({ length: cols }).map((__, col) => (
+            <Skeleton
+              key={col}
+              className={cn('h-3.5', col === 0 ? 'w-4/5' : col === cols - 1 ? 'w-1/2' : 'w-2/3')}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}

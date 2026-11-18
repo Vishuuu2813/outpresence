@@ -72,5 +72,9 @@ const qrCodeAssetSchema = new mongoose.Schema(
   }
 );
 
+qrCodeAssetSchema.index({ createdAt: -1 });
+qrCodeAssetSchema.index({ status: 1, createdAt: -1 });
+qrCodeAssetSchema.index({ groupName: 1, createdAt: -1 });
+
 export const QrCodeAsset =
   mongoose.models.QrCodeAsset || mongoose.model('QrCodeAsset', qrCodeAssetSchema);

@@ -23,6 +23,7 @@ export async function getSystemOverview(req, res, next) {
       totalGoogleClicks,
       totalQrScans,
       activeSubscriptions,
+      recentBusinesses,
     ] = await Promise.all([
       Business.countDocuments({ isActive: true }),
       User.countDocuments({ isActive: true }),
@@ -30,14 +31,13 @@ export async function getSystemOverview(req, res, next) {
       AnalyticsEvent.countDocuments({ eventType: 'google_review_link_click' }),
       AnalyticsEvent.countDocuments({ eventType: 'qr_visit' }),
       Subscription.countDocuments({ status: 'active' }),
+      Business.find()
+        .select('name slug category qrPermanentId logoUrl isActive ownerId createdAt')
+        .populate('ownerId', 'name email')
+        .sort({ createdAt: -1 })
+        .limit(10)
+        .lean(),
     ]);
-
-    // Recent 10 businesses
-    const recentBusinesses = await Business.find()
-      .populate('ownerId', 'name email')
-      .sort({ createdAt: -1 })
-      .limit(10)
-      .lean();
 
     res.json({
       success: true,
@@ -63,15 +63,17 @@ export async function getAuditLogs(req, res, next) {
     const page = parseInt(req.query.page || '1', 10);
     const limit = parseInt(req.query.limit || '30', 10);
 
-    const logs = await AuditLog.find()
-      .populate('userId', 'name email role')
-      .populate('businessId', 'name slug')
-      .sort({ createdAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit)
-      .lean();
-
-    const total = await AuditLog.countDocuments();
+    const [logs, total] = await Promise.all([
+      AuditLog.find()
+        .select('action resourceType resourceId details ipAddress createdAt userId businessId')
+        .populate('userId', 'name email role')
+        .populate('businessId', 'name slug')
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .lean(),
+      AuditLog.countDocuments(),
+    ]);
 
     res.json({
       success: true,
