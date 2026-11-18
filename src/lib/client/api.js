@@ -38,7 +38,7 @@ function parse(text) {
   }
 }
 
-async function request(path, { method = 'GET', body, headers = {}, signal } = {}) {
+async function send(path, { method = 'GET', body, headers = {}, signal } = {}) {
   const token = authToken.get();
   const isForm = body instanceof FormData;
 
@@ -61,6 +61,11 @@ async function request(path, { method = 'GET', body, headers = {}, signal } = {}
     throw new ApiError(message, response.status, payload?.error?.details);
   }
 
+  return payload;
+}
+
+async function request(path, options) {
+  const payload = await send(path, options);
   return payload?.data ?? null;
 }
 
@@ -70,6 +75,41 @@ export const api = {
   put: (path, body, options) => request(path, { ...options, method: 'PUT', body }),
   patch: (path, body, options) => request(path, { ...options, method: 'PATCH', body }),
   del: (path, options) => request(path, { ...options, method: 'DELETE' }),
+
+  /** Full envelope - pagination, stats, counts, message. */
+  raw: (path, options) => send(path, options),
+  rawPost: (path, body, options) => send(path, { ...options, method: 'POST', body }),
+
+  /** POST a JSON body and save the binary response to disk (ZIP exports). */
+  async download(path, body, filename = 'download.zip') {
+    const token = authToken.get();
+    const response = await fetch(path, {
+      method: 'POST',
+      headers: {
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+
+    if (!response.ok) {
+      const payload = parse(await response.text().catch(() => ''));
+      throw new ApiError(
+        payload?.error?.message || `Download failed (${response.status})`,
+        response.status
+      );
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  },
 
   upload(file, field = 'image') {
     const form = new FormData();

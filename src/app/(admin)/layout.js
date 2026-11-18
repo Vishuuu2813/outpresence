@@ -1,15 +1,32 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { LogOut } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { ExternalLink, Menu, X } from 'lucide-react';
 import { useAuth } from '@/components/auth/AuthProvider.jsx';
-import { Badge } from '@/components/ui/Badge.jsx';
+import { AdminSidebar } from '@/components/admin/AdminSidebar.jsx';
+import { Spinner } from '@/components/admin/AdminUI.jsx';
+
+const TITLES = {
+  '/admin': 'Overview',
+  '/admin/businesses': 'Businesses',
+  '/admin/users': 'Accounts',
+  '/admin/qr': 'QR & NFC registry',
+  '/admin/studio': 'Card studio',
+  '/admin/audit': 'Audit log',
+  '/admin/settings': 'Settings',
+};
 
 export default function AdminLayout({ children }) {
-  const { user, loading, isAuthenticated, isSuperAdmin, logout } = useAuth();
+  const { user, loading, isAuthenticated, isSuperAdmin } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (loading) return;
@@ -19,42 +36,94 @@ export default function AdminLayout({ children }) {
 
   if (loading || !isAuthenticated || !isSuperAdmin) {
     return (
-      <div className="grid min-h-screen place-items-center">
-        <p className="text-sm text-ink-500">Loading the admin console…</p>
+      <div className="grid min-h-screen place-items-center bg-ink-50">
+        <div className="flex flex-col items-center gap-3 text-center">
+          <Spinner className="h-6 w-6 text-brand-600" />
+          <p className="text-sm font-medium text-ink-500">Loading the admin console...</p>
+        </div>
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-ink-50/40">
-      <header className="border-b border-ink-100 bg-white">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-8">
-          <Link href="/admin" className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-ink-900 text-xs font-bold text-white">
-              OP
-            </span>
-            <span className="text-sm font-semibold tracking-tight">OutPresence</span>
-            <Badge tone="brand">Admin</Badge>
-          </Link>
+  const title = TITLES[pathname] || 'Admin console';
 
-          <div className="flex items-center gap-3">
-            <div className="text-right">
-              <p className="text-sm font-medium text-ink-900">{user?.name}</p>
-              <p className="text-xs text-ink-500">{user?.email}</p>
-            </div>
+  return (
+    <div className="min-h-screen bg-ink-50/70">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] lg:block">
+        <AdminSidebar pathname={pathname} />
+      </aside>
+
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <button
+            type="button"
+            aria-label="Close navigation"
+            onClick={() => setMobileOpen(false)}
+            className="absolute inset-0 bg-ink-900/50 backdrop-blur-sm"
+          />
+          <div className="absolute inset-y-0 left-0 w-[280px] shadow-2xl">
             <button
               type="button"
-              onClick={logout}
-              className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-ink-600 transition hover:bg-red-50 hover:text-red-700"
+              onClick={() => setMobileOpen(false)}
+              className="absolute right-3 top-3 z-10 rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white"
+              aria-label="Close navigation"
             >
-              <LogOut className="h-4 w-4" />
-              Sign out
+              <X className="h-4 w-4" />
             </button>
+            <AdminSidebar pathname={pathname} onNavigate={() => setMobileOpen(false)} />
           </div>
         </div>
-      </header>
+      )}
 
-      <main className="mx-auto w-full max-w-6xl px-5 py-8 sm:px-8">{children}</main>
+      <div className="lg:pl-[264px]">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-ink-100 bg-white/90 px-4 backdrop-blur sm:px-6 lg:px-8">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className="rounded-lg p-2 text-ink-500 transition hover:bg-ink-100 hover:text-ink-800 lg:hidden"
+            aria-label="Open navigation"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-400">Admin console</p>
+            <p className="truncate text-sm font-semibold tracking-tight text-ink-900">{title}</p>
+          </div>
+
+          <div className="ml-auto flex items-center gap-3">
+            <span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200 sm:inline-flex">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              Super admin
+            </span>
+            <Link
+              href="/"
+              target="_blank"
+              className="hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-ink-500 transition hover:bg-ink-100 hover:text-ink-800 sm:inline-flex"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              View site
+            </Link>
+            <div className="flex items-center gap-2.5 border-l border-ink-100 pl-3">
+              <div className="hidden text-right sm:block">
+                <p className="max-w-[160px] truncate text-xs font-semibold text-ink-900">{user?.name || 'Administrator'}</p>
+                <p className="max-w-[160px] truncate text-[10px] text-ink-400">{user?.email}</p>
+              </div>
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-ink-900 text-[11px] font-bold text-white">
+                {(user?.name || user?.email || 'A')
+                  .split(' ')
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((part) => part[0])
+                  .join('')
+                  .toUpperCase()}
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-[1560px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{children}</main>
+      </div>
     </div>
   );
 }

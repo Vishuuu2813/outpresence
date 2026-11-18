@@ -1,10 +1,10 @@
-import { AdminConsole } from '@/components/admin/AdminConsole.jsx';
+import { OverviewPage } from '@/components/admin/pages/OverviewPage.jsx';
 
 export const metadata = {
-  title: 'Admin · OutPresence',
+  title: 'Admin overview',
   robots: { index: false, follow: false },
 };
 
-export default function AdminPage() {
-  return <AdminConsole />;
+export default function AdminOverviewRoute() {
+  return <OverviewPage />;
 }
