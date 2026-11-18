@@ -192,7 +192,7 @@ Rules for working with them:
       (`POST /api/admin/users`), suspend/activate, per-user password reset, own password change.
 - [x] `/admin` full console: sidebar shell, businesses directory, accounts, QR & NFC registry,
       card studio, audit log, AI provider settings.
-- [ ] Business onboarding wizard (create owner + business + first QR in one flow).
+- [x] Business onboarding wizard (create owner + business + first QR in one flow).
 - [x] Bulk QR registry UI (generate, group, assign by code, move to group, ZIP download, retire).
 - [x] Card studio page: prompt generation, artwork render with baked QR, Google profile scrape.
       (`cardCompositor` stays server-side; the page is the admin view.)

@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Building2, ExternalLink, MapPin, QrCode, RefreshCw, SearchX } from 'lucide-react';
+import { Building2, ExternalLink, MapPin, Plus, QrCode, RefreshCw, SearchX } from 'lucide-react';
 import { api } from '@/lib/client/api.js';
 import { Button } from '@/components/ui/Button.jsx';
+import { CreateBusinessModal } from '@/components/admin/CreateBusinessModal.jsx';
 import {
   Alert,
   CopyButton,
@@ -38,6 +39,7 @@ export function BusinessesPage() {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
+  const [createOpen, setCreateOpen] = useState(false);
 
   const load = useCallback(async ({ silent = false } = {}) => {
     if (silent) setRefreshing(true);
@@ -96,9 +98,14 @@ export function BusinessesPage() {
         title="Businesses"
         description="Every public profile on the platform, with its owner, location and permanent QR code."
         actions={
-          <Button variant="secondary" onClick={() => load({ silent: true })} disabled={refreshing}>
-            {refreshing ? <Spinner /> : <RefreshCw className="h-4 w-4" />} Refresh
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" onClick={() => load({ silent: true })} disabled={refreshing}>
+              {refreshing ? <Spinner /> : <RefreshCw className="h-4 w-4" />} Refresh
+            </Button>
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" /> Create business
+            </Button>
+          </div>
         }
       />
 
@@ -129,8 +136,19 @@ export function BusinessesPage() {
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={SearchX}
-            title="No businesses match"
-            description="Owners create profiles from their dashboard. Adjust the filters to see the rest."
+            title={businesses.length === 0 ? 'No businesses yet' : 'No businesses match'}
+            description={
+              businesses.length === 0
+                ? 'Create the first tenant: profile, owner login and the first QR card in one flow.'
+                : 'Adjust the search or category filter to see the rest.'
+            }
+            action={
+              businesses.length === 0 ? (
+                <Button onClick={() => setCreateOpen(true)}>
+                  <Plus className="h-4 w-4" /> Create business
+                </Button>
+              ) : null
+            }
           />
         ) : (
           <div className="overflow-x-auto">
@@ -219,6 +237,12 @@ export function BusinessesPage() {
           </div>
         )}
       </Panel>
+
+      <CreateBusinessModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onCreated={() => load({ silent: true })}
+      />
     </div>
   );
 }
