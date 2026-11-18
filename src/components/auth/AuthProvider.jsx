@@ -56,16 +56,6 @@ export function AuthProvider({ children }) {
     [applySession, router]
   );
 
-  const register = useCallback(
-    async ({ name, email, password }) => {
-      const data = await api.post('/api/auth/register', { name, email, password });
-      applySession(data);
-      router.push('/dashboard');
-      return data.user;
-    },
-    [applySession, router]
-  );
-
   const logout = useCallback(() => {
     authToken.clear();
     setUser(null);
@@ -80,7 +70,6 @@ export function AuthProvider({ children }) {
     isAuthenticated: Boolean(user),
     isSuperAdmin: user?.role === 'super_admin',
     login,
-    register,
     logout,
     refresh,
     setBusinesses,
