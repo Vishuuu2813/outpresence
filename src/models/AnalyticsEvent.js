@@ -58,4 +58,5 @@ analyticsEventSchema.index({ businessId: 1, eventType: 1, visitorFingerprint: 1,
 // TTL: auto-expire analytics events after 90 days to keep collection lean
 analyticsEventSchema.index({ createdAt: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60 });
 
-export const AnalyticsEvent = mongoose.model('AnalyticsEvent', analyticsEventSchema);
+export const AnalyticsEvent =
+  mongoose.models.AnalyticsEvent || mongoose.model('AnalyticsEvent', analyticsEventSchema);

@@ -40,4 +40,4 @@ const planSchema = new mongoose.Schema(
   }
 );
 
-export const Plan = mongoose.model('Plan', planSchema);
+export const Plan = mongoose.models.Plan || mongoose.model('Plan', planSchema);

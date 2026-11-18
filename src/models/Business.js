@@ -169,4 +169,4 @@ businessSchema.pre('validate', function () {
   }
 });
 
-export const Business = mongoose.model('Business', businessSchema);
+export const Business = mongoose.models.Business || mongoose.model('Business', businessSchema);

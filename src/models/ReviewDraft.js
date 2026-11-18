@@ -63,4 +63,5 @@ reviewDraftSchema.index({ businessId: 1, createdAt: 1 });
 // TTL: auto-expire drafts after 180 days to keep the collection lean
 reviewDraftSchema.index({ createdAt: 1 }, { expireAfterSeconds: 180 * 24 * 60 * 60 });
 
-export const ReviewDraft = mongoose.model('ReviewDraft', reviewDraftSchema);
+export const ReviewDraft =
+  mongoose.models.ReviewDraft || mongoose.model('ReviewDraft', reviewDraftSchema);

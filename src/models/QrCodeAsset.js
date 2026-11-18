@@ -72,4 +72,5 @@ const qrCodeAssetSchema = new mongoose.Schema(
   }
 );
 
-export const QrCodeAsset = mongoose.model('QrCodeAsset', qrCodeAssetSchema);
+export const QrCodeAsset =
+  mongoose.models.QrCodeAsset || mongoose.model('QrCodeAsset', qrCodeAssetSchema);
