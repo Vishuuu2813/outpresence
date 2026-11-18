@@ -190,10 +190,12 @@ Rules for working with them:
 
 - [x] `/admin` shell: guarded `(admin)` layout, overview metrics, account provisioning
       (`POST /api/admin/users`), suspend/activate, per-user password reset, own password change.
-- [ ] `/admin` audit logs, AI settings, business onboarding.
-- [ ] Bulk QR registry UI (generate, group, assign by code, ZIP download).
-- [ ] Card studio (`CustomCardStudioPage`): html2canvas + `cardCompositor` bake endpoint is
-      already functional, UI still lives in the old client.
+- [x] `/admin` full console: sidebar shell, businesses directory, accounts, QR & NFC registry,
+      card studio, audit log, AI provider settings.
+- [ ] Business onboarding wizard (create owner + business + first QR in one flow).
+- [x] Bulk QR registry UI (generate, group, assign by code, move to group, ZIP download, retire).
+- [x] Card studio page: prompt generation, artwork render with baked QR, Google profile scrape.
+      (`cardCompositor` stays server-side; the page is the admin view.)
 
 ### 7.4 Phase 4 - refactor the bridge away
 
