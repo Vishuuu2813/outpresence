@@ -56,4 +56,6 @@ userSchema.methods.comparePassword = async function (enteredPassword) {
   return bcrypt.compare(enteredPassword, this.password);
 };
 
-export const User = mongoose.model('User', userSchema);
+// Reuse the compiled model: every route bundle is loaded separately in dev,
+// and registering the same model twice throws OverwriteModelError.
+export const User = mongoose.models.User || mongoose.model('User', userSchema);

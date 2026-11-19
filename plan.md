@@ -109,7 +109,7 @@ Auth - `services` + thin handlers, idiomatic.
 
 | Method | Route                          |
 | ------ | ------------------------------ |
-| POST   | `/api/auth/register`           |
+| POST   | `/api/auth/register` (closed - always 403) |
 | POST   | `/api/auth/login`              |
 | GET    | `/api/auth/me`                 |
 | PUT    | `/api/auth/change-password`    |
@@ -126,7 +126,7 @@ Ported from Express through `expressRoute()` (behaviour identical):
 | QR        | `GET /api/qr/print-templates`, `GET /api/qr/[slug]`, `GET /api/qr/business/[businessId]/print-layout/[formatId]`, `GET /api/qr/business/[businessId]/custom-card` |
 | Analytics | `POST /api/analytics/event`, `GET /api/analytics/[businessId]/dashboard`                                                                   |
 | Billing   | `GET /api/billing/plans`, `GET /api/billing/subscription/[businessId]`, `POST /api/billing/subscription/[businessId]/change-plan`          |
-| Admin     | `overview`, `audit-logs`, `users`, `users/[userId]/password`, `users/[userId]/status`                                                      |
+| Admin     | `overview`, `audit-logs`, `users` (GET, POST = create account), `users/[userId]/password`, `users/[userId]/status`                        |
 | Bulk QR   | `GET/POST bulk-qr`, `generate`, `[id]` (GET/PUT/DELETE), `bulk-download`, `bulk-delete`, `bulk-group`, `group/rename`, `group/delete`, `assign-by-code`, `sync-businesses` |
 | AI admin  | `GET/PUT ai-settings`, `ai-generate-prompt`, `generate-stand-image`, `bake-stand-artwork`, `scrape-google-profile`                          |
 | Uploads   | `POST /api/uploads` (multipart), `POST /api/uploads/base64`, `GET /api/uploads/proxy?url=`, `GET /uploads/[...path]`                        |
@@ -175,7 +175,8 @@ Rules for working with them:
 ### 7.2 Phase 2 - authenticated app
 
 - [x] `(auth)` group: `/login` and `/register` with `AuthProvider` (client context, JWT in
-      `localStorage` mirrored to a cookie so server components can read it).
+      `localStorage` mirrored to a cookie so server components can read it). `/register` is now
+      an access-info page - self-signup is closed, accounts come from the admin console.
 - [x] `(dashboard)` group shell: guarded layout + sidebar (overview, businesses, profile, QR,
       reviews, analytics, billing).
 - [x] Dashboard overview reads `/api/businesses` through `src/lib/client/api.js`.
@@ -187,10 +188,14 @@ Rules for working with them:
 
 ### 7.3 Phase 3 - admin console
 
-- [ ] `/admin` shell + overview, users, audit logs, AI settings, business onboarding.
-- [ ] Bulk QR registry UI (generate, group, assign by code, ZIP download).
-- [ ] Card studio (`CustomCardStudioPage`): html2canvas + `cardCompositor` bake endpoint is
-      already functional, UI still lives in the old client.
+- [x] `/admin` shell: guarded `(admin)` layout, overview metrics, account provisioning
+      (`POST /api/admin/users`), suspend/activate, per-user password reset, own password change.
+- [x] `/admin` full console: sidebar shell, businesses directory, accounts, QR & NFC registry,
+      card studio, audit log, AI provider settings.
+- [x] Business onboarding wizard (create owner + business + first QR in one flow).
+- [x] Bulk QR registry UI (generate, group, assign by code, move to group, ZIP download, retire).
+- [x] Card studio page: prompt generation, artwork render with baked QR, Google profile scrape.
+      (`cardCompositor` stays server-side; the page is the admin view.)
 
 ### 7.4 Phase 4 - refactor the bridge away
 

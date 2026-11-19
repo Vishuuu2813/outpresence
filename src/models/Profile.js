@@ -131,4 +131,4 @@ const profileSchema = new mongoose.Schema(
   }
 );
 
-export const Profile = mongoose.model('Profile', profileSchema);
+export const Profile = mongoose.models.Profile || mongoose.model('Profile', profileSchema);

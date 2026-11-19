@@ -1,5 +1,22 @@
 import './globals.css';
+import { Instrument_Serif, Inter, JetBrains_Mono } from 'next/font/google';
 import { AuthProvider } from '@/components/auth/AuthProvider.jsx';
+
+// Self-hosted at build time: no render-blocking request to fonts.googleapis.com.
+const sans = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-sans' });
+const display = Instrument_Serif({
+  subsets: ['latin'],
+  weight: '400',
+  style: ['normal', 'italic'],
+  display: 'swap',
+  variable: '--font-display',
+});
+const mono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500'],
+  display: 'swap',
+  variable: '--font-mono',
+});
 
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
@@ -40,7 +57,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${sans.variable} ${display.variable} ${mono.variable}`}>
       <body className="min-h-screen bg-white text-ink-900 antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>

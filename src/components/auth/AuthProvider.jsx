@@ -5,6 +5,26 @@ import { useRouter } from 'next/navigation';
 import { api, authToken } from '@/lib/client/api';
 
 const AuthContext = createContext(null);
+const SESSION_KEY = 'outpresence.session';
+
+function readSnapshot() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSnapshot(user, businesses) {
+  if (typeof window === 'undefined') return;
+  if (!user) {
+    window.localStorage.removeItem(SESSION_KEY);
+    return;
+  }
+  window.localStorage.setItem(SESSION_KEY, JSON.stringify({ user, businesses: businesses || [] }));
+}
 
 export function AuthProvider({ children }) {
   const router = useRouter();
@@ -16,6 +36,7 @@ export function AuthProvider({ children }) {
     authToken.set(data.token);
     setUser(data.user);
     setBusinesses(data.businesses || []);
+    writeSnapshot(data.user, data.businesses);
     return data.user;
   }, []);
 
@@ -23,19 +44,25 @@ export function AuthProvider({ children }) {
     if (!authToken.get()) {
       setUser(null);
       setBusinesses([]);
+      writeSnapshot(null);
       setLoading(false);
       return null;
     }
 
     try {
-      const data = await api.get('/api/auth/me');
+      const data = await api.get('/api/auth/me', { fresh: true });
       setUser(data.user);
       setBusinesses(data.businesses || []);
+      writeSnapshot(data.user, data.businesses);
       return data.user;
-    } catch {
-      authToken.clear();
-      setUser(null);
-      setBusinesses([]);
+    } catch (error) {
+      // Only a real 401 ends the session; a flaky network keeps the cached shell.
+      if (error?.status === 401) {
+        authToken.clear();
+        writeSnapshot(null);
+        setUser(null);
+        setBusinesses([]);
+      }
       return null;
     } finally {
       setLoading(false);
@@ -43,6 +70,13 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    // Paint the shell from the last known session, then revalidate in the background.
+    const snapshot = readSnapshot();
+    if (authToken.get() && snapshot?.user) {
+      setUser(snapshot.user);
+      setBusinesses(snapshot.businesses || []);
+      setLoading(false);
+    }
     refresh();
   }, [refresh]);
 
@@ -56,18 +90,10 @@ export function AuthProvider({ children }) {
     [applySession, router]
   );
 
-  const register = useCallback(
-    async ({ name, email, password }) => {
-      const data = await api.post('/api/auth/register', { name, email, password });
-      applySession(data);
-      router.push('/dashboard');
-      return data.user;
-    },
-    [applySession, router]
-  );
-
   const logout = useCallback(() => {
     authToken.clear();
+    writeSnapshot(null);
+    api.invalidate();
     setUser(null);
     setBusinesses([]);
     router.push('/login');
@@ -80,7 +106,6 @@ export function AuthProvider({ children }) {
     isAuthenticated: Boolean(user),
     isSuperAdmin: user?.role === 'super_admin',
     login,
-    register,
     logout,
     refresh,
     setBusinesses,

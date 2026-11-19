@@ -65,7 +65,7 @@ export default function LoginPage() {
       <p className="mt-6 text-center text-sm text-ink-500">
         New to OutPresence?{' '}
         <Link href="/register" className="font-semibold text-brand-600 hover:text-brand-700">
-          Create an account
+          Request access
         </Link>
       </p>
     </div>
