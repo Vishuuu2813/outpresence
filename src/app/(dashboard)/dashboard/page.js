@@ -10,13 +10,13 @@ import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 
 export default function DashboardOverviewPage() {
-  const { user, businesses, refresh } = useAuth();
+  const { user, businesses, activeBusiness, setActiveBusiness, refresh } = useAuth();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [metrics, setMetrics] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
-
     (async () => {
       try {
         await api.get('/api/businesses');
@@ -27,26 +27,53 @@ export default function DashboardOverviewPage() {
         if (!cancelled) setLoading(false);
       }
     })();
-
     return () => {
       cancelled = true;
     };
   }, [refresh]);
 
+  useEffect(() => {
+    if (!activeBusiness?._id) {
+      setMetrics(null);
+      return undefined;
+    }
+    let cancelled = false;
+    api
+      .get(`/api/analytics/${activeBusiness._id}/dashboard?days=30`)
+      .then((data) => {
+        if (!cancelled) setMetrics(data?.summary || null);
+      })
+      .catch(() => {
+        if (!cancelled) setMetrics(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeBusiness?._id]);
+
   const activeBusinesses = businesses.filter((business) => business.isActive !== false);
 
   return (
     <div className="space-y-8">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-wider text-ink-400">Overview</p>
-        <h1 className="mt-1 font-display text-3xl tracking-tight text-ink-900">
-          Hi {user?.name?.split(' ')[0] || 'there'}
-        </h1>
-        <p className="mt-1 text-sm text-ink-500">
-          {activeBusinesses.length
-            ? 'Here is how your presence looks right now.'
-            : 'Add your first business to publish a profile and start collecting reviews.'}
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-ink-400">Overview</p>
+          <h1 className="mt-1 font-display text-3xl tracking-tight text-ink-900">
+            Hi {user?.name?.split(' ')[0] || 'there'}
+          </h1>
+          <p className="mt-1 text-sm text-ink-500">
+            {activeBusiness
+              ? `Viewing 30-day metrics for ${activeBusiness.name}.`
+              : 'Add your first business to publish a profile and start collecting reviews.'}
+          </p>
+        </div>
+        {activeBusiness?.slug && (
+          <Link href={`/p/${activeBusiness.slug}`} target="_blank">
+            <Button size="sm" variant="secondary">
+              Open Mini-Site <ExternalLink className="h-3.5 w-3.5" />
+            </Button>
+          </Link>
+        )}
       </header>
 
       {error && (
@@ -55,15 +82,35 @@ export default function DashboardOverviewPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Businesses" value={activeBusinesses.length} icon={Store} tone="brand" />
-        <StatCard label="Review drafts" value="—" hint="Connect a profile" icon={MessageSquare} tone="amber" />
-        <StatCard label="QR assets" value="—" hint="Generate in admin" icon={QrCode} tone="green" />
-        <StatCard label="Profile views" value="—" hint="7 day window" icon={TrendingUp} tone="neutral" />
+        <StatCard
+          label="Review drafts"
+          value={metrics ? metrics.reviewDraftsGenerated : '—'}
+          hint="Last 30 days"
+          icon={MessageSquare}
+          tone="amber"
+        />
+        <StatCard
+          label="QR scans"
+          value={metrics ? metrics.qrScans : '—'}
+          hint={activeBusiness?.qrPermanentId || 'Physical asset'}
+          icon={QrCode}
+          tone="green"
+        />
+        <StatCard
+          label="Profile views"
+          value={metrics ? metrics.totalViews : '—'}
+          hint={`${metrics?.googleReviewClicks ?? 0} Google clicks`}
+          icon={TrendingUp}
+          tone="neutral"
+        />
       </div>
 
       <section className="op-card">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold text-ink-900">Your businesses</h2>
-          <Button size="sm" variant="secondary">Add business</Button>
+          <Link href="/dashboard/businesses">
+            <Button size="sm" variant="secondary">Manage businesses</Button>
+          </Link>
         </div>
 
         {loading ? (
@@ -75,50 +122,70 @@ export default function DashboardOverviewPage() {
               A business holds the public profile, the QR code and the review assistant. Create one to
               get a shareable link.
             </p>
+            <Link href="/dashboard/businesses" className="mt-4 inline-block">
+              <Button size="sm">Create business</Button>
+            </Link>
           </div>
         ) : (
           <ul className="mt-4 divide-y divide-ink-100">
-            {activeBusinesses.map((business) => (
-              <li key={business._id || business.slug} className="flex items-center justify-between gap-4 py-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-ink-900">{business.name}</p>
-                  <p className="truncate text-xs text-ink-500">
-                    /p/{business.slug} · {business.category || 'uncategorised'}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Badge tone={business.isActive === false ? 'red' : 'green'}>
-                    {business.isActive === false ? 'Inactive' : 'Live'}
-                  </Badge>
-                  <Link
-                    href={`/p/${business.slug}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700"
-                  >
-                    Open <ExternalLink className="h-3 w-3" />
-                  </Link>
-                </div>
-              </li>
-            ))}
+            {activeBusinesses.slice(0, 8).map((business) => {
+              const isSelected = activeBusiness?._id === business._id;
+              return (
+                <li key={business._id || business.slug} className="flex items-center justify-between gap-4 py-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-ink-900">
+                      {business.name} {isSelected && <span className="ml-1 text-[11px] font-semibold text-brand-600">(Active)</span>}
+                    </p>
+                    <p className="truncate text-xs text-ink-500">
+                      /p/{business.slug} · {business.category || 'uncategorised'}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Badge tone={business.isActive === false ? 'red' : 'green'}>
+                      {business.isActive === false ? 'Inactive' : 'Live'}
+                    </Badge>
+                    {!isSelected && (
+                      <button
+                        type="button"
+                        onClick={() => setActiveBusiness(business)}
+                        className="text-xs font-semibold text-ink-600 hover:text-ink-900"
+                      >
+                        Select
+                      </button>
+                    )}
+                    <Link
+                      href={`/p/${business.slug}`}
+                      target="_blank"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 hover:text-brand-700"
+                    >
+                      Open <ExternalLink className="h-3 w-3" />
+                    </Link>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
 
       <section className="grid gap-4 md:grid-cols-2">
         <div className="op-card">
-          <h3 className="text-sm font-semibold text-ink-900">Print an asset</h3>
+          <h3 className="text-sm font-semibold text-ink-900">QR & NFC Assets</h3>
           <p className="mt-1 text-xs leading-relaxed text-ink-500">
-            Turn the profile into a QR sticker or an acrylic stand. Layouts come from the print
-            service, so the artwork stays on brand.
+            Download your print-ready QR artwork or change where printed stands redirect in real time.
           </p>
-          <Button size="sm" variant="secondary" className="mt-4">Open QR assets</Button>
+          <Link href="/dashboard/qr" className="mt-4 inline-block">
+            <Button size="sm" variant="secondary">Open QR & NFC assets</Button>
+          </Link>
         </div>
         <div className="op-card">
-          <h3 className="text-sm font-semibold text-ink-900">Review assistant</h3>
+          <h3 className="text-sm font-semibold text-ink-900">AI Review Assistant</h3>
           <p className="mt-1 text-xs leading-relaxed text-ink-500">
-            Guests answer two taps, OutPresence drafts the review in their language, they post it on
-            Google. Every step is tracked.
+            Review generated customer drafts, copy & click rates, and configure Hinglish/English/Hindi defaults.
           </p>
-          <Button size="sm" variant="secondary" className="mt-4">See drafts</Button>
+          <Link href="/dashboard/reviews" className="mt-4 inline-block">
+            <Button size="sm" variant="secondary">See drafts & settings</Button>
+          </Link>
         </div>
       </section>
     </div>

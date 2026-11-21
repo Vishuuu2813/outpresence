@@ -3,8 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
+  ChevronDown,
+  ChevronRight,
   Download,
   Eye,
+  FileSpreadsheet,
+  FolderPlus,
   Layers,
   Pencil,
   Plus,
@@ -31,6 +35,7 @@ import {
   StatTile,
   StatusPill,
   TableSkeleton,
+  formatDate,
 } from '@/components/admin/AdminUI.jsx';
 import {
   AssignByCodeModal,
@@ -71,10 +76,14 @@ export function QrRegistryPage() {
 
   const [generateOpen, setGenerateOpen] = useState(false);
   const [assignCodeOpen, setAssignCodeOpen] = useState(false);
+  const [assignInitialCode, setAssignInitialCode] = useState('');
   const [moveOpen, setMoveOpen] = useState(false);
   const [renameGroup, setRenameGroup] = useState(null);
   const [assetId, setAssetId] = useState('');
   const [confirm, setConfirm] = useState(null);
+  const [groupsExpanded, setGroupsExpanded] = useState(true);
+  const [downloadModal, setDownloadModal] = useState(null); // { ids?, groupName?, filename } | null
+  const [downloadFormat, setDownloadFormat] = useState('png');
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 350);
@@ -137,21 +146,77 @@ export function QrRegistryPage() {
     setSelected((prev) => (prev.includes(id) ? prev.filter((value) => value !== id) : [...prev, id]));
   }
 
-  async function downloadZip({ ids, groupName, filename }) {
+  function requestZipDownload(options) {
+    setDownloadModal(options);
+  }
+
+  async function downloadZip({ ids, groupName, filename, format = 'png' }) {
     setBusy('download');
     setError('');
     try {
       await api.download(
         '/api/admin/bulk-qr/bulk-download',
-        { ids, groupName, format: 'png' },
-        filename || `outpresence-qr-${Date.now()}.zip`
+        { ids, groupName, format },
+        filename || `outpresence-qr-${format}-${Date.now()}.zip`
       );
-      setNotice('ZIP export ready - check your downloads.');
+      setNotice(`ZIP export (${format.toUpperCase()}) ready - check your downloads.`);
+      setDownloadModal(null);
     } catch (err) {
       setError(err.message || 'Unable to prepare the ZIP.');
     } finally {
       setBusy('');
     }
+  }
+
+  function exportVendorCsv() {
+    const sourceItems = selected.length > 0 ? items.filter((item) => selected.includes(item._id)) : items;
+    if (!sourceItems.length) {
+      setError('No QR codes loaded to export.');
+      return;
+    }
+
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const esc = (val) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+    const headers = [
+      'QR_Code_ID',
+      'Target_Web_URL',
+      'NFC_Tap_URL',
+      'Status',
+      'Assigned_Business',
+      'Business_Category',
+      'Group_Name',
+      'Batch_ID',
+      'Asset_Type',
+      'Total_Scans',
+      'Notes',
+      'Created_Date',
+    ];
+    const rows = sourceItems.map((item) => [
+      item.code,
+      `${origin}/p/${item.code}`,
+      `${origin}/p/${item.code}?src=nfc`,
+      item.status,
+      item.businessId?.name || 'Unassigned',
+      item.businessId?.category || '',
+      item.groupName || item.batchName || '',
+      item.batchId || '',
+      item.cardType || 'nfc_card',
+      item.scanCount || 0,
+      item.notes || '',
+      item.createdAt ? new Date(item.createdAt).toISOString().split('T')[0] : '',
+    ]);
+
+    const csv = [headers.join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `vendor-qr-registry-${group !== 'all' ? `${group}-` : ''}${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    setNotice(`Vendor CSV exported (${sourceItems.length} rows).`);
   }
 
   async function moveSelected(groupName) {
@@ -211,14 +276,23 @@ export function QrRegistryPage() {
         title="QR & NFC registry"
         description="Every printable code lives here: generate batches, bind them to businesses, export print-ready artwork."
         actions={
-          <>
-            <Button variant="secondary" onClick={() => setAssignCodeOpen(true)}>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="secondary" onClick={exportVendorCsv} disabled={items.length === 0}>
+              <FileSpreadsheet className="h-4 w-4" /> Export Vendor CSV
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setAssignInitialCode('');
+                setAssignCodeOpen(true);
+              }}
+            >
               <ScanLine className="h-4 w-4" /> Assign by code
             </Button>
             <Button variant="brand" onClick={() => setGenerateOpen(true)}>
               <Plus className="h-4 w-4" /> Generate batch
             </Button>
-          </>
+          </div>
         }
       />
 
@@ -237,6 +311,96 @@ export function QrRegistryPage() {
         />
       </div>
 
+      {/* Collapsible Visual Groups & Collections */}
+      {groups.length > 0 && (
+        <Panel>
+          <div className="flex items-center justify-between px-5 py-3.5">
+            <button
+              type="button"
+              onClick={() => setGroupsExpanded((prev) => !prev)}
+              className="flex items-center gap-2 text-left"
+            >
+              {groupsExpanded ? (
+                <ChevronDown className="h-4 w-4 text-ink-500" />
+              ) : (
+                <ChevronRight className="h-4 w-4 text-ink-500" />
+              )}
+              <Layers className="h-4 w-4 text-brand-600" />
+              <span className="text-sm font-semibold text-ink-900">Groups & Collections</span>
+              <span className="rounded-full bg-ink-100 px-2 py-0.5 text-[11px] font-semibold text-ink-600">
+                {groups.length}
+              </span>
+            </button>
+            <Button size="sm" variant="secondary" onClick={() => setGenerateOpen(true)}>
+              <FolderPlus className="h-3.5 w-3.5" /> New batch / group
+            </Button>
+          </div>
+          {groupsExpanded && (
+            <div className="grid gap-3 border-t border-ink-100 p-4 sm:grid-cols-2 lg:grid-cols-4">
+              <button
+                type="button"
+                onClick={() => setGroup('all')}
+                className={`rounded-xl border p-3.5 text-left transition ${
+                  group === 'all'
+                    ? 'border-brand-500 bg-brand-50/50 ring-2 ring-brand-100'
+                    : 'border-ink-100 bg-white hover:border-ink-200'
+                }`}
+              >
+                <p className="text-xs font-semibold uppercase tracking-wider text-ink-400">All Inventory</p>
+                <p className="mt-1 text-lg font-bold text-ink-900">{(stats?.total ?? 0).toLocaleString('en-IN')} codes</p>
+                <p className="mt-0.5 text-[11px] text-ink-500">
+                  {stats?.unassigned ?? 0} in-stock · {stats?.assigned ?? 0} assigned
+                </p>
+              </button>
+              {groups.slice(0, 11).map((entry) => {
+                const isActive = group === entry.name;
+                return (
+                  <div
+                    key={entry.name}
+                    className={`flex flex-col justify-between rounded-xl border p-3.5 transition ${
+                      isActive
+                        ? 'border-brand-500 bg-brand-50/50 ring-2 ring-brand-100'
+                        : 'border-ink-100 bg-white hover:border-ink-200'
+                    }`}
+                  >
+                    <button type="button" onClick={() => setGroup(entry.name)} className="text-left">
+                      <p className="truncate text-sm font-semibold text-ink-900">{entry.name}</p>
+                      <p className="mt-1 text-[11px] text-ink-500">
+                        <strong className="text-ink-800">{entry.count}</strong> codes ·{' '}
+                        <span className="text-emerald-700">{entry.assignedCount} assigned</span> ·{' '}
+                        <span>{entry.totalScans || 0} scans</span>
+                      </p>
+                    </button>
+                    <div className="mt-2.5 flex items-center justify-end gap-1 border-t border-ink-50 pt-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          requestZipDownload({
+                            groupName: entry.name,
+                            filename: `${entry.name.replace(/[^a-z0-9]+/gi, '-')}.zip`,
+                          })
+                        }
+                        className="rounded-md px-2 py-1 text-[11px] font-semibold text-brand-700 hover:bg-brand-50"
+                        title="Download Group ZIP"
+                      >
+                        ZIP
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRenameGroup(entry)}
+                        className="rounded-md px-2 py-1 text-[11px] font-semibold text-ink-600 hover:bg-ink-100"
+                      >
+                        Rename
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Panel>
+      )}
+
       <div className="grid gap-6 xl:grid-cols-3">
         <Panel className="xl:col-span-2">
           <PanelHeader
@@ -246,7 +410,6 @@ export function QrRegistryPage() {
             actions={
               <div className="flex flex-wrap items-center gap-2">
                 <SearchInput value={search} onChange={setSearch} placeholder="Code, business, batch" className="w-52" />
-                <Select value={status} onChange={(event) => setStatus(event.target.value)} options={STATUS_OPTIONS} />
                 <Select value={group} onChange={(event) => setGroup(event.target.value)} options={groupOptions} className="max-w-[150px]" />
                 <button
                   type="button"
@@ -260,6 +423,23 @@ export function QrRegistryPage() {
             }
           />
 
+          <div className="flex flex-wrap items-center gap-1.5 border-b border-ink-100 bg-ink-50/40 px-5 py-2">
+            {STATUS_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setStatus(opt.value)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                  status === opt.value
+                    ? 'bg-ink-900 text-white'
+                    : 'text-ink-500 hover:bg-ink-100 hover:text-ink-800'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
           {selected.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 border-b border-brand-100 bg-brand-50/70 px-5 py-2.5">
               <span className="text-xs font-semibold text-brand-800">{selected.length} selected</span>
@@ -270,7 +450,7 @@ export function QrRegistryPage() {
               <Button
                 size="sm"
                 variant="secondary"
-                onClick={() => downloadZip({ ids: selected, filename: `qr-selection-${selected.length}.zip` })}
+                onClick={() => requestZipDownload({ ids: selected, filename: `qr-selection-${selected.length}.zip` })}
                 disabled={busy === 'download'}
               >
                 <Download className="h-3.5 w-3.5" /> Download ZIP
@@ -368,7 +548,16 @@ export function QrRegistryPage() {
                               {item.businessId.name}
                             </Link>
                           ) : (
-                            <span className="text-[11px] text-ink-400">-</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setAssignInitialCode(item.code);
+                                setAssignCodeOpen(true);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-md border border-dashed border-brand-300 bg-brand-50/50 px-2 py-0.5 text-[11px] font-semibold text-brand-700 hover:bg-brand-100"
+                            >
+                              <Plus className="h-3 w-3" /> Assign
+                            </button>
                           )}
                         </td>
                         <td className="px-3 py-3">
@@ -378,7 +567,10 @@ export function QrRegistryPage() {
                         </td>
                         <td className="px-3 py-3 text-[11px] text-ink-600">{cardTypeLabel(item.cardType)}</td>
                         <td className="px-3 py-3 text-right text-xs font-medium tabular-nums text-ink-700">
-                          {item.scanCount || 0}
+                          <div>{item.scanCount || 0}</div>
+                          {item.lastScannedAt && (
+                            <div className="text-[10px] font-normal text-ink-400">{formatDate(item.lastScannedAt)}</div>
+                          )}
                         </td>
                         <td className="px-3 py-3">
                           <StatusPill status={item.status} />
@@ -458,7 +650,7 @@ export function QrRegistryPage() {
                         <button
                           type="button"
                           onClick={() =>
-                            downloadZip({ groupName: entry.name, filename: `${entry.name.replace(/[^a-z0-9]+/gi, '-')}.zip` })
+                            requestZipDownload({ groupName: entry.name, filename: `${entry.name.replace(/[^a-z0-9]+/gi, '-')}.zip` })
                           }
                           className="rounded-lg p-1.5 text-ink-400 transition hover:bg-ink-100 hover:text-brand-700"
                           title="Download group ZIP"
@@ -540,7 +732,11 @@ export function QrRegistryPage() {
       />
       <AssignByCodeModal
         open={assignCodeOpen}
-        onClose={() => setAssignCodeOpen(false)}
+        initialCode={assignInitialCode}
+        onClose={() => {
+          setAssignCodeOpen(false);
+          setAssignInitialCode('');
+        }}
         businesses={businesses}
         onDone={(message) => {
           setNotice(message);
@@ -576,6 +772,49 @@ export function QrRegistryPage() {
         }}
         onRequestDelete={requestDeleteAsset}
       />
+
+      <Modal
+        open={Boolean(downloadModal)}
+        onClose={() => setDownloadModal(null)}
+        title="Export print artwork ZIP"
+        description="Choose the artwork file format to package for printing."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDownloadModal(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="brand"
+              loading={busy === 'download'}
+              onClick={() => downloadZip({ ...downloadModal, format: downloadFormat })}
+            >
+              <Download className="h-4 w-4" /> Download ZIP
+            </Button>
+          </>
+        }
+      >
+        <div className="grid grid-cols-3 gap-2.5">
+          {[
+            { value: 'png', title: 'PNG Raster', sub: '1200px crisp print' },
+            { value: 'svg', title: 'SVG Vector', sub: 'Infinite scale' },
+            { value: 'both', title: 'PNG + SVG', sub: 'Complete vendor pack' },
+          ].map((fmt) => (
+            <button
+              key={fmt.value}
+              type="button"
+              onClick={() => setDownloadFormat(fmt.value)}
+              className={`rounded-xl border p-3 text-left transition ${
+                downloadFormat === fmt.value
+                  ? 'border-brand-500 bg-brand-50/70 ring-2 ring-brand-100'
+                  : 'border-ink-200 bg-white hover:border-ink-300'
+              }`}
+            >
+              <p className="text-xs font-bold text-ink-900">{fmt.title}</p>
+              <p className="mt-0.5 text-[11px] text-ink-500">{fmt.sub}</p>
+            </button>
+          ))}
+        </div>
+      </Modal>
 
       <Modal
         open={Boolean(confirm)}

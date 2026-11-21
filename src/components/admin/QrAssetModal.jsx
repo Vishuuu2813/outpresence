@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ExternalLink, QrCode, Trash2 } from 'lucide-react';
+import { Download, ExternalLink, QrCode, Trash2 } from 'lucide-react';
 import { api } from '@/lib/client/api.js';
 import { Button } from '@/components/ui/Button.jsx';
 import {
@@ -16,6 +16,29 @@ import {
   inputClass,
 } from '@/components/admin/AdminUI.jsx';
 import { CARD_TYPES } from './QrDialogs.jsx';
+
+function downloadAssetPng(asset) {
+  if (!asset?.pngDataUrl) return;
+  const link = document.createElement('a');
+  link.href = asset.pngDataUrl;
+  link.download = `${asset.code || 'qr-code'}.png`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
+function downloadAssetSvg(asset) {
+  if (!asset?.svg) return;
+  const blob = new Blob([asset.svg], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${asset.code || 'qr-code'}.svg`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
 
 export function QrAssetModal({ open, assetId, businesses, groups, onClose, onDone, onRequestDelete }) {
   const [asset, setAsset] = useState(null);
@@ -139,6 +162,20 @@ export function QrAssetModal({ open, assetId, businesses, groups, onClose, onDon
                 </div>
               )}
             </div>
+            {(asset.pngDataUrl || asset.svg) && (
+              <div className="grid grid-cols-2 gap-1.5">
+                {asset.pngDataUrl && (
+                  <Button size="sm" variant="secondary" onClick={() => downloadAssetPng(asset)}>
+                    <Download className="h-3.5 w-3.5" /> PNG
+                  </Button>
+                )}
+                {asset.svg && (
+                  <Button size="sm" variant="secondary" onClick={() => downloadAssetSvg(asset)}>
+                    <Download className="h-3.5 w-3.5" /> SVG
+                  </Button>
+                )}
+              </div>
+            )}
             <div className="rounded-xl border border-ink-100 bg-white p-3">
               <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-400">Code</p>
               <div className="mt-1 flex items-center justify-between gap-2">

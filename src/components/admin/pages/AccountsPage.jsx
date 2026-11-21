@@ -8,6 +8,7 @@ import {
   Power,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
   UserPlus,
   Users,
   UserX,
@@ -17,6 +18,7 @@ import { useAuth } from '@/components/auth/AuthProvider.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import {
   Alert,
+  CopyButton,
   EmptyState,
   Field,
   Modal,
@@ -30,6 +32,15 @@ import {
   formatDate,
   inputClass,
 } from '@/components/admin/AdminUI.jsx';
+
+function generateRandomPassword(length = 10) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$';
+  let result = '';
+  for (let i = 0; i < length; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+}
 
 const ROLE_OPTIONS = [
   { value: 'all', label: 'All roles' },
@@ -404,15 +415,29 @@ export function AccountsPage() {
             />
           </Field>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field label="Password" hint="Minimum 6 characters.">
-              <input
-                type="text"
-                className={inputClass}
-                value={form.password}
-                onChange={(event) => setForm((prev) => ({ ...prev, password: event.target.value }))}
-                placeholder="Temporary password"
-              />
-            </Field>
+            <div>
+              <div className="mb-1.5 flex items-center justify-between">
+                <span className="text-xs font-semibold text-ink-700">Password</span>
+                <button
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, password: generateRandomPassword(10) }))}
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-700 hover:underline"
+                >
+                  <Sparkles className="h-3 w-3" /> Generate
+                </button>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  className={`${inputClass} font-mono`}
+                  value={form.password}
+                  onChange={(event) => setForm((prev) => ({ ...prev, password: event.target.value }))}
+                  placeholder="Temporary password"
+                />
+                {form.password && <CopyButton value={form.password} />}
+              </div>
+              <p className="mt-1 text-[11px] text-ink-400">Minimum 6 characters.</p>
+            </div>
             <Field label="Role">
               <select
                 className={inputClass}
@@ -443,16 +468,30 @@ export function AccountsPage() {
           </>
         }
       >
-        <Field label="New password" hint="At least 6 characters. Share it securely.">
-          <input
-            type="text"
-            className={inputClass}
-            value={newPassword}
-            onChange={(event) => setNewPassword(event.target.value)}
-            placeholder="New password"
-            autoFocus
-          />
-        </Field>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-ink-700">New password</span>
+            <button
+              type="button"
+              onClick={() => setNewPassword(generateRandomPassword(10))}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
+            >
+              <Sparkles className="h-3.5 w-3.5" /> Generate strong password
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              className={`${inputClass} font-mono`}
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              placeholder="New password"
+              autoFocus
+            />
+            {newPassword && <CopyButton value={newPassword} />}
+          </div>
+          <p className="text-[11px] text-ink-400">At least 6 characters. Share this password securely with the user.</p>
+        </div>
       </Modal>
 
       <Modal

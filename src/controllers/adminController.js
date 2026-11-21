@@ -239,7 +239,7 @@ export async function updateAiSettings(req, res, next) {
 
         for (let i = 0; i < rawList.length; i++) {
           const item = rawList[i];
-          if (item.includes('â€¢â€¢â€¢â€¢')) {
+          if (item.includes('••••')) {
             if (existingKeys[i]) mergedKeys.push(existingKeys[i]);
           } else if (item.length > 5) {
             mergedKeys.push(item);
@@ -250,7 +250,7 @@ export async function updateAiSettings(req, res, next) {
     }
 
     // Legacy direct fields compatibility
-    if (body.geminiApiKey !== undefined && !body.geminiApiKey.includes('â€¢â€¢â€¢â€¢')) {
+    if (body.geminiApiKey !== undefined && !body.geminiApiKey.includes('••••')) {
       const k = sanitizeApiKey(body.geminiApiKey);
       if (k) {
         currentVal.geminiApiKey = k;
@@ -258,7 +258,7 @@ export async function updateAiSettings(req, res, next) {
         if (!currentVal.providers.gemini.apiKeys.includes(k)) currentVal.providers.gemini.apiKeys.unshift(k);
       }
     }
-    if (body.openaiApiKey !== undefined && !body.openaiApiKey.includes('â€¢â€¢â€¢â€¢')) {
+    if (body.openaiApiKey !== undefined && !body.openaiApiKey.includes('••••')) {
       const k = sanitizeApiKey(body.openaiApiKey);
       if (k) {
         currentVal.openaiApiKey = k;
@@ -266,7 +266,7 @@ export async function updateAiSettings(req, res, next) {
         if (!currentVal.providers.openai.apiKeys.includes(k)) currentVal.providers.openai.apiKeys.unshift(k);
       }
     }
-    if (body.grokApiKey !== undefined && !body.grokApiKey.includes('â€¢â€¢â€¢â€¢')) {
+    if (body.grokApiKey !== undefined && !body.grokApiKey.includes('••••')) {
       const k = sanitizeApiKey(body.grokApiKey);
       if (k) {
         currentVal.grokApiKey = k;
@@ -906,6 +906,11 @@ export async function generateStandImage(req, res, next) {
       });
     }
 
+    // Persist design variation to Profile branding
+    const profileFilter = mongoose.Types.ObjectId.isValid(businessId)
+      ? { $or: [{ businessId: new mongoose.Types.ObjectId(businessId) }, { businessId }] }
+      : { businessId };
+
     // Automatically bake real scannable QR code and business logo into the artwork
     let finalImageUrl = generatedImageUrl;
     let bakedLayout = null;
@@ -914,7 +919,7 @@ export async function generateStandImage(req, res, next) {
       const uploadsDir = path.resolve(process.cwd(), 'uploads');
       const filename = `stand_${business._id}_${Date.now()}.png`;
       const outputPath = path.join(uploadsDir, filename);
-      const qrDestinationUrl = `${ENV.CLIENT_URL || 'http://localhost:5173'}/p/${business.slug}`;
+      const qrDestinationUrl = `${ENV.APP_URL || ENV.CLIENT_URL || 'http://localhost:3000'}/p/${business.slug}`;
 
       const profile = await Profile.findOne(profileFilter).lean();
       const resolvedLogo = business.logoUrl || profile?.branding?.logoUrl || '';
@@ -948,11 +953,6 @@ export async function generateStandImage(req, res, next) {
     } catch (bakeErr) {
       console.warn('Auto-bake artwork notice:', bakeErr.message);
     }
-
-    // Persist design variation to Profile branding
-    const profileFilter = mongoose.Types.ObjectId.isValid(businessId)
-      ? { $or: [{ businessId: new mongoose.Types.ObjectId(businessId) }, { businessId }] }
-      : { businessId };
 
     const updateFields = {
       // NOTE: Do NOT overwrite branding.coverImageUrl with the card stand artwork!

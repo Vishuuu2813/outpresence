@@ -126,17 +126,17 @@ export function GenerateBatchModal({ open, onClose, onDone }) {
   );
 }
 
-export function AssignByCodeModal({ open, onClose, businesses, onDone }) {
-  const [form, setForm] = useState({ code: '', businessId: '', groupName: '', notes: '' });
+export function AssignByCodeModal({ open, onClose, businesses, onDone, initialCode = '' }) {
+  const [form, setForm] = useState({ code: initialCode || '', businessId: '', groupName: '', notes: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (open) {
-      setForm({ code: '', businessId: '', groupName: '', notes: '' });
+      setForm({ code: initialCode || '', businessId: '', groupName: '', notes: '' });
       setError('');
     }
-  }, [open]);
+  }, [open, initialCode]);
 
   async function submit(event) {
     event.preventDefault();

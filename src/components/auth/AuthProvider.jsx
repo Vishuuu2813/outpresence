@@ -1,11 +1,12 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api, authToken } from '@/lib/client/api';
 
 const AuthContext = createContext(null);
 const SESSION_KEY = 'outpresence.session';
+const ACTIVE_BIZ_KEY = 'outpresence.activeBusinessId';
 
 function readSnapshot() {
   if (typeof window === 'undefined') return null;
@@ -17,10 +18,20 @@ function readSnapshot() {
   }
 }
 
+function readActiveBizId() {
+  if (typeof window === 'undefined') return '';
+  try {
+    return window.localStorage.getItem(ACTIVE_BIZ_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
 function writeSnapshot(user, businesses) {
   if (typeof window === 'undefined') return;
   if (!user) {
     window.localStorage.removeItem(SESSION_KEY);
+    window.localStorage.removeItem(ACTIVE_BIZ_KEY);
     return;
   }
   window.localStorage.setItem(SESSION_KEY, JSON.stringify({ user, businesses: businesses || [] }));
@@ -30,7 +41,26 @@ export function AuthProvider({ children }) {
   const router = useRouter();
   const [user, setUser] = useState(null);
   const [businesses, setBusinesses] = useState([]);
+  const [activeBusinessId, setActiveBusinessId] = useState('');
   const [loading, setLoading] = useState(true);
+
+  const setActiveBusiness = useCallback((bizOrId) => {
+    const id = typeof bizOrId === 'string' ? bizOrId : bizOrId?._id || '';
+    setActiveBusinessId(id);
+    if (typeof window !== 'undefined') {
+      if (id) window.localStorage.setItem(ACTIVE_BIZ_KEY, String(id));
+      else window.localStorage.removeItem(ACTIVE_BIZ_KEY);
+    }
+  }, []);
+
+  const activeBusiness = useMemo(() => {
+    if (!businesses?.length) return null;
+    return (
+      businesses.find((b) => String(b._id) === String(activeBusinessId)) ||
+      businesses[0] ||
+      null
+    );
+  }, [businesses, activeBusinessId]);
 
   const applySession = useCallback((data) => {
     authToken.set(data.token);
@@ -70,6 +100,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    setActiveBusinessId(readActiveBizId());
     // Paint the shell from the last known session, then revalidate in the background.
     const snapshot = readSnapshot();
     if (authToken.get() && snapshot?.user) {
@@ -96,12 +127,15 @@ export function AuthProvider({ children }) {
     api.invalidate();
     setUser(null);
     setBusinesses([]);
+    setActiveBusinessId('');
     router.push('/login');
   }, [router]);
 
   const value = {
     user,
     businesses,
+    activeBusiness,
+    setActiveBusiness,
     loading,
     isAuthenticated: Boolean(user),
     isSuperAdmin: user?.role === 'super_admin',

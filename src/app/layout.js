@@ -1,5 +1,5 @@
 import './globals.css';
-import { Instrument_Serif, Inter, JetBrains_Mono } from 'next/font/google';
+import { Caveat, Instrument_Serif, Inter, JetBrains_Mono } from 'next/font/google';
 import { AuthProvider } from '@/components/auth/AuthProvider.jsx';
 
 // Self-hosted at build time: no render-blocking request to fonts.googleapis.com.
@@ -16,6 +16,12 @@ const mono = JetBrains_Mono({
   weight: ['400', '500'],
   display: 'swap',
   variable: '--font-mono',
+});
+const caveat = Caveat({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  display: 'swap',
+  variable: '--font-caveat',
 });
 
 export const metadata = {
@@ -57,7 +63,7 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${sans.variable} ${display.variable} ${mono.variable}`}>
+    <html lang="en" className={`${sans.variable} ${display.variable} ${mono.variable} ${caveat.variable}`}>
       <body className="min-h-screen bg-white text-ink-900 antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>

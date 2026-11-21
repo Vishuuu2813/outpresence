@@ -70,3 +70,7 @@
     @apply font-display text-3xl leading-tight tracking-tight text-ink-900 sm:text-4xl;
   }
 }
+
+[class*="Caveat"] {
+  font-family: var(--font-caveat), cursive;
+}

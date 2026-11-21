@@ -1,6 +1,7 @@
 import { Clock, Mail, MapPin, Star } from 'lucide-react';
 import { QuickActions } from '@/components/profile/QuickActions.jsx';
 import { ReviewAssistantModal } from '@/components/profile/ReviewAssistantModal.jsx';
+import { CustomThemeFrame } from '@/components/profile/CustomThemeFrame.jsx';
 import { BUSINESS_CATEGORIES } from '@/constants/index.js';
 
 const DAY_ORDER = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
@@ -56,6 +57,10 @@ function SectionCard({ title, children }) {
 }
 
 export function PublicProfilePage({ business, profile }) {
+  if (profile?.customDesign?.isCustom && profile?.customDesign?.htmlTemplate) {
+    return <CustomThemeFrame business={business} profile={profile} />;
+  }
+
   const sections = sectionsOf(profile);
   const coverImage = profile?.branding?.coverImageUrl || '';
   const logo = profile?.branding?.logoUrl || business.logoUrl || '';
