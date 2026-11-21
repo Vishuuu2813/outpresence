@@ -4,6 +4,14 @@ Read `START.md` first: it states what already works, what is left, and the exact
 resumes the build. Then `plan.md` (product definition, endpoint map, roadmap) and
 `docs/ARCHITECTURE.md` (how a request flows).
 
+## Specialist skill ecosystem
+
+Before using any specialist design, animation, codebase-graph or engineering-workflow skill,
+read `.agents/skill-ecosystem.yaml` and `.agents/SKILL-ROUTING.md`. Use only exact IDs listed in
+`ENABLED_SKILL_IDS` while `ECOSYSTEM_STATUS: ENABLED`. If either file is missing, disabled or does
+not allow-list the ID, continue with the normal workflow. UI/UX Pro Max is excluded and must not
+be used.
+
 ## Commands
 
 ```bash

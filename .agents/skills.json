@@ -1,0 +1,26 @@
+{
+  "exclude": [
+    "animate-expo",
+    "apple-design",
+    "ask-emil",
+    "ask-sonner",
+    "learn-taste",
+    "write-swift",
+    "ask-matt",
+    "grill-me",
+    "grilling",
+    "handoff",
+    "improve-codebase-architecture",
+    "pr",
+    "prototype",
+    "retro",
+    "setup-matt-pocock-skills",
+    "teach",
+    "to-questionnaire",
+    "triage",
+    "wait-what",
+    "wizard",
+    "writing-for-agents",
+    "ui-ux-pro-max"
+  ]
+}
