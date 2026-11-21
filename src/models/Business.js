@@ -152,6 +152,11 @@ const businessSchema = new mongoose.Schema(
       default: true,
       index: true,
     },
+    expiresAt: {
+      type: Date,
+      default: null,
+      index: true,
+    },
   },
   {
     timestamps: true,

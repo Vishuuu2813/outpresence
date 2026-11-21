@@ -39,6 +39,7 @@ import { Button } from '@/components/ui/Button.jsx';
 import { ImageUpload } from '@/components/ui/ImageUpload.jsx';
 import { Alert, CopyButton, Field, Modal, Panel, PanelHeader, Spinner, inputClass } from '@/components/admin/AdminUI.jsx';
 import { CURATED_CATEGORY_BANNERS, generate1200x630BrandedBanner } from '@/lib/client/bannerGenerator.js';
+import { EXPIRY_PRESETS, addDaysToDateInput, toDateInputValue } from '@/lib/client/expiryPresets.js';
 import {
   AVAILABLE_TEMPLATE_TOKENS,
   DEFAULT_THEME_TEMPLATES,
@@ -110,6 +111,8 @@ export function OnboardingPage() {
     logoUrl: '',
     coverImageUrl: '',
     accentColor: '#1b66f0',
+    expiresAt: '',
+    applyExpiryToOwner: true,
   });
 
   // Review Engine Rules
@@ -196,6 +199,8 @@ export function OnboardingPage() {
           logoUrl: prof?.branding?.logoUrl || biz.logoUrl || '',
           coverImageUrl: prof?.branding?.coverImageUrl || '',
           accentColor: prof?.branding?.accentColor || '#1b66f0',
+          expiresAt: toDateInputValue(biz.expiresAt),
+          applyExpiryToOwner: true,
         });
 
         setKeywords(Array.isArray(biz.reviewKeywords) ? biz.reviewKeywords : []);
@@ -451,6 +456,8 @@ export function OnboardingPage() {
       },
       reviewKeywords: keywords,
       reviewSettings,
+      expiresAt: form.expiresAt || null,
+      applyExpiryToOwner: form.applyExpiryToOwner,
     };
 
     const profileUpdates = {
@@ -704,6 +711,55 @@ export function OnboardingPage() {
               <Field label="Google Review Direct URL">
                 <input className={inputClass} value={form.googleReviewUrl} onChange={(e) => updateField('googleReviewUrl', e.target.value)} placeholder="https://g.page/r/.../review" />
               </Field>
+            </div>
+
+            <div className="rounded-xl border border-ink-100 bg-ink-50/60 p-3.5 space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-ink-800">Business Plan / Access Expiration Date</span>
+                <div className="flex flex-wrap gap-1">
+                  {EXPIRY_PRESETS.map((preset) => (
+                    <button
+                      key={preset.days}
+                      type="button"
+                      onClick={() => updateField('expiresAt', addDaysToDateInput(preset.days))}
+                      className="rounded-md border border-ink-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-ink-700 hover:border-brand-400 hover:text-brand-700"
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                  {form.expiresAt && (
+                    <button
+                      type="button"
+                      onClick={() => updateField('expiresAt', '')}
+                      className="rounded-md border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 hover:bg-rose-100"
+                    >
+                      Never
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <input
+                  type="date"
+                  className={`${inputClass} max-w-[210px] bg-white`}
+                  value={form.expiresAt}
+                  onChange={(e) => updateField('expiresAt', e.target.value)}
+                />
+                {!isEditMode && (
+                  <label className="flex items-center gap-2 text-xs text-ink-600">
+                    <input
+                      type="checkbox"
+                      checked={form.applyExpiryToOwner}
+                      onChange={(e) => updateField('applyExpiryToOwner', e.target.checked)}
+                      className="h-3.5 w-3.5 rounded border-ink-300 text-brand-600"
+                    />
+                    Also set same expiry on owner login account
+                  </label>
+                )}
+              </div>
+              <p className="text-[11px] text-ink-400">
+                Leave empty for no expiration. Also syncs the business subscription period end date.
+              </p>
             </div>
           </div>
         </Panel>

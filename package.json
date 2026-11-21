@@ -4,7 +4,7 @@
   "private": true,
   "description": "OutPresence - reputation and presence platform for local businesses: dynamic profiles, review assistant, and physical QR/NFC assets.",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",

@@ -13,6 +13,9 @@ export default function nextConfig(phase) {
     },
     // sharp is a native module: keep it out of the bundler.
     serverExternalPackages: ['sharp', 'mongoose'],
+    experimental: {
+      optimizePackageImports: ['lucide-react', 'sweetalert2', 'qrcode'],
+    },
     eslint: {
       ignoreDuringBuilds: true,
     },

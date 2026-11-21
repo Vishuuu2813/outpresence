@@ -17,6 +17,7 @@ import { api } from '@/lib/client/api.js';
 import { Button } from '@/components/ui/Button.jsx';
 import { Alert, CopyButton, Field, Modal, Select, Spinner, inputClass } from '@/components/admin/AdminUI.jsx';
 import { BUSINESS_CATEGORIES } from '@/constants/index.js';
+import { EXPIRY_PRESETS, addDaysToDateInput } from '@/lib/client/expiryPresets.js';
 
 // The scraper returns its own vocabulary; map onto the platform categories.
 const SCRAPED_CATEGORIES = {
@@ -75,6 +76,8 @@ const EMPTY_FORM = {
   state: '',
   zip: '',
   logoUrl: '',
+  expiresAt: '',
+  applyExpiryToOwner: true,
 };
 
 export function CreateBusinessModal({ open, onClose, onCreated }) {
@@ -215,6 +218,8 @@ export function CreateBusinessModal({ open, onClose, onCreated }) {
         website: form.website.trim(),
         googleReviewUrl: form.googleReviewUrl.trim(),
         logoUrl: form.logoUrl.trim(),
+        expiresAt: form.expiresAt || null,
+        applyExpiryToOwner: form.applyExpiryToOwner,
         address: {
           fullAddress: form.fullAddress.trim(),
           city: form.city.trim(),
@@ -489,6 +494,49 @@ export function CreateBusinessModal({ open, onClose, onCreated }) {
                   <Field label="Logo URL" hint="Optional. Google fetch usually fills this.">
                     <input value={form.logoUrl} onChange={(event) => update({ logoUrl: event.target.value })} className={inputClass} placeholder="https://" />
                   </Field>
+                </div>
+                <div className="sm:col-span-2 rounded-xl border border-ink-100 bg-ink-50/70 p-3 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-ink-800">Plan / Access Expiration Date</span>
+                    <div className="flex flex-wrap gap-1">
+                      {EXPIRY_PRESETS.map((preset) => (
+                        <button
+                          key={preset.days}
+                          type="button"
+                          onClick={() => update({ expiresAt: addDaysToDateInput(preset.days) })}
+                          className="rounded border border-ink-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-ink-700 hover:border-brand-400 hover:text-brand-700"
+                        >
+                          {preset.label}
+                        </button>
+                      ))}
+                      {form.expiresAt && (
+                        <button
+                          type="button"
+                          onClick={() => update({ expiresAt: '' })}
+                          className="rounded border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700"
+                        >
+                          Never
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <input
+                      type="date"
+                      value={form.expiresAt}
+                      onChange={(event) => update({ expiresAt: event.target.value })}
+                      className={`${inputClass} max-w-[190px] bg-white`}
+                    />
+                    <label className="flex items-center gap-1.5 text-[11px] text-ink-600">
+                      <input
+                        type="checkbox"
+                        checked={form.applyExpiryToOwner}
+                        onChange={(event) => update({ applyExpiryToOwner: event.target.checked })}
+                        className="h-3.5 w-3.5 rounded border-ink-300 text-brand-600"
+                      />
+                      Apply expiry to new owner account
+                    </label>
+                  </div>
                 </div>
               </div>
             </div>

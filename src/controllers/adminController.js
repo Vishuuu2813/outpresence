@@ -95,11 +95,11 @@ export async function getAllUsers(req, res, next) {
     const [users, allBusinesses] = await Promise.all([
       User.find()
         .select('-password')
-        .populate('businesses', 'name slug category phone whatsapp qrPermanentId businessCode isActive address googleReviewUrl createdAt')
+        .populate('businesses', 'name slug category phone whatsapp qrPermanentId businessCode isActive expiresAt address googleReviewUrl createdAt')
         .sort({ createdAt: -1 })
         .lean(),
       Business.find()
-        .select('name slug category phone whatsapp qrPermanentId businessCode isActive ownerId address googleReviewUrl createdAt')
+        .select('name slug category phone whatsapp qrPermanentId businessCode isActive expiresAt ownerId address googleReviewUrl createdAt')
         .lean(),
     ]);
 

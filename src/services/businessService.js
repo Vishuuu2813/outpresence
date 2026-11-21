@@ -10,6 +10,7 @@ import { User } from '@/models/User.js';
 import { forbidden, notFound, badRequest, ApiError } from '@/lib/http.js';
 import { slugify, uniqueSlug } from '@/lib/slugify.js';
 import { USER_ROLES } from '@/lib/auth.js';
+import { parseOptionalExpiry } from '@/lib/date.js';
 
 const DEFAULT_HOURS = [
   { day: 'Monday', open: '09:00 AM', close: '10:00 PM', isClosed: false },
@@ -63,6 +64,10 @@ export async function createBusiness(user, payload, { ipAddress = '' } = {}) {
     Boolean(await Business.exists({ slug: candidate }))
   );
 
+  const parsedExpiresAt =
+    payload.expiresAt !== undefined ? parseOptionalExpiry(payload.expiresAt) : null;
+  const applyExpiryToOwner = payload.applyExpiryToOwner !== false;
+
   // Owner resolution: owners own what they create; a super admin can either
   // attach an existing account or provision a brand new owner on the spot.
   let ownerId = user._id;
@@ -76,6 +81,9 @@ export async function createBusiness(user, payload, { ipAddress = '' } = {}) {
 
       if (existingUser) {
         ownerId = existingUser._id;
+        if (parsedExpiresAt && payload.applyExpiryToOwner === true) {
+          await User.findByIdAndUpdate(existingUser._id, { $set: { expiresAt: parsedExpiresAt } });
+        }
         ownerAccount = {
           id: existingUser._id,
           name: existingUser.name,
@@ -89,6 +97,7 @@ export async function createBusiness(user, payload, { ipAddress = '' } = {}) {
           password: ownerPassword,
           role: USER_ROLES.BUSINESS_OWNER,
           isActive: true,
+          expiresAt: applyExpiryToOwner ? parsedExpiresAt : null,
         });
         ownerId = newUser._id;
         ownerAccount = {
@@ -96,12 +105,16 @@ export async function createBusiness(user, payload, { ipAddress = '' } = {}) {
           name: newUser.name,
           email: newUser.email,
           tempPassword: ownerPassword,
+          expiresAt: newUser.expiresAt,
           isNew: true,
         };
       }
     }
   } else if (user.role === USER_ROLES.SUPER_ADMIN && payload.ownerId) {
     ownerId = payload.ownerId;
+    if (parsedExpiresAt && payload.applyExpiryToOwner === true) {
+      await User.findByIdAndUpdate(ownerId, { $set: { expiresAt: parsedExpiresAt } });
+    }
   }
 
   const business = await Business.create({
@@ -125,6 +138,7 @@ export async function createBusiness(user, payload, { ipAddress = '' } = {}) {
     qrPermanentId: payload.qrPermanentId || undefined,
     reviewKeywords: payload.reviewKeywords || [],
     reviewSettings: payload.reviewSettings || DEFAULT_REVIEW_SETTINGS,
+    expiresAt: parsedExpiresAt,
     ownerId,
   });
 
@@ -207,7 +221,7 @@ export async function createBusiness(user, payload, { ipAddress = '' } = {}) {
     planId: defaultPlan._id,
     status: 'active',
     currentPeriodStart: new Date(),
-    currentPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+    currentPeriodEnd: parsedExpiresAt || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
   }).catch(() => {});
 
   AuditLog.create({
@@ -239,6 +253,9 @@ export async function updateBusiness(user, businessId, payload, { ipAddress = ''
   }
 
   const updates = { ...payload };
+  if (payload.expiresAt !== undefined) {
+    updates.expiresAt = parseOptionalExpiry(payload.expiresAt);
+  }
   const updateOps = { $set: updates };
 
   // A renamed slug must keep the old one so printed QR codes keep resolving.
@@ -256,6 +273,13 @@ export async function updateBusiness(user, businessId, payload, { ipAddress = ''
     new: true,
     runValidators: true,
   });
+
+  if (payload.expiresAt !== undefined && updates.expiresAt) {
+    Subscription.updateMany(
+      { businessId },
+      { $set: { currentPeriodEnd: updates.expiresAt } }
+    ).catch(() => {});
+  }
 
   AuditLog.create({
     userId: user._id,
