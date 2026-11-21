@@ -1,0 +1,334 @@
+# Canonical project opt-in registry for the six-family specialist skill ecosystem.
+# Agents must read this file and SKILL-ROUTING.md before invoking an ecosystem skill.
+schema_version: 1
+ECOSYSTEM_STATUS: ENABLED
+setup_version: "4.0"
+project_root: "."
+updated: "2026-11-21"
+
+target_agents:
+  - codex
+  - antigravity
+  - opencode
+
+target_agent_status:
+  codex:
+    installed: true
+    global_skill_root: "~/.agents/skills"
+    project_filter: behavioral
+  antigravity:
+    installed: true
+    global_skill_root: "~/.gemini/config/skills"
+    project_filter: manifest_top_level_exclude
+  opencode:
+    installed: true
+    global_skill_roots:
+      - "~/.config/opencode/skills"
+      - "~/.agents/skills"
+    project_filter: permissions
+    note: "OpenCode v2.3.2 project filter is opencode.json; effective build-agent permissions were verified."
+
+FAMILY_STATUS:
+  anthropic-frontend-design: ENABLED
+  emil-kowalski: ENABLED
+  taste: ENABLED
+  impeccable: ENABLED
+  graphify: ENABLED
+  matt-pocock: ENABLED
+
+families:
+  anthropic-frontend-design:
+    source: "https://github.com/anthropics/skills/tree/main/skills/frontend-design"
+    install_method: "npx skills@latest add <skill-folder-url> --skill '*' --global --agent codex|antigravity"
+    codex_path: "~/.agents/skills/frontend-design"
+    antigravity_path: "~/.gemini/config/skills/frontend-design"
+    opencode_path: "~/.agents/skills/frontend-design"
+  emil-kowalski:
+    source: "https://github.com/emilkowalski/skills"
+    install_method: "npx skills@latest add emilkowalski/skills --skill '*' --global --agent codex"
+    codex_path: "~/.agents/skills"
+    antigravity_path: "~/.gemini/config/skills"
+    opencode_path: "~/.agents/skills"
+    note: "Antigravity received all 20 IDs except prototype, which already belongs to Matt Pocock."
+  taste:
+    source: "https://github.com/Leonxlnx/taste-skill"
+    codex_path: "~/.agents/skills/design-taste-frontend"
+    antigravity_path: "~/.gemini/config/skills/design-taste-frontend"
+    opencode_path: "~/.config/opencode/skills/design-taste-frontend"
+    note: "Reused the existing global install (tasteskill 2.5.1); not reinstalled."
+  impeccable:
+    source: "https://github.com/pbakaus/impeccable"
+    codex_path: "~/.agents/skills/impeccable"
+    antigravity_path: "~/.gemini/config/skills/impeccable"
+    opencode_path: "~/.config/opencode/skills/impeccable"
+    note: "Updated to 4.10.0 across Codex, Antigravity and OpenCode."
+  graphify:
+    source: "https://github.com/Graphify-Labs/graphify"
+    codex_path: "~/.agents/skills/graphify"
+    antigravity_path: "~/.gemini/config/skills/graphify"
+    opencode_path: "~/.config/opencode/skills/graphify"
+    cli: "graphify 0.9.103"
+    graph_path: "graphify-out/graph.json"
+    graph_report: "graphify-out/GRAPH_REPORT.md"
+    graph_viz: "graphify-out/graph.html"
+    note: "Local deterministic graph built: 898 nodes, 2304 edges, 57 communities, 0 LLM tokens; .graphifyignore excludes secrets and generated trees."
+  matt-pocock:
+    source: "https://github.com/mattpocock/skills"
+    codex_path: "plugin mattpocock-skills@mattpocock (cache 1.3.2)"
+    antigravity_path: "~/.gemini/config/skills"
+    opencode_path: "~/.config/opencode/skills"
+    note: "Reused the existing plugin for Codex and folder copies for Antigravity/OpenCode."
+# All six approved families are enabled in this project. Individual IDs are selected per the playbook.
+# Flat allow-list consumed by the AGENTS.md gate.
+ENABLED_SKILL_IDS:
+  - frontend-design
+  - design-taste-frontend
+  - impeccable
+  - emil-design-eng
+  - animate
+  - choreograph
+  - review-animations
+  - improve-animations
+  - find-animation-opportunities
+  - remove-animations
+  - animation-performance
+  - animation-vocabulary
+  - gestures
+  - mobile-native
+  - break-ui
+  - pick-ui-library
+  - graphify
+  - grill-with-docs
+  - to-spec
+  - to-tickets
+  - implement
+  - implement-spec
+  - diagnosing-bugs
+  - tdd
+  - domain-modeling
+  - codebase-design
+  - code-review
+  - research
+  - wayfinder
+
+ENABLED_SKILLS:
+  anthropic-frontend-design:
+    - id: frontend-design
+      agents: [codex, antigravity, opencode]
+  taste:
+    - id: design-taste-frontend
+      agents: [codex, antigravity, opencode]
+  impeccable:
+    - id: impeccable
+      agents: [codex, antigravity, opencode]
+  emil-kowalski:
+    - id: emil-design-eng
+      agents: [codex, antigravity, opencode]
+    - id: animate
+      agents: [codex, antigravity, opencode]
+    - id: choreograph
+      agents: [codex, antigravity, opencode]
+    - id: review-animations
+      agents: [codex, antigravity, opencode]
+    - id: improve-animations
+      agents: [codex, antigravity, opencode]
+    - id: find-animation-opportunities
+      agents: [codex, antigravity, opencode]
+    - id: remove-animations
+      agents: [codex, antigravity, opencode]
+    - id: animation-performance
+      agents: [codex, antigravity, opencode]
+    - id: animation-vocabulary
+      agents: [codex, antigravity, opencode]
+    - id: gestures
+      agents: [codex, antigravity, opencode]
+    - id: mobile-native
+      agents: [codex, antigravity, opencode]
+    - id: break-ui
+      agents: [codex, antigravity, opencode]
+    - id: pick-ui-library
+      agents: [codex, antigravity, opencode]
+  graphify:
+    - id: graphify
+      agents: [codex, antigravity, opencode]
+  matt-pocock:
+    - id: grill-with-docs
+      agents: [antigravity, opencode]
+    - id: to-spec
+      agents: [antigravity, opencode]
+    - id: to-tickets
+      agents: [antigravity, opencode]
+    - id: implement
+      agents: [antigravity, opencode]
+    - id: implement-spec
+      agents: [antigravity, opencode]
+    - id: diagnosing-bugs
+      agents: [codex, antigravity, opencode]
+    - id: tdd
+      agents: [codex, antigravity, opencode]
+    - id: domain-modeling
+      agents: [codex, antigravity, opencode]
+    - id: codebase-design
+      agents: [codex, antigravity, opencode]
+    - id: code-review
+      agents: [codex, antigravity, opencode]
+    - id: research
+      agents: [codex, antigravity, opencode]
+    - id: wayfinder
+      agents: [antigravity, opencode]
+
+# Nothing here deletes or removes skill files. All six families are installed globally.
+# These IDs are inactive only for proactive routing inside this repository. Used by .agents/skills.json
+# for Antigravity and by the behavioural gate for Codex.
+PROJECT_INACTIVE_SKILL_IDS:
+  - animate-expo
+  - apple-design
+  - ask-emil
+  - ask-sonner
+  - learn-taste
+  - prototype
+  - write-swift
+  - ask-matt
+  - grill-me
+  - grilling
+  - handoff
+  - improve-codebase-architecture
+  - pr
+  - retro
+  - setup-matt-pocock-skills
+  - teach
+  - to-questionnaire
+  - triage
+  - wait-what
+  - wizard
+  - writing-for-agents
+  - ui-ux-pro-max
+
+excluded_families:
+  - ui-ux-pro-max
+
+# These Matt workflows are user-invoked. Codex does not render them into the
+# model-visible skill list, so they are enabled for Antigravity only in this workspace.
+CODEX_USER_INVOKED_ONLY:
+  - grill-with-docs
+  - to-spec
+  - to-tickets
+  - implement
+  - implement-spec
+  - wayfinder
+runtime_id_notes:
+  codex:
+    matt_pocock: "Plugin IDs are namespaced as mattpocock-skills:<canonical-id>; the canonical ID is the part after the colon."
+    emil_and_anthropic: "Loose skills under ~/.agents/skills use the canonical folder name."
+  antigravity:
+    all: "Folder name equals the canonical skill ID."
+  opencode:
+    all: "Exact canonical IDs in project opencode.json; discovery via ~/.config/opencode/skills and ~/.agents/skills."
+
+platform_filters:
+  codex:
+    mechanism: behavioral
+    files:
+      - AGENTS.md
+      - .agents/skill-ecosystem.yaml
+      - .agents/SKILL-ROUTING.md
+    technical_isolation: false
+    note: "No .codex/config.toml was created; current Codex does not scope skills.config per repository."
+  antigravity:
+    mechanism: manifest_exclude
+    file: .agents/skills.json
+    technical_isolation: true
+  opencode:
+    mechanism: permissions
+    technical_isolation: true
+    note: "Ordered skill rules: deny non-enabled ecosystem IDs, allow the 29 enabled IDs."
+
+known_duplicates:
+  - id: design-taste-frontend
+    paths:
+      - "~/.agents/skills/design-taste-frontend"
+      - "~/.agents/skills/taste-skill"
+    note: "Pre-existing junction alias. Preserved, not created by this setup, not removed."
+  - id: prototype
+    paths:
+      - "~/.agents/skills/prototype"
+      - "~/.codex/plugins/cache/mattpocock/mattpocock-skills/1.3.2/skills/engineering/prototype"
+    note: "The bare prototype name exists in both Emil and Matt. This project excludes it from both targets to avoid ambiguous routing; ask for a one-off prototype explicitly if needed."
+
+FRONTEND_OWNERSHIP:
+  primary_families:
+    - anthropic-frontend-design
+    - taste
+    - impeccable
+    - emil-kowalski
+  support_only:
+    - matt-pocock
+    - graphify
+  no_approved_direction: frontend-design
+  approved_direction: design-taste-frontend
+  critique_or_audit: impeccable
+  motion_or_mobile: emil-kowalski
+  rule: "one primary design owner per deliverable; other design skills only for a separate concern"
+  uiux_pro_max: "never"
+ANTIGRAVITY_ORCHESTRATOR:
+  type: "planner_executor_single_agent"
+  skill_discovery: "workspace .agents/skills and ~/.gemini/config/skills"
+  skill_gate: "AGENTS.md and .agents/SKILL-ROUTING.md apply normally"
+  extra_config_required: false
+  subagents: "clean context; use .agents/agents/<name>.md with skills: when explicit assignment is needed"
+  reload: "Antigravity rereads skills and rules before each turn"
+PROJECT_SETUP:
+  graphify:
+    graph_path: "graphify-out/graph.json"
+    graph_report: "graphify-out/GRAPH_REPORT.md"
+    graph_viz: "graphify-out/graph.html"
+    graph_commit: "178755c0"
+    graph_nodes: 898
+    graph_edges: 2304
+    graph_communities: 57
+    ignore_file: ".graphifyignore"
+    update_rule: "run graphify update . after code/doc changes; not for config-only changes"
+    llm_tokens: 0
+  impeccable:
+    version: "4.10.0"
+    hook_config: ".impeccable/config.json"
+    hook_consent: ".impeccable/config.local.json"
+    codex_hook: "~/.codex/hooks.json"
+    antigravity_hook: "~/.gemini/config/hooks.json"
+    opencode_command: ".opencode/commands/impeccable.md"
+    harness_wiring: "installed; Codex and Antigravity hook files written, OpenCode command installed"
+    manual_detector: ".agents/skills/impeccable/scripts/impeccable.cmd detect --json --changed"
+  matt_pocock:
+    issue_tracker: "local_markdown"
+    issue_tracker_doc: "docs/agents/issue-tracker.md"
+    domain_doc: "docs/agents/domain.md"
+    triage_labels: "skipped_triage_not_enabled"
+  taste:
+    runtime: "Node 26 present; Chrome/Edge/Chromium required for the browser gate"
+OVERRIDE_POLICY:
+  explicit_user_skill_request: "authorizes one task only; never rewrite the registry or platform filters for a one-off choice"
+  uiux_pro_max: "never"
+MATT_ROUTING:
+  decision_table: ".agents/SKILL-ROUTING.md section 4"
+  routing_matrix: ".agents/SKILL-ROUTING.md section 5"
+  family_workflow: ".agents/SKILL-ROUTING.md section 6"
+verification:
+  global_files_present: true
+  codex_files_present: true
+  antigravity_files_present: true
+  codex_discovery_fresh_session: "verified_23_of_23_codex_enabled"
+  antigravity_discovery_panel: "unverified_manifest_written"
+  opencode_discovery: "project_config_loaded_effective_permissions_verified"
+  project_build: "passed"
+  graphify_graph: "built_local_no_llm_with_graphifyignore"
+  antigravity_orchestrator: "documented; no extra config required"
+  impeccable_hook: "4.10.0 hooks installed; codex/antigravity hook files written"
+  codex_routing_test: "unverified_nested_session_could_not_read_files"
+
+authorities:
+  - START.md
+  - plan.md
+  - docs/ARCHITECTURE.md
+  - AGENTS.md
+  - docs/SETUP.md
+  - package.json
