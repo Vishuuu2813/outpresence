@@ -9,6 +9,18 @@ This file is the human-readable routing guide for the six-family specialist skil
 It does not replace the project's engineering rules. It tells an agent which specialist skill,
 if any, owns a deliverable, and when to use no ecosystem skill at all.
 
+## 0. Task start (apply to every prompt)
+
+1. Read `.agents/skill-ecosystem.yaml` and this file before selecting tools. For cross-file structure questions, query `graphify-out/graph.json` first.
+2. Classify the request with the routing matrix in section 5.
+3. Choose at most one primary skill from `ENABLED_SKILL_IDS`.
+4. If no enabled ID matches, use no ecosystem skill and follow the normal project workflow.
+5. Read the selected installed `SKILL.md` and only the references it requires.
+6. Apply the project authorities in section 2 before any edit.
+7. After any code/doc change, run `graphify update .` before reporting complete.
+
+All six approved families are enabled in this project. Individual IDs are selected per the
+playbook; that is routing, not deletion. Every installed skill folder stays complete.
 ## 1. Global-first rule
 
 The skill packages are installed once on the workstation:
@@ -16,7 +28,7 @@ The skill packages are installed once on the workstation:
 - Codex reads portable skills from `~/.agents/skills/` and the Matt Pocock plugin from
   `mattpocock-skills@mattpocock`.
 - Antigravity reads global skills from `~/.gemini/config/skills/`.
-- OpenCode is not installed on this workstation, so no OpenCode discovery or filter is claimed.
+- OpenCode v2.3.2 reads `~/.config/opencode/skills/` and the compatibility `~/.agents/skills/` source. Its project filter is `opencode.json`.
 
 Global presence is not project activation. This repository activates only the IDs in
 `ENABLED_SKILL_IDS`. A second project needs its own registry and routing guide; it must reuse
@@ -55,6 +67,11 @@ Non-negotiable project constraints:
 4. Read the complete installed `SKILL.md` and only the references it calls for.
 5. Apply the project authorities above. A vendor workflow never overrides them.
 
+**Explicit user override.** If the user explicitly names a skill for one task, that authorizes
+that task only. Use it for that task, note the deviation from this guide, and do not edit the
+registry, allow-list, Antigravity manifest, or OpenCode permissions to make the choice permanent.
+If the named skill is not installed or is UI/UX Pro Max, say so and use the normal workflow.
+
 Codex runtime names: Matt Pocock plugin skills are namespaced as
 `mattpocock-skills:<canonical-id>`. The canonical ID is the part after the colon. Loose Codex
 skills under `~/.agents/skills/` use the canonical folder name.
@@ -62,7 +79,28 @@ skills under `~/.agents/skills/` use the canonical folder name.
 Antigravity runtime names: the folder name equals the canonical ID. `.agents/skills.json`
 hides non-enabled ecosystem IDs for this workspace.
 
+OpenCode runtime names: the canonical ID. `opencode.json` applies the project filter.
+
 ## 4. Enabled skills
+
+### Frontend ownership
+
+For any user-facing UI/frontend deliverable, one of the four design families is the primary owner:
+
+| Situation | Primary owner | Conditional support |
+| --- | --- | --- |
+| No approved visual direction; new surface or redesign | Anthropic `frontend-design` | Impeccable critique after; Emil motion only if motion is part of the brief |
+| Approved visual direction; implement, restyle or extend | Taste `design-taste-frontend` | Impeccable critique; Emil `mobile-native` or `break-ui` |
+| Critique, audit or targeted refinement of an existing UI | Impeccable `impeccable` | Emil `break-ui`/`mobile-native`; Matt `code-review` only for code correctness |
+| Motion, gestures, mobile-web polish or UI stress testing | Narrowest Emil skill | Impeccable only for separate UI polish; Matt `tdd` for regression tests |
+
+Rules:
+
+- Design skills own visual direction, frontend implementation and UI quality. Matt and Graphify are support only.
+- One primary design owner per deliverable. Do not run all four design families by default.
+- Supporting design skills may join only for a separate concern; the primary owner remains accountable.
+- UI/UX Pro Max is never used.
+- Frontend work is not complete until the rendered UI is checked at the relevant desktop and mobile sizes.
 
 ### Anthropic Frontend Design
 
@@ -70,7 +108,7 @@ hides non-enabled ecosystem IDs for this workspace.
 | --- | --- |
 | `frontend-design` | Design-led creation or redesign when the visual direction itself must be established. |
 
-Global paths: `~/.agents/skills/frontend-design/SKILL.md` (Codex),
+Global paths: `~/.agents/skills/frontend-design/SKILL.md` (Codex/OpenCode),
 `~/.gemini/config/skills/frontend-design/SKILL.md` (Antigravity).
 
 ### Taste
@@ -79,7 +117,7 @@ Global paths: `~/.agents/skills/frontend-design/SKILL.md` (Codex),
 | --- | --- |
 | `design-taste-frontend` | High-quality visual execution when an approved direction exists; redesign of existing pages with the current Taste dials. |
 
-Global paths: `~/.agents/skills/design-taste-frontend/SKILL.md` (Codex),
+Global paths: `~/.agents/skills/design-taste-frontend/SKILL.md` (Codex), `~/.config/opencode/skills/design-taste-frontend/SKILL.md` (OpenCode),
 `~/.gemini/config/skills/design-taste-frontend/SKILL.md` (Antigravity).
 
 Do not run Taste and Anthropic as competing co-owners of the same visual deliverable.
@@ -90,9 +128,13 @@ Do not run Taste and Anthropic as competing co-owners of the same visual deliver
 | --- | --- |
 | `impeccable` | Critique, UI audit, targeted refinement, accessibility/responsive/performance review of an existing interface. |
 
-Global paths: `~/.agents/skills/impeccable/SKILL.md` (Codex),
+Global paths: `~/.agents/skills/impeccable/SKILL.md` (Codex), `~/.config/opencode/skills/impeccable/SKILL.md` (OpenCode),
 `~/.gemini/config/skills/impeccable/SKILL.md` (Antigravity).
 
+Installed version: 4.10.0. Project hook config: `.impeccable/config.json`. Codex hook:
+`~/.codex/hooks.json`; Antigravity hook: `~/.gemini/config/hooks.json`; OpenCode command:
+`.opencode/commands/impeccable.md`. The vendor status checker reports `.agents`/`.agent` wired;
+the `.gemini` hook file is present even though the checker labels it unwired.
 Impeccable is normally the critique layer after implementation, not the primary builder.
 
 ### Emil Kowalski Skills
@@ -113,7 +155,7 @@ Impeccable is normally the critique layer after implementation, not the primary 
 | `break-ui` | Stress-test with long labels, empty data, huge counts and awkward content. |
 | `pick-ui-library` | Choose a component, toast, drawer, chart or state library. |
 
-Global paths: `~/.agents/skills/<id>/SKILL.md` (Codex),
+Global paths: `~/.agents/skills/<id>/SKILL.md` (Codex/OpenCode),
 `~/.gemini/config/skills/<id>/SKILL.md` (Antigravity).
 
 Not enabled in this project: `animate-expo`, `apple-design`, `ask-emil`, `ask-sonner`,
@@ -126,35 +168,56 @@ neither is enabled here).
 | --- | --- |
 | `graphify` | Graph-informed exploration of cross-file relationships, imports, calls and architecture. |
 
-Global paths: `~/.agents/skills/graphify/SKILL.md` (Codex),
+Global paths: `~/.agents/skills/graphify/SKILL.md` (Codex), `~/.config/opencode/skills/graphify/SKILL.md` (OpenCode),
 `~/.gemini/config/skills/graphify/SKILL.md` (Antigravity); CLI `graphify 0.9.103`.
 
-No project graph exists yet. Query a current graph first; build or refresh one only when the
-task needs it, and treat graph output as evidence to verify against source.
+Project graph: `graphify-out/graph.json`, report `graphify-out/GRAPH_REPORT.md`, visualization `graphify-out/graph.html`. Query the existing graph first (`graphify query`, `graphify path`, `graphify explain`); run `graphify update .` only when code has changed. The graph was built locally with 0 LLM tokens. `.graphifyignore` excludes secrets, env files, generated trees and agent state. After any code/doc change, run `graphify update .`; the graph is stale when HEAD differs from the build commit.
+
+Treat graph output as evidence to verify against source.
 
 ### Matt Pocock Skills
 
 | ID | Use for |
 | --- | --- |
-| `grill-with-docs` | Clarify uncertain requirements and build domain understanding. **Antigravity only in this workspace.** |
-| `to-spec` | Turn settled discussion into a technical spec. **Antigravity only in this workspace.** |
-| `to-tickets` | Split a spec into dependent work units. **Antigravity only in this workspace.** |
-| `implement` | Implement an approved, scoped task. **Antigravity only in this workspace.** |
-| `implement-spec` | Implement an approved spec or ticket plan. **Antigravity only in this workspace.** |
+| `grill-with-docs` | Clarify uncertain requirements and build domain understanding. **Antigravity/OpenCode; not model-visible in Codex.** |
+| `to-spec` | Turn settled discussion into a technical spec. **Antigravity/OpenCode; not model-visible in Codex.** |
+| `to-tickets` | Split a spec into dependent work units. **Antigravity/OpenCode; not model-visible in Codex.** |
+| `implement` | Implement an approved, scoped task. **Antigravity/OpenCode; not model-visible in Codex.** |
+| `implement-spec` | Implement an approved spec or ticket plan. **Antigravity/OpenCode; not model-visible in Codex.** |
 | `diagnosing-bugs` | Structured diagnosis of difficult bugs and performance regressions. |
 | `tdd` | Red-green-refactor for testable behaviour. |
 | `domain-modeling` | Sharpen domain language, entities and rules; update glossary/ADR only when asked. |
 | `codebase-design` | Deep modules, interfaces and seams. |
 | `code-review` | Review a defined diff against standards and the originating spec. |
 | `research` | Investigate against primary sources and record findings. |
-| `wayfinder` | Map large multi-session work and dependencies. **Antigravity only in this workspace.** |
+| `wayfinder` | Map large multi-session work and dependencies. **Antigravity/OpenCode; not model-visible in Codex.** |
 
 Codex exposes only model-invoked Matt skills in its rendered skill list (verified with the installed CLI). The six workflows marked
-**Antigravity only** are user-invoked; Codex does not offer them to the model. On Codex, use the
+**Antigravity/OpenCode** are user-invoked; Codex does not offer them to the model. On Codex, use the
 normal project workflow for those steps, or ask the user to invoke the workflow explicitly.
 
-Global paths: Codex plugin `mattpocock-skills@mattpocock` (cache 1.3.2);
-Antigravity `~/.gemini/config/skills/<id>/SKILL.md`.
+Matt owns engineering process, not visual direction. Use him for unclear requirements, specs,
+tickets, implementation, bug diagnosis, TDD, domain language, module design, diff review,
+research and multi-session roadmaps. Do not use Matt for visual art direction, motion taste,
+or a simple backend chore.
+
+When Matt is the right owner:
+
+| Situation | Primary Matt skill | Do not use when |
+| --- | --- | --- |
+| Requirements, scope or domain terms are unclear | `grill-with-docs` | Requirements are already settled |
+| Decisions are stable and need a technical spec | `to-spec` | Decisions are still open |
+| A spec needs dependent work units | `to-tickets` | It is one small change |
+| Implementation is approved and scoped | `implement` or `implement-spec` | Scope or design is not approved |
+| A bug or regression is difficult to isolate | `diagnosing-bugs` | The cause is obvious from one file |
+| Behaviour should be built test-first | `tdd` | There is no testable behaviour |
+| Domain language, entities or rules need sharpening | `domain-modeling` | The task is purely visual |
+| Module boundaries or interfaces need design | `codebase-design` | It is a one-line change |
+| A diff needs engineering review | `code-review` | You need visual critique; use Impeccable |
+| External facts need primary-source research | `research` | The answer is in this repo; use Graphify/source |
+| Work spans multiple sessions or a long roadmap | `wayfinder` | The task fits one session |
+
+Antigravity `~/.gemini/config/skills/<id>/SKILL.md`; OpenCode `~/.config/opencode/skills/<id>/SKILL.md`.
 
 Not enabled in this project: `ask-matt`, `grill-me`, `grilling`, `handoff`,
 `improve-codebase-architecture`, `pr`, `retro`, `setup-matt-pocock-skills`, `teach`,
@@ -190,7 +253,7 @@ ask for a one-off prototype explicitly if you need one.
 | Pure backend, Mongo, JWT, CI, seed or infrastructure | No ecosystem skill; use normal project workflow | Matt `diagnosing-bugs`, `tdd` or `code-review` when their exact problem exists | No design, Taste, Impeccable or Emil routing |
 | Simple CSS/JS fix that does not change the design | No ecosystem skill by default | One narrow skill only if the task truly matches its trigger | Do not run a design stack for a typo or spacing fix |
 
-On Codex, the six Antigravity-only Matt workflows are not model-visible. Use the normal
+On Codex, the six Matt workflows available in Antigravity/OpenCode are not model-visible. Use the normal
 project workflow for those steps, or ask the user to invoke the workflow explicitly.
 
 ## 6. Family workflows
@@ -341,10 +404,10 @@ never be selected.
 - **Codex:** behavioural gate only. Non-enabled global skills may still appear in the available
   skill list; the agent must not invoke them. No `.codex/config.toml` skill filter was created.
   Verified discovery: 23 of 29 enabled IDs appear in the rendered prompt input. The six
-  Antigravity-only Matt workflows are not model-visible in Codex.
+  The six Matt workflows available in Antigravity/OpenCode are not model-visible in Codex.
 - **Antigravity:** `.agents/skills.json` excludes non-enabled ecosystem IDs and UI/UX Pro Max.
   Verify the Customizations panel in a fresh workspace before claiming E1.
-- **OpenCode:** not installed; no `opencode.json` and no discovery claim.
+- **OpenCode:** v2.3.2 is installed and `opencode.json` loads 22 ecosystem denies and 29 enabled allows. Effective build-agent permissions were verified with `opencode debug agents`.
 
 When upstream families change:
 
@@ -354,3 +417,25 @@ When upstream families change:
 4. Re-run affected discovery, routing and build checks.
 5. Do not remove vendor files, project artifacts or the pre-existing `taste-skill` junction
    without explicit approval.
+
+## 11. Antigravity Orchestrator
+
+Antigravity **Orchestrator** is a model mode, not a separate skill system. It keeps one agent in
+one conversation and pairs a planner model with a faster executor model:
+
+- The planner explores the codebase, writes the plan and reviews progress.
+- The executor searches, edits files, runs builds/tests and verifies against the plan.
+- Control returns to the planner when a verification step fails or the plan needs repair.
+
+It uses the same workspace `.agents/skills/` and `~/.gemini/config/skills/` as any other
+Antigravity agent. Skill names and descriptions are indexed; the full `SKILL.md` is loaded only
+when the agent activates it. The project gate in `AGENTS.md` and `.agents/SKILL-ROUTING.md`
+applies normally, so no extra Orchestrator-specific skill config is required.
+
+Custom subagents and the `/boost`, `/swarm` and `/teamwork` multi-agent modes are different:
+each subagent starts with a clean context window and does not inherit the parent conversation.
+If they need a specific skill, give them the routing files in their prompt or declare the skill
+in `.agents/agents/<name>.md` with the `skills:` frontmatter field.
+
+Antigravity rereads skills and rules before each turn. After adding or editing a skill, the next
+message sees it; the CLI can use `/skills reload`.

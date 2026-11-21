@@ -1,0 +1,260 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "permissions": [
+    {
+      "action": "skill",
+      "resource": "animate-expo",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "apple-design",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "ask-emil",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "ask-sonner",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "learn-taste",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "prototype",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "write-swift",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "ask-matt",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "grill-me",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "grilling",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "handoff",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "improve-codebase-architecture",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "pr",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "retro",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "setup-matt-pocock-skills",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "teach",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "to-questionnaire",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "triage",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "wait-what",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "wizard",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "writing-for-agents",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "ui-ux-pro-max",
+      "effect": "deny"
+    },
+    {
+      "action": "skill",
+      "resource": "frontend-design",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "design-taste-frontend",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "impeccable",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "emil-design-eng",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "animate",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "choreograph",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "review-animations",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "improve-animations",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "find-animation-opportunities",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "remove-animations",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "animation-performance",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "animation-vocabulary",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "gestures",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "mobile-native",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "break-ui",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "pick-ui-library",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "graphify",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "grill-with-docs",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "to-spec",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "to-tickets",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "implement",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "implement-spec",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "diagnosing-bugs",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "tdd",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "domain-modeling",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "codebase-design",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "code-review",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "research",
+      "effect": "allow"
+    },
+    {
+      "action": "skill",
+      "resource": "wayfinder",
+      "effect": "allow"
+    }
+  ]
+}

@@ -12,6 +12,19 @@ read `.agents/skill-ecosystem.yaml` and `.agents/SKILL-ROUTING.md`. Use only exa
 not allow-list the ID, continue with the normal workflow. UI/UX Pro Max is excluded and must not
 be used.
 
+At the start of every task, classify the request against `.agents/SKILL-ROUTING.md` section 5 before
+choosing tools. One primary skill at most; if no enabled ID matches, use no ecosystem skill.
+For user-facing frontend work, the design families are the primary owners; Matt and Graphify
+are support only. One design owner at a time, with conditional support for critique, motion or mobile.
+For cross-file structure questions, query `graphify-out/graph.json` before broad search.
+
+After any change to source or docs that should appear in the graph, run `graphify update .` before
+reporting the task complete. Config-only or dependency-only changes do not need a rebuild.
+
+If the user explicitly names a skill for one task, use it for that task only. Do not edit
+`.agents/skill-ecosystem.yaml`, `.agents/skills.json`, or `opencode.json` to make that one-off
+choice permanent. UI/UX Pro Max remains excluded.
+
 ## Commands
 
 ```bash
@@ -54,6 +67,16 @@ npm run seed         # idempotent plans (+ super admin via SEED_ADMIN_PASSWORD)
   `requireTenant(request, businessId, user)`.
 - Every business-scoped route must enforce tenant isolation.
 - Comments: sparse, and only when they explain a decision (why, not what).
+
+## Agent skills
+
+### Issue tracker
+
+Local markdown under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: root `GLOSSARY.md` and `docs/adr/`. See `docs/agents/domain.md`.
 
 ## Guardrails
 
