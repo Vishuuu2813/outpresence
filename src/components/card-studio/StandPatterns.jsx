@@ -168,8 +168,14 @@ function StandFooterDock({ bg = '#0F172A', dark = false, accent = '#FFFFFF' }) {
           </div>
         ))}
       </div>
-      <div className="mt-1 flex items-center justify-center gap-1 border-t border-white/15 pt-1 font-modern text-[7px] tracking-wider opacity-80">
+      <div className="mt-1 flex items-center justify-center gap-1 border-t border-white/15 pt-1 font-modern text-[7px] tracking-wider opacity-90">
         <span>POWERED BY</span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/logo-transparent.png"
+          alt="OutPresence"
+          className="h-3 w-3 rounded-[3px] bg-white p-[1px] object-contain"
+        />
         <strong style={{ color: dark ? accent : '#FFFFFF' }}>OUTPRESENCE</strong>
       </div>
     </div>

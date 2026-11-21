@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { BrandLogo } from '@/components/ui/BrandLogo.jsx';
 
 const features = [
   {
@@ -31,11 +32,8 @@ export default function LandingPage() {
     <main>
       <header className="sticky top-0 z-30 border-b border-ink-100 bg-white/85 backdrop-blur">
         <div className="op-container flex h-16 items-center justify-between">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-ink-900 text-sm font-bold text-white">
-              OP
-            </span>
-            <span className="text-base font-semibold tracking-tight">OutPresence</span>
+          <Link href="/" className="flex items-center">
+            <BrandLogo size={34} textClassName="text-base" />
           </Link>
           <nav className="hidden items-center gap-7 text-sm text-ink-600 md:flex">
             <a href="#product" className="hover:text-ink-900">Product</a>
@@ -166,7 +164,10 @@ export default function LandingPage() {
 
       <footer className="border-t border-ink-100 py-8">
         <div className="op-container flex flex-col items-center justify-between gap-3 text-xs text-ink-500 sm:flex-row">
-          <p>&copy; {new Date().getFullYear()} OutPresence. All rights reserved.</p>
+          <div className="flex items-center gap-2.5">
+            <BrandLogo size={24} textClassName="text-xs font-semibold text-ink-900" />
+            <span>&copy; {new Date().getFullYear()} All rights reserved.</span>
+          </div>
           <p>Public profiles, review assistant, QR/NFC assets.</p>
         </div>
       </footer>

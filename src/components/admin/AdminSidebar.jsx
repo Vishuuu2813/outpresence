@@ -10,7 +10,6 @@ import {
   QrCode,
   ScrollText,
   Settings,
-  ShieldCheck,
   Sparkles,
   Users,
 } from 'lucide-react';
@@ -59,15 +58,15 @@ function initials(name = '') {
   );
 }
 
+import { BrandLogo } from '@/components/ui/BrandLogo.jsx';
+
 export function AdminSidebar({ pathname, onNavigate }) {
   const { user, activeBusiness, logout } = useAuth();
 
   return (
     <div className="flex h-full flex-col bg-ink-900 text-white">
       <div className="flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-5">
-        <span className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-700 text-white shadow-lg shadow-brand-900/40">
-          <ShieldCheck className="h-5 w-5" strokeWidth={2} />
-        </span>
+        <BrandLogo size={36} badge showText={false} />
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold tracking-tight">OutPresence</p>
           <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-white/35">Admin console</p>
@@ -152,6 +151,11 @@ export function AdminSidebar({ pathname, onNavigate }) {
           >
             <LogOut className="h-4 w-4" />
           </button>
+        </div>
+        <div className="flex items-center justify-center gap-1.5 pt-1 text-[10px] font-medium text-white/35">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-transparent.png" alt="OutPresence" width={14} height={14} className="h-3.5 w-3.5 object-contain opacity-80" />
+          <span>OutPresence Admin</span>
         </div>
       </div>
     </div>

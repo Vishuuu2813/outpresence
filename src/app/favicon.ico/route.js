@@ -4,10 +4,10 @@ import { NextResponse } from 'next/server';
 
 export async function GET() {
   try {
-    const icon = await fs.readFile(path.join(process.cwd(), 'public', 'favicon.png'));
-    return new NextResponse(icon, {
+    const ico = await fs.readFile(path.join(process.cwd(), 'public', 'favicon.ico'));
+    return new NextResponse(ico, {
       headers: {
-        'Content-Type': 'image/png',
+        'Content-Type': 'image/x-icon',
         'Cache-Control': 'public, max-age=86400',
       },
     });

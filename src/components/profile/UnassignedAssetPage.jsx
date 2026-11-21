@@ -33,9 +33,11 @@ export function UnassignedAssetPage({ asset }) {
           <AssetActivationForm assetCode={asset?.code} />
         </div>
 
-        <p className="mt-6 text-center text-[11px] font-medium uppercase tracking-[0.18em] text-white/40">
-          Powered by OutPresence
-        </p>
+        <div className="mt-6 flex items-center justify-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em] text-white/50">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-transparent.png" alt="OutPresence" className="h-5 w-5 rounded bg-white p-0.5 object-contain" />
+          <span>Powered by OutPresence</span>
+        </div>
       </div>
     </div>
   );

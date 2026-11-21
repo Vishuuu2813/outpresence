@@ -1,14 +1,12 @@
 import Link from 'next/link';
+import { BrandLogo } from '@/components/ui/BrandLogo.jsx';
 
 export default function AuthLayout({ children }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="hidden flex-col justify-between bg-ink-900 p-12 text-white lg:flex">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="grid h-9 w-9 place-items-center rounded-lg bg-white text-sm font-bold text-ink-900">
-            OP
-          </span>
-          <span className="text-base font-semibold tracking-tight">OutPresence</span>
+        <Link href="/" className="inline-flex items-center">
+          <BrandLogo size={36} badge textClassName="text-base text-white" />
         </Link>
         <div>
           <p className="font-display text-4xl leading-tight tracking-tight">
@@ -19,16 +17,16 @@ export default function AuthLayout({ children }) {
             five-star review.
           </p>
         </div>
-        <p className="text-xs text-white/40">Public profiles · Review assistant · QR/NFC assets</p>
+        <div className="flex items-center gap-2 text-xs text-white/50">
+          <BrandLogo size={20} badge showText={false} />
+          <span>OutPresence · Public profiles · Review assistant · QR/NFC assets</span>
+        </div>
       </div>
 
       <div className="flex items-center justify-center px-5 py-14">
         <div className="w-full max-w-sm">
-          <Link href="/" className="mb-8 flex items-center gap-2 lg:hidden">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-ink-900 text-xs font-bold text-white">
-              OP
-            </span>
-            <span className="text-sm font-semibold tracking-tight">OutPresence</span>
+          <Link href="/" className="mb-8 inline-flex items-center lg:hidden">
+            <BrandLogo size={32} textClassName="text-sm text-ink-900" />
           </Link>
           {children}
         </div>

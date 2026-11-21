@@ -1754,7 +1754,11 @@ MANDATORY SPECIFICATIONS:
 
                       <div className="flex items-center justify-between border-t border-slate-200 pt-1 text-[7px] font-bold text-slate-500">
                         <span className="font-['Caveat',cursive] text-[11px] text-slate-800">{customQuote || 'Tap or Scan ♡'}</span>
-                        <span>Powered by OutPresence</span>
+                        <span className="inline-flex items-center gap-1">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src="/logo-transparent.png" alt="OutPresence" width={10} height={10} className="h-2.5 w-2.5 object-contain" />
+                          <span>Powered by OutPresence</span>
+                        </span>
                       </div>
                     </div>
                   ) : (
