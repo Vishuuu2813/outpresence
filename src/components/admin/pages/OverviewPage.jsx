@@ -9,6 +9,7 @@ import {
   CreditCard,
   MessageSquare,
   MousePointerClick,
+  Plus,
   QrCode,
   RefreshCw,
   ScrollText,
@@ -43,6 +44,12 @@ const METRICS = [
 
 const QUICK_ACTIONS = [
   {
+    href: '/admin/onboarding',
+    icon: Plus,
+    title: 'Onboard a business',
+    description: 'Scrape Google Maps, pick a theme, or craft custom HTML/CSS.',
+  },
+  {
     href: '/admin/users',
     icon: UserPlus,
     title: 'Provision an account',
@@ -58,7 +65,7 @@ const QUICK_ACTIONS = [
     href: '/admin/studio',
     icon: Sparkles,
     title: 'Card studio',
-    description: 'Scrape a profile and generate stand artwork.',
+    description: 'Design 4x6 stands or PVC cards with 20 templates or AI.',
   },
   {
     href: '/admin/audit',
@@ -125,10 +132,17 @@ export function OverviewPage() {
         title="Platform overview"
         description="Live health of the platform, the newest businesses, and the latest privileged actions in one place."
         actions={
-          <Button variant="secondary" size="md" onClick={() => load({ silent: true })} disabled={refreshing}>
-            {refreshing ? <Spinner /> : <RefreshCw className="h-4 w-4" />}
-            Refresh
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" size="md" onClick={() => load({ silent: true })} disabled={refreshing}>
+              {refreshing ? <Spinner /> : <RefreshCw className="h-4 w-4" />}
+              Refresh
+            </Button>
+            <Link href="/admin/onboarding">
+              <Button variant="brand" size="md">
+                <Plus className="h-4 w-4" /> Add Business
+              </Button>
+            </Link>
+          </div>
         }
       />
 

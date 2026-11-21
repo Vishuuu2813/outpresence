@@ -6,6 +6,7 @@ import {
   ExternalLink,
   LayoutDashboard,
   LogOut,
+  PlusCircle,
   QrCode,
   ScrollText,
   Settings,
@@ -21,6 +22,7 @@ const NAV_GROUPS = [
     items: [
       { href: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
       { href: '/admin/businesses', label: 'Businesses', icon: Building2 },
+      { href: '/admin/onboarding', label: 'Add Business', icon: PlusCircle },
       { href: '/admin/users', label: 'Accounts', icon: Users },
     ],
   },
@@ -58,7 +60,7 @@ function initials(name = '') {
 }
 
 export function AdminSidebar({ pathname, onNavigate }) {
-  const { user, logout } = useAuth();
+  const { user, activeBusiness, logout } = useAuth();
 
   return (
     <div className="flex h-full flex-col bg-ink-900 text-white">
@@ -111,6 +113,20 @@ export function AdminSidebar({ pathname, onNavigate }) {
       </nav>
 
       <div className="shrink-0 space-y-2 border-t border-white/10 p-3">
+        {activeBusiness && (
+          <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-white/35">Active tenant</p>
+            <p className="mt-0.5 truncate text-xs font-semibold text-white">{activeBusiness.name}</p>
+            <Link
+              href={`/p/${activeBusiness.slug}`}
+              target="_blank"
+              className="mt-0.5 inline-flex items-center gap-1 font-mono text-[10px] text-brand-300 hover:underline"
+            >
+              /p/{activeBusiness.slug}
+              <ExternalLink className="h-2.5 w-2.5" />
+            </Link>
+          </div>
+        )}
         <a
           href="/"
           target="_blank"

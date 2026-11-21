@@ -92,15 +92,39 @@ export async function getAuditLogs(req, res, next) {
 
 export async function getAllUsers(req, res, next) {
   try {
-    const users = await User.find()
-      .select('-password')
-      .populate('businesses', 'name slug category phone')
-      .sort({ createdAt: -1 })
-      .lean();
+    const [users, allBusinesses] = await Promise.all([
+      User.find()
+        .select('-password')
+        .populate('businesses', 'name slug category phone whatsapp qrPermanentId businessCode isActive address googleReviewUrl createdAt')
+        .sort({ createdAt: -1 })
+        .lean(),
+      Business.find()
+        .select('name slug category phone whatsapp qrPermanentId businessCode isActive ownerId address googleReviewUrl createdAt')
+        .lean(),
+    ]);
+
+    const bizByOwner = new Map();
+    for (const biz of allBusinesses) {
+      if (!biz.ownerId) continue;
+      const key = String(biz.ownerId);
+      if (!bizByOwner.has(key)) bizByOwner.set(key, []);
+      bizByOwner.get(key).push(biz);
+    }
+
+    const enriched = users.map((u) => {
+      const mergedMap = new Map();
+      for (const b of u.businesses || []) mergedMap.set(String(b._id), b);
+      for (const b of bizByOwner.get(String(u._id)) || []) mergedMap.set(String(b._id), b);
+      return {
+        ...u,
+        businesses: Array.from(mergedMap.values()),
+      };
+    });
+
     res.json({
       success: true,
-      count: users.length,
-      data: users,
+      count: enriched.length,
+      data: enriched,
     });
   } catch (error) {
     next(error);
@@ -239,7 +263,7 @@ export async function updateAiSettings(req, res, next) {
 
         for (let i = 0; i < rawList.length; i++) {
           const item = rawList[i];
-          if (item.includes('â€¢â€¢â€¢â€¢')) {
+          if (item.includes('••••')) {
             if (existingKeys[i]) mergedKeys.push(existingKeys[i]);
           } else if (item.length > 5) {
             mergedKeys.push(item);
@@ -250,7 +274,7 @@ export async function updateAiSettings(req, res, next) {
     }
 
     // Legacy direct fields compatibility
-    if (body.geminiApiKey !== undefined && !body.geminiApiKey.includes('â€¢â€¢â€¢â€¢')) {
+    if (body.geminiApiKey !== undefined && !body.geminiApiKey.includes('••••')) {
       const k = sanitizeApiKey(body.geminiApiKey);
       if (k) {
         currentVal.geminiApiKey = k;
@@ -258,7 +282,7 @@ export async function updateAiSettings(req, res, next) {
         if (!currentVal.providers.gemini.apiKeys.includes(k)) currentVal.providers.gemini.apiKeys.unshift(k);
       }
     }
-    if (body.openaiApiKey !== undefined && !body.openaiApiKey.includes('â€¢â€¢â€¢â€¢')) {
+    if (body.openaiApiKey !== undefined && !body.openaiApiKey.includes('••••')) {
       const k = sanitizeApiKey(body.openaiApiKey);
       if (k) {
         currentVal.openaiApiKey = k;
@@ -266,7 +290,7 @@ export async function updateAiSettings(req, res, next) {
         if (!currentVal.providers.openai.apiKeys.includes(k)) currentVal.providers.openai.apiKeys.unshift(k);
       }
     }
-    if (body.grokApiKey !== undefined && !body.grokApiKey.includes('â€¢â€¢â€¢â€¢')) {
+    if (body.grokApiKey !== undefined && !body.grokApiKey.includes('••••')) {
       const k = sanitizeApiKey(body.grokApiKey);
       if (k) {
         currentVal.grokApiKey = k;
@@ -783,7 +807,7 @@ export async function generateStandImage(req, res, next) {
                     SystemSetting.updateOne(
                       { key: 'ai_providers' },
                       { $set: { 'value.openaiApiKey': currentKey } }
-                    ).catch(() => {});
+                    ).catch(() => { });
                     break;
                   }
                 } catch (e) {
@@ -811,7 +835,7 @@ export async function generateStandImage(req, res, next) {
               SystemSetting.updateOne(
                 { key: 'ai_providers' },
                 { $set: { 'value.openaiApiKey': currentKey } }
-              ).catch(() => {});
+              ).catch(() => { });
               break;
             } else {
               errorMessage = `OpenAI Error: No image returned by ${chosenModel}.`;
@@ -906,6 +930,11 @@ export async function generateStandImage(req, res, next) {
       });
     }
 
+    // Persist design variation to Profile branding
+    const profileFilter = mongoose.Types.ObjectId.isValid(businessId)
+      ? { $or: [{ businessId: new mongoose.Types.ObjectId(businessId) }, { businessId }] }
+      : { businessId };
+
     // Automatically bake real scannable QR code and business logo into the artwork
     let finalImageUrl = generatedImageUrl;
     let bakedLayout = null;
@@ -914,7 +943,7 @@ export async function generateStandImage(req, res, next) {
       const uploadsDir = path.resolve(process.cwd(), 'uploads');
       const filename = `stand_${business._id}_${Date.now()}.png`;
       const outputPath = path.join(uploadsDir, filename);
-      const qrDestinationUrl = `${ENV.CLIENT_URL || 'http://localhost:5173'}/p/${business.slug}`;
+      const qrDestinationUrl = `${ENV.APP_URL || ENV.CLIENT_URL || 'http://localhost:3000'}/p/${business.slug}`;
 
       const profile = await Profile.findOne(profileFilter).lean();
       const resolvedLogo = business.logoUrl || profile?.branding?.logoUrl || '';
@@ -948,11 +977,6 @@ export async function generateStandImage(req, res, next) {
     } catch (bakeErr) {
       console.warn('Auto-bake artwork notice:', bakeErr.message);
     }
-
-    // Persist design variation to Profile branding
-    const profileFilter = mongoose.Types.ObjectId.isValid(businessId)
-      ? { $or: [{ businessId: new mongoose.Types.ObjectId(businessId) }, { businessId }] }
-      : { businessId };
 
     const updateFields = {
       // NOTE: Do NOT overwrite branding.coverImageUrl with the card stand artwork!
@@ -989,8 +1013,8 @@ export async function generateStandImage(req, res, next) {
         apiError: errorMessage || null,
         message: isSample
           ? (errorMessage
-              ? `âš ï¸ API Error: "${errorMessage}". Showing curated fallback with working QR & logo baked in.`
-              : `âœ¨ Variation #${((parseInt(variationIndex, 10) || 0) % categoryList.length) + 1} Applied with working QR & logo baked in!`)
+            ? `âš ï¸ API Error: "${errorMessage}". Showing curated fallback with working QR & logo baked in.`
+            : `âœ¨ Variation #${((parseInt(variationIndex, 10) || 0) % categoryList.length) + 1} Applied with working QR & logo baked in!`)
           : `ðŸŽ‰ Live AI Image Generated with ${providerUsed} (Working QR Code & Logo Fitted)!`,
       },
     });

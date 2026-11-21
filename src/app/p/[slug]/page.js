@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import { headers } from 'next/headers';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { PublicProfilePage } from '@/components/profile/PublicProfilePage.jsx';
 import { UnassignedAssetPage } from '@/components/profile/UnassignedAssetPage.jsx';
 import { ENV } from '@/lib/env.js';
@@ -116,6 +116,23 @@ export default async function PublicProfileRoute({ params, searchParams }) {
     referrer: requestHeaders.get('referer') || '',
     userAgent: requestHeaders.get('user-agent') || '',
   });
+
+  if (query.preview !== '1') {
+    let target = '';
+    if (business.qrRedirectMode === 'direct_google' && business.googleReviewUrl) {
+      target = business.googleReviewUrl;
+    } else if (business.qrRedirectMode === 'whatsapp' && business.whatsapp) {
+      const digits = business.whatsapp.replace(/[^0-9]/g, '');
+      if (digits) target = `https://wa.me/${digits}`;
+    } else if (business.qrRedirectMode === 'website' && business.website) {
+      target = business.website;
+    } else if (business.qrRedirectMode === 'custom' && business.customRedirectUrl) {
+      target = business.customRedirectUrl;
+    }
+    if (target && /^https?:\/\//i.test(target)) {
+      redirect(target);
+    }
+  }
 
   const canonicalUrl = `${ENV.APP_URL.replace(/\/+$/, '')}/p/${business.slug}`;
 

@@ -143,13 +143,14 @@ export async function createBusiness(user, payload, { ipAddress = '' } = {}) {
     ),
     Profile.create({
       businessId: business._id,
-      theme: 'editorial_clean',
+      theme: payload.theme || 'editorial_clean',
       branding: {
-        accentColor: '#0F172A',
-        logoUrl: '',
-        coverImageUrl: '',
-        typographyPreset: 'inter',
+        accentColor: payload.branding?.accentColor || '#0F172A',
+        logoUrl: payload.branding?.logoUrl || payload.logoUrl || '',
+        coverImageUrl: payload.branding?.coverImageUrl || '',
+        typographyPreset: payload.branding?.typographyPreset || 'inter',
       },
+      customDesign: payload.customDesign || undefined,
       sectionsConfig: {
         hero: {
           enabled: true,

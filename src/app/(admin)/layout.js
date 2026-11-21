@@ -12,6 +12,7 @@ import { Spinner } from '@/components/admin/AdminUI.jsx';
 const TITLES = {
   '/admin': 'Overview',
   '/admin/businesses': 'Businesses',
+  '/admin/onboarding': 'Business Onboarding & Studio',
   '/admin/users': 'Accounts',
   '/admin/qr': 'QR & NFC registry',
   '/admin/studio': 'Card studio',
@@ -20,7 +21,7 @@ const TITLES = {
 };
 
 export default function AdminLayout({ children }) {
-  const { user, loading, isAuthenticated, isSuperAdmin } = useAuth();
+  const { user, businesses, activeBusiness, setActiveBusiness, loading, isAuthenticated, isSuperAdmin } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -114,7 +115,37 @@ export default function AdminLayout({ children }) {
             <p className="truncate text-sm font-semibold tracking-tight text-ink-900">{title}</p>
           </div>
 
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-2.5 sm:gap-3">
+            {businesses.length > 0 && (
+              <div className="hidden items-center gap-2 md:flex">
+                <select
+                  aria-label="Active business switcher"
+                  value={activeBusiness?._id || ''}
+                  onChange={(event) => {
+                    const selected = businesses.find((b) => String(b._id) === event.target.value);
+                    if (selected) setActiveBusiness(selected);
+                  }}
+                  className="max-w-[200px] rounded-xl border border-ink-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-ink-800 focus:border-brand-500 focus:outline-none"
+                >
+                  {businesses.map((b) => (
+                    <option key={b._id} value={b._id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+                {activeBusiness?.slug && (
+                  <Link
+                    href={`/p/${activeBusiness.slug}`}
+                    target="_blank"
+                    className="inline-flex items-center gap-1 rounded-xl border border-ink-200 bg-ink-50 px-2.5 py-1.5 text-xs font-semibold text-ink-700 transition hover:bg-ink-100"
+                    title="Open selected business public mini-site"
+                  >
+                    <ExternalLink className="h-3 w-3" />
+                    Mini-Site
+                  </Link>
+                )}
+              </div>
+            )}
             <span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200 sm:inline-flex">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
               Super admin

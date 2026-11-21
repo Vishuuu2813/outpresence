@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { StudioPage } from '@/components/admin/pages/StudioPage.jsx';
 
 export const metadata = {
@@ -6,5 +7,9 @@ export const metadata = {
 };
 
 export default function AdminStudioRoute() {
-  return <StudioPage />;
+  return (
+    <Suspense fallback={<div className="py-12 text-center text-sm text-ink-500">Loading Card Studio...</div>}>
+      <StudioPage />
+    </Suspense>
+  );
 }

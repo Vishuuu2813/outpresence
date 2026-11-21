@@ -182,7 +182,7 @@ Rules for working with them:
 - [x] Dashboard overview reads `/api/businesses` through `src/lib/client/api.js`.
 - [x] Design-system primitives for the new brand tokens: `Button`, `Input`/`Textarea`,
       `Card`/`StatCard`, `Badge`.
-- [ ] Remaining dashboard pages: profile editor, QR assets, review drafts, analytics, billing.
+- [x] Remaining dashboard pages: businesses switcher, profile editor, QR assets, review drafts, analytics, billing.
 - [ ] Server components read directly from services where possible; keep `'use client'`
       only for interactive islands.
 
@@ -190,8 +190,7 @@ Rules for working with them:
 
 - [x] `/admin` shell: guarded `(admin)` layout, overview metrics, account provisioning
       (`POST /api/admin/users`), suspend/activate, per-user password reset, own password change.
-- [x] `/admin` full console: sidebar shell, businesses directory, accounts, QR & NFC registry,
-      card studio, audit log, AI provider settings.
+- [x] `/admin` full console: sidebar shell with active business switcher, businesses directory (pairing ID, Link QR, Select/Edit/Delete), onboarding & custom HTML/CSS/JS studio (`/admin/onboarding`), accounts, QR & NFC registry (groups cards, vendor CSV export, PNG/SVG ZIP format modal), 20-pattern + interactive overlay card studio (`/admin/studio`), audit log, drag-and-drop AI waterfall settings.
 - [x] Business onboarding wizard (create owner + business + first QR in one flow).
 - [x] Bulk QR registry UI (generate, group, assign by code, move to group, ZIP download, retire).
 - [x] Card studio page: prompt generation, artwork render with baked QR, Google profile scrape.

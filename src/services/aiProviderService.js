@@ -1,4 +1,4 @@
-﻿import { SystemSetting } from '@/models/SystemSetting.js';
+import { SystemSetting } from '@/models/SystemSetting.js';
 import { ENV } from '@/lib/env.js';
 import { logger } from '@/lib/utils/logger.js';
 
@@ -86,8 +86,8 @@ export function sanitizeApiKey(key) {
 export function maskKey(key) {
   if (!key || typeof key !== 'string') return '';
   const clean = sanitizeApiKey(key);
-  if (clean.length < 8) return 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢';
-  return `${clean.slice(0, 4)}â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢${clean.slice(-4)}`;
+  if (clean.length < 8) return '••••••••';
+  return `${clean.slice(0, 4)}••••••••${clean.slice(-4)}`;
 }
 
 /**
