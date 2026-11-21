@@ -15,8 +15,23 @@ export const POST = handler(async (request) => {
     throw unauthorized('Invalid email address or password.');
   }
 
-  if (!user.isActive) {
-    throw new ApiError('This account has been deactivated. Please contact support.', 403);
+  if (user.isBanned || !user.isActive) {
+    const reason = user.bannedReason ? ` Reason: ${user.bannedReason}` : '';
+    throw new ApiError(
+      user.bannedReason || user.isBanned
+        ? `This account has been banned.${reason}`
+        : 'This account has been deactivated. Please contact support.',
+      403
+    );
+  }
+
+  if (user.expiresAt && new Date(user.expiresAt).getTime() <= Date.now()) {
+    const expiredLabel = new Date(user.expiresAt).toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+    throw new ApiError(`This account expired on ${expiredLabel}. Please contact support to renew.`, 403);
   }
 
   const scope =

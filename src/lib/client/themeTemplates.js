@@ -86,6 +86,10 @@ export const DEFAULT_THEME_TEMPLATES = [
 
   <footer class="page-footer">
     <p>&copy; {{business_name}} &bull; Official Business Profile</p>
+    <div class="op-footer-brand">
+      <img src="{{outpresence_logo}}" alt="OutPresence" class="op-footer-logo" />
+      <span>Powered by OutPresence</span>
+    </div>
   </footer>
 </div>`,
     css: `:root {
@@ -128,7 +132,9 @@ body { background-color: var(--canvas); color: var(--text-primary); line-height:
 .about-text { font-size: 13px; color: var(--text-secondary); line-height: 1.6; margin-bottom: 14px; }
 .address-box { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; background: #F8FAFC; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; color: var(--text-secondary); }
 .address-icon { color: var(--text-muted); flex-shrink: 0; margin-top: 1px; }
-.page-footer { text-align: center; padding-top: 32px; font-size: 11px; color: var(--text-muted); }`,
+.page-footer { text-align: center; padding-top: 32px; font-size: 11px; color: var(--text-muted); }
+.op-footer-brand { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin-top: 10px; font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+.op-footer-logo { width: 16px; height: 16px; object-fit: contain; }`,
     js: `document.addEventListener('DOMContentLoaded', function() {
   console.log('Profile loaded: {{business_name}}');
 });`,
@@ -456,6 +462,10 @@ export function compileThemeHtml({
   const website = business.website || '';
   const email = business.email || '';
   const accentColor = profile.branding?.accentColor || business.accentColor || '#0F172A';
+  const outpresenceLogo =
+    typeof window !== 'undefined' && window.location?.origin
+      ? `${window.location.origin}/logo-transparent.png`
+      : '/logo-transparent.png';
 
   const cleanPhoneDigits = phone.replace(/[^0-9+]/g, '');
   const phoneLink = cleanPhoneDigits ? `tel:${cleanPhoneDigits}` : '#';
@@ -496,6 +506,7 @@ export function compileThemeHtml({
     '{{email}}': email,
     '{{email_link}}': emailLink,
     '{{accent_color}}': accentColor,
+    '{{outpresence_logo}}': outpresenceLogo,
     '{{review_assistant_button}}': reviewBtnHtml,
   };
 

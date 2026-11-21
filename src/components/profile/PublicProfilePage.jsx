@@ -291,9 +291,14 @@ export function PublicProfilePage({ business, profile }) {
       </main>
 
       <footer className="op-container max-w-3xl pt-8 text-center">
-        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-400">
-          Powered by OutPresence
-        </p>
+        <a
+          href="/"
+          className="inline-flex items-center justify-center gap-2 rounded-full border border-ink-200/80 bg-white px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.12em] text-ink-500 shadow-2xs transition hover:text-ink-900"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-transparent.png" alt="OutPresence" className="h-4 w-4 object-contain" />
+          <span className="uppercase">Powered by OutPresence</span>
+        </a>
       </footer>
     </div>
   );

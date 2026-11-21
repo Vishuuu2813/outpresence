@@ -15,6 +15,7 @@ import {
   Store,
 } from 'lucide-react';
 import { useAuth } from '@/components/auth/AuthProvider.jsx';
+import { BrandLogo } from '@/components/ui/BrandLogo.jsx';
 
 const NAV = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
@@ -33,12 +34,7 @@ export function Sidebar() {
   return (
     <aside className="flex w-full shrink-0 flex-col border-ink-100 bg-white md:h-screen md:w-64 md:border-r">
       <div className="flex h-16 items-center justify-between border-b border-ink-100 px-5">
-        <div className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-lg bg-ink-900 text-xs font-bold text-white">
-            OP
-          </span>
-          <span className="text-sm font-semibold tracking-tight">OutPresence</span>
-        </div>
+        <BrandLogo size={32} textClassName="text-sm font-semibold text-ink-900" />
         {isSuperAdmin && (
           <Link
             href="/admin"
@@ -114,6 +110,11 @@ export function Sidebar() {
           <LogOut className="h-4 w-4" />
           Sign out
         </button>
+        <div className="mt-2 flex items-center justify-center gap-1.5 border-t border-ink-100 pt-2 text-[10px] font-semibold text-ink-400">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-transparent.png" alt="OutPresence" width={14} height={14} className="h-3.5 w-3.5 object-contain" />
+          <span>Powered by OutPresence</span>
+        </div>
       </div>
     </aside>
   );

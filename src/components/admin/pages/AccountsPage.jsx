@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Activity,
+  Ban,
   Building2,
+  CalendarClock,
   CheckCircle2,
   Download,
   ExternalLink,
@@ -13,10 +15,10 @@ import {
   KeyRound,
   Link2,
   Palette,
-  Power,
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Trash2,
   UserPlus,
   Users,
   UserX,
@@ -24,6 +26,7 @@ import {
 import { api } from '@/lib/client/api.js';
 import { useAuth } from '@/components/auth/AuthProvider.jsx';
 import { Button } from '@/components/ui/Button.jsx';
+import { EXPIRY_PRESETS, addDaysToDateInput, getExpiryMeta, toDateInputValue } from '@/lib/client/expiryPresets.js';
 import {
   Alert,
   CopyButton,
@@ -52,7 +55,9 @@ const ROLE_OPTIONS = [
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All statuses' },
   { value: 'active', label: 'Active' },
+  { value: 'banned', label: 'Banned' },
   { value: 'suspended', label: 'Suspended' },
+  { value: 'expired', label: 'Expired' },
 ];
 
 const BIZ_FILTER_OPTIONS = [
@@ -87,7 +92,35 @@ function generateRandomPassword(length = 10) {
   return result;
 }
 
-const EMPTY_FORM = { name: '', email: '', password: '', role: 'business_owner' };
+const EMPTY_FORM = { name: '', email: '', password: '', role: 'business_owner', expiresAt: '' };
+
+function ExpiryBadge({ expiresAt, onClick, compact = false }) {
+  const meta = getExpiryMeta(expiresAt);
+  const tones = {
+    rose: 'border-rose-200 bg-rose-50 text-rose-700',
+    amber: 'border-amber-200 bg-amber-50 text-amber-800',
+    emerald: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    slate: 'border-ink-200 bg-ink-50 text-ink-500',
+  };
+  const cls = `inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition ${tones[meta.tone]} ${
+    onClick ? 'cursor-pointer hover:opacity-80' : ''
+  }`;
+
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className={cls} title="Click to change expiration date">
+        <CalendarClock className="h-3 w-3 shrink-0" />
+        <span>{compact && !meta.hasExpiry ? 'Set expiry' : meta.label}</span>
+      </button>
+    );
+  }
+  return (
+    <span className={cls}>
+      <CalendarClock className="h-3 w-3 shrink-0" />
+      <span>{meta.label}</span>
+    </span>
+  );
+}
 
 export function AccountsPage() {
   const router = useRouter();
@@ -111,18 +144,37 @@ export function AccountsPage() {
   const [formError, setFormError] = useState('');
   const [createdCredentials, setCreatedCredentials] = useState(null);
 
-  // Reset Password & Suspend
+  // Reset Password, Ban/Suspend, Expiry & Delete
   const [resetTarget, setResetTarget] = useState(null);
   const [newPassword, setNewPassword] = useState('');
   const [resetting, setResetting] = useState(false);
-  const [suspendTarget, setSuspendTarget] = useState(null);
-  const [suspending, setSuspending] = useState(false);
+
+  const [banTarget, setBanTarget] = useState(null);
+  const [banReason, setBanReason] = useState('');
+  const [banning, setBanning] = useState(false);
+
+  const [expiryTarget, setExpiryTarget] = useState(null);
+  const [expiryDateValue, setExpiryDateValue] = useState('');
+  const [savingExpiry, setSavingExpiry] = useState(false);
+
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteOwnedBusinesses, setDeleteOwnedBusinesses] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 
   // Deep Inspector & Edit Drawer/Modal
   const [inspectId, setInspectId] = useState('');
   const [inspectData, setInspectData] = useState(null);
   const [inspectLoading, setInspectLoading] = useState(false);
-  const [editDraft, setEditDraft] = useState({ name: '', email: '', role: 'business_owner', isActive: true });
+  const [editDraft, setEditDraft] = useState({
+    name: '',
+    email: '',
+    role: 'business_owner',
+    isActive: true,
+    isBanned: false,
+    bannedReason: '',
+    expiresAt: '',
+  });
   const [assignBizId, setAssignBizId] = useState('');
   const [savingInspect, setSavingInspect] = useState(false);
 
@@ -158,6 +210,9 @@ export function AccountsPage() {
         email: data?.user?.email || '',
         role: data?.user?.role || 'business_owner',
         isActive: Boolean(data?.user?.isActive),
+        isBanned: Boolean(data?.user?.isBanned),
+        bannedReason: data?.user?.bannedReason || '',
+        expiresAt: toDateInputValue(data?.user?.expiresAt),
       });
     } catch (err) {
       setError(err.message || 'Unable to load account details.');
@@ -171,9 +226,12 @@ export function AccountsPage() {
     const term = search.trim().toLowerCase();
 
     return users.filter((account) => {
+      const expired = getExpiryMeta(account.expiresAt).isExpired;
       if (roleFilter !== 'all' && account.role !== roleFilter) return false;
-      if (statusFilter === 'active' && !account.isActive) return false;
-      if (statusFilter === 'suspended' && account.isActive) return false;
+      if (statusFilter === 'active' && (!account.isActive || account.isBanned || expired)) return false;
+      if (statusFilter === 'banned' && !account.isBanned) return false;
+      if (statusFilter === 'suspended' && (account.isActive || account.isBanned)) return false;
+      if (statusFilter === 'expired' && !expired) return false;
       if (bizFilter === 'with_biz' && !(account.businesses?.length > 0)) return false;
       if (bizFilter === 'no_biz' && account.businesses?.length > 0) return false;
       if (!term) return true;
@@ -196,8 +254,8 @@ export function AccountsPage() {
     () => ({
       total: users.length,
       owners: users.filter((a) => a.role === 'business_owner').length,
-      admins: users.filter((a) => a.role === 'super_admin').length,
-      suspended: users.filter((a) => !a.isActive).length,
+      blocked: users.filter((a) => a.isBanned || !a.isActive).length,
+      expired: users.filter((a) => getExpiryMeta(a.expiresAt).isExpired).length,
     }),
     [users]
   );
@@ -223,6 +281,7 @@ export function AccountsPage() {
         email: form.email.trim(),
         password: form.password,
         role: form.role,
+        expiresAt: form.expiresAt || null,
       });
       setCreatedCredentials({
         name: form.name.trim(),
@@ -247,6 +306,7 @@ export function AccountsPage() {
     try {
       const updated = await api.put(`/api/admin/users/${inspectId}`, {
         ...editDraft,
+        expiresAt: editDraft.expiresAt || null,
         ...extra,
       });
       setInspectData(updated);
@@ -260,37 +320,113 @@ export function AccountsPage() {
     }
   }
 
-  async function toggleStatus() {
-    if (!suspendTarget) return;
-    setSuspending(true);
+  async function confirmBanToggle() {
+    if (!banTarget) return;
+    setBanning(true);
     setError('');
 
+    const currentlyBlocked = Boolean(banTarget.isBanned || !banTarget.isActive);
     try {
-      await api.put(`/api/admin/users/${suspendTarget._id}/status`, {
-        isActive: !suspendTarget.isActive,
+      await api.put(`/api/admin/users/${banTarget._id}/status`, {
+        action: currentlyBlocked ? 'unban' : 'ban',
+        bannedReason: currentlyBlocked ? '' : banReason.trim(),
       });
-      setNotice(`${suspendTarget.email} is now ${suspendTarget.isActive ? 'suspended' : 'active'}.`);
-      setSuspendTarget(null);
+      setNotice(
+        currentlyBlocked
+          ? `${banTarget.email} has been unbanned and reactivated.`
+          : `${banTarget.email} has been banned.`
+      );
+      setBanTarget(null);
+      setBanReason('');
       await load({ silent: true });
+      if (inspectId === banTarget._id) {
+        await openInspector(banTarget._id);
+      }
     } catch (err) {
-      setError(err.message || 'Unable to update this account.');
+      setError(err.message || 'Unable to update ban status.');
     } finally {
-      setSuspending(false);
+      setBanning(false);
     }
   }
 
-  async function bulkStatusChange(targetActive) {
+  async function saveQuickExpiry() {
+    if (!expiryTarget) return;
+    setSavingExpiry(true);
+    setError('');
+    try {
+      await api.put(`/api/admin/users/${expiryTarget._id}`, {
+        expiresAt: expiryDateValue || null,
+      });
+      setNotice(
+        expiryDateValue
+          ? `Expiration date for ${expiryTarget.email} set to ${expiryDateValue}.`
+          : `Expiration removed for ${expiryTarget.email}.`
+      );
+      setExpiryTarget(null);
+      await load({ silent: true });
+      if (inspectId === expiryTarget._id) {
+        await openInspector(expiryTarget._id);
+      }
+    } catch (err) {
+      setError(err.message || 'Unable to update expiration date.');
+    } finally {
+      setSavingExpiry(false);
+    }
+  }
+
+  async function confirmDeleteUser() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    setError('');
+    try {
+      await api.delete(`/api/admin/users/${deleteTarget._id}?deleteBusinesses=${deleteOwnedBusinesses ? 'true' : 'false'}`);
+      setNotice(`Permanently deleted account ${deleteTarget.email}.`);
+      if (inspectId === deleteTarget._id) {
+        setInspectId('');
+        setInspectData(null);
+      }
+      setDeleteTarget(null);
+      setDeleteOwnedBusinesses(false);
+      await load({ silent: true });
+    } catch (err) {
+      setError(err.message || 'Unable to delete account.');
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  async function bulkStatusChange(targetBan) {
     const actionable = selectedIds.filter((id) => String(id) !== String(currentUser?._id));
     if (!actionable.length) return;
     setBusy('bulk');
     try {
       await Promise.all(
-        actionable.map((id) => api.put(`/api/admin/users/${id}/status`, { isActive: targetActive }))
+        actionable.map((id) =>
+          api.put(`/api/admin/users/${id}/status`, { action: targetBan ? 'ban' : 'unban' })
+        )
       );
-      setNotice(`${actionable.length} account(s) ${targetActive ? 'activated' : 'suspended'}.`);
+      setNotice(`${actionable.length} account(s) ${targetBan ? 'banned' : 'unbanned / activated'}.`);
       await load({ silent: true });
     } catch (err) {
       setError(err.message || 'Bulk update failed.');
+    } finally {
+      setBusy('');
+    }
+  }
+
+  async function bulkDeleteUsers() {
+    const actionable = selectedIds.filter((id) => String(id) !== String(currentUser?._id));
+    if (!actionable.length) return;
+    setBusy('bulk');
+    try {
+      await Promise.all(
+        actionable.map((id) => api.delete(`/api/admin/users/${id}?deleteBusinesses=false`))
+      );
+      setBulkDeleteOpen(false);
+      setNotice(`Deleted ${actionable.length} account(s). Linked businesses safely retained.`);
+      await load({ silent: true });
+    } catch (err) {
+      setError(err.message || 'Bulk delete failed.');
     } finally {
       setBusy('');
     }
@@ -322,12 +458,13 @@ export function AccountsPage() {
   function exportCsv() {
     if (!filtered.length) return;
     const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const headers = ['Name', 'Email', 'Role', 'Status', 'Businesses_Count', 'Linked_Businesses', 'Joined_Date'];
+    const headers = ['Name', 'Email', 'Role', 'Status', 'Expires_At', 'Businesses_Count', 'Linked_Businesses', 'Joined_Date'];
     const rows = filtered.map((u) => [
       u.name,
       u.email,
       u.role,
-      u.isActive ? 'Active' : 'Suspended',
+      u.isBanned ? 'Banned' : !u.isActive ? 'Suspended' : getExpiryMeta(u.expiresAt).isExpired ? 'Expired' : 'Active',
+      u.expiresAt ? new Date(u.expiresAt).toISOString().split('T')[0] : 'Never',
       u.businesses?.length || 0,
       (u.businesses || []).map((b) => `${b.name} (/${b.slug})`).join('; '),
       u.createdAt ? new Date(u.createdAt).toISOString().split('T')[0] : '',
@@ -372,8 +509,8 @@ export function AccountsPage() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Total accounts" value={stats.total} icon={Users} tone="brand" />
         <StatTile label="Business owners" value={stats.owners} icon={ShieldCheck} tone="emerald" />
-        <StatTile label="Super admins" value={stats.admins} icon={KeyRound} tone="violet" />
-        <StatTile label="Suspended" value={stats.suspended} icon={UserX} tone="rose" />
+        <StatTile label="Banned / Suspended" value={stats.blocked} icon={Ban} tone="rose" />
+        <StatTile label="Expired accounts" value={stats.expired} icon={CalendarClock} tone="amber" />
       </div>
 
       <Panel>
@@ -399,11 +536,14 @@ export function AccountsPage() {
         {selectedIds.length > 0 && (
           <div className="flex flex-wrap items-center gap-2 border-b border-brand-100 bg-brand-50/70 px-5 py-2.5 text-xs">
             <span className="font-semibold text-brand-900">{selectedIds.length} selected</span>
-            <Button size="sm" variant="secondary" loading={busy === 'bulk'} onClick={() => bulkStatusChange(true)}>
-              Activate selected
-            </Button>
             <Button size="sm" variant="secondary" loading={busy === 'bulk'} onClick={() => bulkStatusChange(false)}>
-              Suspend selected
+              Unban / Activate
+            </Button>
+            <Button size="sm" variant="secondary" loading={busy === 'bulk'} onClick={() => bulkStatusChange(true)}>
+              Ban selected
+            </Button>
+            <Button size="sm" variant="danger" loading={busy === 'bulk'} onClick={() => setBulkDeleteOpen(true)}>
+              <Trash2 className="h-3.5 w-3.5" /> Delete selected
             </Button>
             <button type="button" onClick={() => setSelectedIds([])} className="ml-auto font-semibold text-ink-600 hover:underline">
               Clear
@@ -412,7 +552,7 @@ export function AccountsPage() {
         )}
 
         {loading ? (
-          <TableSkeleton rows={7} cols={7} />
+          <TableSkeleton rows={7} cols={8} />
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={Users}
@@ -431,6 +571,7 @@ export function AccountsPage() {
                   <th className="px-4 py-2.5 font-semibold">Role</th>
                   <th className="px-4 py-2.5 font-semibold">Linked Businesses & Codes</th>
                   <th className="px-4 py-2.5 font-semibold">Status</th>
+                  <th className="px-4 py-2.5 font-semibold">Expires</th>
                   <th className="px-4 py-2.5 font-semibold">Joined</th>
                   <th className="px-5 py-2.5 text-right font-semibold">Actions</th>
                 </tr>
@@ -438,6 +579,8 @@ export function AccountsPage() {
               <tbody>
                 {filtered.map((account) => {
                   const isSelf = String(account._id) === String(currentUser?._id);
+                  const expiryMeta = getExpiryMeta(account.expiresAt);
+                  const isBlocked = Boolean(account.isBanned || !account.isActive);
                   return (
                     <tr key={account._id} className="border-b border-ink-50 last:border-0 hover:bg-ink-50/40">
                       <td className="px-4 py-3">
@@ -508,15 +651,40 @@ export function AccountsPage() {
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${account.isActive
-                            ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
-                            : 'bg-rose-50 text-rose-700 ring-rose-200'
-                            }`}
-                        >
-                          <span className={`h-1.5 w-1.5 rounded-full ${account.isActive ? 'bg-emerald-500' : 'bg-rose-500'}`} />
-                          {account.isActive ? 'Active' : 'Suspended'}
-                        </span>
+                        {account.isBanned ? (
+                          <span
+                            title={account.bannedReason || 'Account banned by admin'}
+                            className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 ring-1 ring-rose-200"
+                          >
+                            <Ban className="h-3 w-3" />
+                            Banned
+                          </span>
+                        ) : !account.isActive ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 ring-1 ring-rose-200">
+                            <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                            Suspended
+                          </span>
+                        ) : expiryMeta.isExpired ? (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">
+                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                            Expired
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                            Active
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <ExpiryBadge
+                          expiresAt={account.expiresAt}
+                          compact
+                          onClick={() => {
+                            setExpiryTarget(account);
+                            setExpiryDateValue(toDateInputValue(account.expiresAt));
+                          }}
+                        />
                       </td>
                       <td className="px-4 py-3 text-xs text-ink-500">{formatDate(account.createdAt)}</td>
                       <td className="px-5 py-3">
@@ -532,6 +700,17 @@ export function AccountsPage() {
                           <button
                             type="button"
                             onClick={() => {
+                              setExpiryTarget(account);
+                              setExpiryDateValue(toDateInputValue(account.expiresAt));
+                            }}
+                            className="rounded-lg p-1.5 text-ink-400 transition hover:bg-amber-50 hover:text-amber-700"
+                            title="Set / change expiration date"
+                          >
+                            <CalendarClock className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
                               setResetTarget(account);
                               setNewPassword('');
                             }}
@@ -543,14 +722,30 @@ export function AccountsPage() {
                           <button
                             type="button"
                             disabled={isSelf || busy === account._id}
-                            onClick={() => setSuspendTarget(account)}
-                            className={`rounded-lg p-1.5 transition disabled:cursor-not-allowed disabled:opacity-30 ${account.isActive
-                              ? 'text-ink-400 hover:bg-rose-50 hover:text-rose-600'
-                              : 'text-emerald-500 hover:bg-emerald-50 hover:text-emerald-700'
-                              }`}
-                            title={account.isActive ? 'Suspend account' : 'Reactivate account'}
+                            onClick={() => {
+                              setBanTarget(account);
+                              setBanReason(account.bannedReason || '');
+                            }}
+                            className={`rounded-lg p-1.5 transition disabled:cursor-not-allowed disabled:opacity-30 ${
+                              !isBlocked
+                                ? 'text-ink-400 hover:bg-rose-50 hover:text-rose-600'
+                                : 'text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700'
+                            }`}
+                            title={!isBlocked ? 'Ban account' : 'Unban & reactivate account'}
                           >
-                            <Power className="h-4 w-4" />
+                            {!isBlocked ? <Ban className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isSelf || busy === account._id}
+                            onClick={() => {
+                              setDeleteTarget(account);
+                              setDeleteOwnedBusinesses(false);
+                            }}
+                            className="rounded-lg p-1.5 text-ink-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30"
+                            title="Delete account"
+                          >
+                            <Trash2 className="h-4 w-4" />
                           </button>
                         </div>
                       </td>
@@ -571,16 +766,50 @@ export function AccountsPage() {
         title={inspectData?.user ? `Account Inspector: ${inspectData.user.name}` : 'Loading account details...'}
         description={inspectData?.user ? `${inspectData.user.email} · ID: ${inspectData.user._id}` : ''}
         footer={
-          <>
-            <Button variant="secondary" onClick={() => setInspectId('')}>
-              Close
-            </Button>
-            {inspectData && (
-              <Button variant="brand" onClick={() => saveInspectorChanges()} loading={savingInspect}>
-                Save Account Changes
+          <div className="flex w-full flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {inspectData?.user && String(inspectData.user._id) !== String(currentUser?._id) && (
+                <>
+                  <Button
+                    variant={inspectData.user.isBanned || !inspectData.user.isActive ? 'success' : 'secondary'}
+                    onClick={() => {
+                      setBanTarget(inspectData.user);
+                      setBanReason(inspectData.user.bannedReason || '');
+                    }}
+                  >
+                    {inspectData.user.isBanned || !inspectData.user.isActive ? (
+                      <>
+                        <ShieldCheck className="h-4 w-4" /> Unban
+                      </>
+                    ) : (
+                      <>
+                        <Ban className="h-4 w-4" /> Ban
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    variant="danger"
+                    onClick={() => {
+                      setDeleteTarget(inspectData.user);
+                      setDeleteOwnedBusinesses(false);
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4" /> Delete
+                  </Button>
+                </>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" onClick={() => setInspectId('')}>
+                Close
               </Button>
-            )}
-          </>
+              {inspectData && (
+                <Button variant="brand" onClick={() => saveInspectorChanges()} loading={savingInspect}>
+                  Save Account Changes
+                </Button>
+              )}
+            </div>
+          </div>
         }
       >
         {inspectLoading ? (
@@ -634,13 +863,61 @@ export function AccountsPage() {
               <Field label="Account Status">
                 <select
                   className={inputClass}
-                  value={editDraft.isActive ? 'active' : 'suspended'}
-                  onChange={(e) => setEditDraft((p) => ({ ...p, isActive: e.target.value === 'active' }))}
+                  value={editDraft.isBanned ? 'banned' : editDraft.isActive ? 'active' : 'suspended'}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setEditDraft((p) => ({
+                      ...p,
+                      isBanned: val === 'banned',
+                      isActive: val === 'active',
+                    }));
+                  }}
                 >
                   <option value="active">Active (Can Sign In)</option>
+                  <option value="banned">Banned (Blocked)</option>
                   <option value="suspended">Suspended (Blocked)</option>
                 </select>
               </Field>
+              <div className="sm:col-span-2 space-y-2 rounded-xl border border-ink-100 bg-ink-50/60 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-ink-700">Account Expiration Date</span>
+                  <div className="flex flex-wrap gap-1">
+                    {EXPIRY_PRESETS.map((preset) => (
+                      <button
+                        key={preset.days}
+                        type="button"
+                        onClick={() => setEditDraft((p) => ({ ...p, expiresAt: addDaysToDateInput(preset.days) }))}
+                        className="rounded border border-ink-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-ink-700 hover:border-brand-400 hover:text-brand-700"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                    {editDraft.expiresAt && (
+                      <button
+                        type="button"
+                        onClick={() => setEditDraft((p) => ({ ...p, expiresAt: '' }))}
+                        className="rounded border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700"
+                      >
+                        Clear (Never)
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <input
+                  type="date"
+                  className={`${inputClass} max-w-[220px] bg-white`}
+                  value={editDraft.expiresAt}
+                  onChange={(e) => setEditDraft((p) => ({ ...p, expiresAt: e.target.value }))}
+                />
+                {editDraft.isBanned && (
+                  <input
+                    className={`${inputClass} bg-white`}
+                    value={editDraft.bannedReason}
+                    onChange={(e) => setEditDraft((p) => ({ ...p, bannedReason: e.target.value }))}
+                    placeholder="Optional ban reason (shown when user tries to log in)"
+                  />
+                )}
+              </div>
             </div>
 
             {/* Owned Businesses + Assign New */}
@@ -684,13 +961,14 @@ export function AccountsPage() {
                       className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink-100 bg-white p-3 text-xs"
                     >
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="font-bold text-ink-900">{biz.name}</span>
                           {biz.subscription?.planId?.name && (
                             <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-700">
                               {biz.subscription.planId.name}
                             </span>
                           )}
+                          <ExpiryBadge expiresAt={biz.expiresAt || biz.subscription?.currentPeriodEnd} />
                         </div>
                         <p className="mt-0.5 font-mono text-[11px] text-ink-500">
                           /p/{biz.slug} · ID: {biz.businessCode || biz.slug} · QR: {biz.qrPermanentId || 'none'}
@@ -833,6 +1111,38 @@ export function AccountsPage() {
               </select>
             </Field>
           </div>
+          <div className="space-y-2 rounded-xl border border-ink-100 bg-ink-50/70 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-ink-700">Account Expiration Date (Optional)</span>
+              <div className="flex flex-wrap gap-1">
+                {EXPIRY_PRESETS.map((preset) => (
+                  <button
+                    key={preset.days}
+                    type="button"
+                    onClick={() => setForm((prev) => ({ ...prev, expiresAt: addDaysToDateInput(preset.days) }))}
+                    className="rounded border border-ink-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-ink-700 hover:border-brand-400"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+                {form.expiresAt && (
+                  <button
+                    type="button"
+                    onClick={() => setForm((prev) => ({ ...prev, expiresAt: '' }))}
+                    className="rounded border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700"
+                  >
+                    Never
+                  </button>
+                )}
+              </div>
+            </div>
+            <input
+              type="date"
+              className={`${inputClass} max-w-[210px] bg-white`}
+              value={form.expiresAt}
+              onChange={(event) => setForm((prev) => ({ ...prev, expiresAt: event.target.value }))}
+            />
+          </div>
         </form>
       </Modal>
 
@@ -907,30 +1217,183 @@ export function AccountsPage() {
         </div>
       </Modal>
 
-      {/* Suspend / Reactivate Confirmation Modal */}
+      {/* Set / Edit Account Expiration Date Modal */}
       <Modal
-        open={Boolean(suspendTarget)}
-        onClose={() => setSuspendTarget(null)}
-        title={suspendTarget?.isActive ? 'Suspend account' : 'Reactivate account'}
-        description={
-          suspendTarget
-            ? `${suspendTarget.email} will ${suspendTarget.isActive ? 'lose access immediately' : 'regain access immediately'
-            }. Their data stays intact.`
-            : ''
-        }
+        open={Boolean(expiryTarget)}
+        onClose={() => setExpiryTarget(null)}
+        title="Set Account Expiration Date"
+        description={expiryTarget ? `Control when ${expiryTarget.email}'s portal access expires.` : ''}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setSuspendTarget(null)}>
+            <Button variant="secondary" onClick={() => setExpiryTarget(null)}>
               Cancel
             </Button>
-            <Button variant={suspendTarget?.isActive ? 'danger' : 'success'} onClick={toggleStatus} loading={suspending}>
-              {suspendTarget?.isActive ? 'Suspend' : 'Reactivate'}
+            <Button variant="brand" onClick={saveQuickExpiry} loading={savingExpiry}>
+              <CalendarClock className="h-4 w-4" /> Save Expiration Date
             </Button>
           </>
         }
       >
-        <p className="text-sm leading-relaxed text-ink-600">
-          Use this when a subscription lapses or a device is lost. The account can be reactivated at any time.
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-1.5">
+            {EXPIRY_PRESETS.map((preset) => (
+              <button
+                key={preset.days}
+                type="button"
+                onClick={() => setExpiryDateValue(addDaysToDateInput(preset.days))}
+                className="rounded-lg border border-ink-200 bg-ink-50 px-2.5 py-1 text-xs font-semibold text-ink-700 hover:border-brand-400 hover:bg-brand-50 hover:text-brand-700"
+              >
+                {preset.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setExpiryDateValue('')}
+              className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+            >
+              No Expiry (Unlimited)
+            </button>
+          </div>
+          <Field label="Expiration date">
+            <input
+              type="date"
+              className={inputClass}
+              value={expiryDateValue}
+              onChange={(e) => setExpiryDateValue(e.target.value)}
+            />
+          </Field>
+          <p className="text-xs text-ink-500">
+            Once expired, the owner cannot log in until you extend the date or clear expiration.
+          </p>
+        </div>
+      </Modal>
+
+      {/* Ban / Unban Confirmation Modal */}
+      <Modal
+        open={Boolean(banTarget)}
+        onClose={() => {
+          setBanTarget(null);
+          setBanReason('');
+        }}
+        title={banTarget && (banTarget.isBanned || !banTarget.isActive) ? 'Unban & Reactivate Account' : 'Ban Account'}
+        description={
+          banTarget
+            ? banTarget.isBanned || !banTarget.isActive
+              ? `${banTarget.email} will regain login and dashboard access immediately.`
+              : `${banTarget.email} will be blocked from signing in and using any API routes immediately.`
+            : ''
+        }
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setBanTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant={banTarget && (banTarget.isBanned || !banTarget.isActive) ? 'success' : 'danger'}
+              onClick={confirmBanToggle}
+              loading={banning}
+            >
+              {banTarget && (banTarget.isBanned || !banTarget.isActive) ? (
+                <>
+                  <ShieldCheck className="h-4 w-4" /> Unban Account
+                </>
+              ) : (
+                <>
+                  <Ban className="h-4 w-4" /> Ban Account
+                </>
+              )}
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          {banTarget && !(banTarget.isBanned || !banTarget.isActive) ? (
+            <Field label="Ban Reason (Optional)">
+              <input
+                className={inputClass}
+                value={banReason}
+                onChange={(e) => setBanReason(e.target.value)}
+                placeholder="e.g. Payment overdue, policy violation, compromised device"
+                autoFocus
+              />
+            </Field>
+          ) : (
+            <p className="text-sm text-ink-600">
+              All linked businesses and QR codes remain preserved.
+            </p>
+          )}
+        </div>
+      </Modal>
+
+      {/* Delete Account Confirmation Modal */}
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Permanently Delete Account"
+        description={
+          deleteTarget
+            ? `Are you sure you want to delete ${deleteTarget.name} (${deleteTarget.email})? This cannot be undone.`
+            : ''
+        }
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={confirmDeleteUser} loading={deleting}>
+              <Trash2 className="h-4 w-4" /> Delete Account
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-3 text-sm text-ink-600">
+          {deleteTarget?.businesses?.length > 0 ? (
+            <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-950">
+              <p className="font-semibold">
+                This account owns {deleteTarget.businesses.length} business(es):
+              </p>
+              <ul className="list-disc pl-4 space-y-0.5">
+                {deleteTarget.businesses.map((b) => (
+                  <li key={b._id}>{b.name} (`/p/${b.slug}`)</li>
+                ))}
+              </ul>
+              <label className="mt-2 flex items-start gap-2 pt-1 font-semibold text-rose-800">
+                <input
+                  type="checkbox"
+                  checked={deleteOwnedBusinesses}
+                  onChange={(e) => setDeleteOwnedBusinesses(e.target.checked)}
+                  className="mt-0.5 h-3.5 w-3.5 rounded border-rose-300 text-rose-600"
+                />
+                <span>
+                  Also permanently delete their linked businesses, mini-sites & reviews (leave unchecked to transfer ownership to your admin account so live QR codes keep working)
+                </span>
+              </label>
+            </div>
+          ) : (
+            <p>This account has no linked businesses and will be removed cleanly from the database.</p>
+          )}
+        </div>
+      </Modal>
+
+      {/* Bulk Delete Confirmation Modal */}
+      <Modal
+        open={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        title="Delete Selected Accounts"
+        description={`Delete ${selectedIds.filter((id) => String(id) !== String(currentUser?._id)).length} selected account(s)? Your own currently signed-in account will be skipped automatically.`}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setBulkDeleteOpen(false)}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={bulkDeleteUsers} loading={busy === 'bulk'}>
+              <Trash2 className="h-4 w-4" /> Confirm Delete Selected
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-ink-600">
+          Any businesses owned by deleted users will safely transfer to your super admin account so printed QR stands remain online.
         </p>
       </Modal>
     </div>

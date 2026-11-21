@@ -41,7 +41,12 @@ export async function requireUser(request) {
   }
 
   const user = await User.findById(decoded.id).select('-password');
-  if (!user || !user.isActive) throw unauthorized('User account is invalid or inactive.');
+  if (!user || user.isBanned || !user.isActive) {
+    throw unauthorized('User account is invalid, banned, or inactive.');
+  }
+  if (user.expiresAt && new Date(user.expiresAt).getTime() <= Date.now()) {
+    throw unauthorized('Your account access has expired. Please contact support to renew.');
+  }
 
   return user;
 }
