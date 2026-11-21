@@ -2,9 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
+  Activity,
+  Building2,
   CheckCircle2,
+  Download,
+  ExternalLink,
+  Eye,
   KeyRound,
+  Link2,
+  Palette,
   Power,
   RefreshCw,
   ShieldCheck,
@@ -27,20 +35,13 @@ import {
   PanelHeader,
   SearchInput,
   Select,
+  Spinner,
   StatTile,
   TableSkeleton,
   formatDate,
+  formatDateTime,
   inputClass,
 } from '@/components/admin/AdminUI.jsx';
-
-function generateRandomPassword(length = 10) {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$';
-  let result = '';
-  for (let i = 0; i < length; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
-}
 
 const ROLE_OPTIONS = [
   { value: 'all', label: 'All roles' },
@@ -52,6 +53,12 @@ const STATUS_OPTIONS = [
   { value: 'all', label: 'All statuses' },
   { value: 'active', label: 'Active' },
   { value: 'suspended', label: 'Suspended' },
+];
+
+const BIZ_FILTER_OPTIONS = [
+  { value: 'all', label: 'All accounts' },
+  { value: 'with_biz', label: 'With businesses' },
+  { value: 'no_biz', label: 'No businesses assigned' },
 ];
 
 const ROLE_STYLES = {
@@ -71,30 +78,53 @@ function initials(name = '') {
   );
 }
 
+function generateRandomPassword(length = 10) {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789!@#$';
+  let result = '';
+  for (let i = 0; i < length; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+}
+
 const EMPTY_FORM = { name: '', email: '', password: '', role: 'business_owner' };
 
 export function AccountsPage() {
-  const { user: currentUser } = useAuth();
+  const router = useRouter();
+  const { user: currentUser, setActiveBusiness } = useAuth();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [bizFilter, setBizFilter] = useState('all');
+  const [selectedIds, setSelectedIds] = useState([]);
 
+  // Create Account Modal
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [creating, setCreating] = useState(false);
   const [formError, setFormError] = useState('');
+  const [createdCredentials, setCreatedCredentials] = useState(null);
 
+  // Reset Password & Suspend
   const [resetTarget, setResetTarget] = useState(null);
   const [newPassword, setNewPassword] = useState('');
   const [resetting, setResetting] = useState(false);
-
   const [suspendTarget, setSuspendTarget] = useState(null);
   const [suspending, setSuspending] = useState(false);
+
+  // Deep Inspector & Edit Drawer/Modal
+  const [inspectId, setInspectId] = useState('');
+  const [inspectData, setInspectData] = useState(null);
+  const [inspectLoading, setInspectLoading] = useState(false);
+  const [editDraft, setEditDraft] = useState({ name: '', email: '', role: 'business_owner', isActive: true });
+  const [assignBizId, setAssignBizId] = useState('');
+  const [savingInspect, setSavingInspect] = useState(false);
 
   const load = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
@@ -103,6 +133,7 @@ export function AccountsPage() {
     try {
       const payload = await api.raw('/api/admin/users', { fresh: silent });
       setUsers(Array.isArray(payload?.data) ? payload.data : []);
+      setSelectedIds([]);
     } catch (err) {
       setError(err.message || 'Unable to load accounts.');
     } finally {
@@ -114,6 +145,28 @@ export function AccountsPage() {
     load();
   }, [load]);
 
+  const openInspector = useCallback(async (userId) => {
+    setInspectId(userId);
+    setInspectLoading(true);
+    setInspectData(null);
+    setAssignBizId('');
+    try {
+      const data = await api.get(`/api/admin/users/${userId}`, { fresh: true });
+      setInspectData(data);
+      setEditDraft({
+        name: data?.user?.name || '',
+        email: data?.user?.email || '',
+        role: data?.user?.role || 'business_owner',
+        isActive: Boolean(data?.user?.isActive),
+      });
+    } catch (err) {
+      setError(err.message || 'Unable to load account details.');
+      setInspectId('');
+    } finally {
+      setInspectLoading(false);
+    }
+  }, []);
+
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
 
@@ -121,12 +174,15 @@ export function AccountsPage() {
       if (roleFilter !== 'all' && account.role !== roleFilter) return false;
       if (statusFilter === 'active' && !account.isActive) return false;
       if (statusFilter === 'suspended' && account.isActive) return false;
+      if (bizFilter === 'with_biz' && !(account.businesses?.length > 0)) return false;
+      if (bizFilter === 'no_biz' && account.businesses?.length > 0) return false;
       if (!term) return true;
 
       const haystack = [
         account.name,
         account.email,
-        ...(account.businesses || []).map((business) => business.name),
+        account.role,
+        ...(account.businesses || []).flatMap((b) => [b.name, b.slug, b.qrPermanentId, b.businessCode, b.phone]),
       ]
         .filter(Boolean)
         .join(' ')
@@ -134,17 +190,27 @@ export function AccountsPage() {
 
       return haystack.includes(term);
     });
-  }, [users, search, roleFilter, statusFilter]);
+  }, [users, search, roleFilter, statusFilter, bizFilter]);
 
   const stats = useMemo(
     () => ({
       total: users.length,
-      owners: users.filter((account) => account.role === 'business_owner').length,
-      admins: users.filter((account) => account.role === 'super_admin').length,
-      suspended: users.filter((account) => !account.isActive).length,
+      owners: users.filter((a) => a.role === 'business_owner').length,
+      admins: users.filter((a) => a.role === 'super_admin').length,
+      suspended: users.filter((a) => !a.isActive).length,
     }),
     [users]
   );
+
+  const allSelected = filtered.length > 0 && filtered.every((u) => selectedIds.includes(u._id));
+
+  function toggleSelectAll() {
+    setSelectedIds(allSelected ? [] : filtered.map((u) => u._id));
+  }
+
+  function toggleSelected(id) {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
 
   async function createAccount(event) {
     event.preventDefault();
@@ -158,7 +224,12 @@ export function AccountsPage() {
         password: form.password,
         role: form.role,
       });
-      setNotice(`Account created for ${form.email.trim()}. Share the password securely.`);
+      setCreatedCredentials({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        password: form.password,
+        role: form.role,
+      });
       setForm(EMPTY_FORM);
       setCreateOpen(false);
       await load({ silent: true });
@@ -166,6 +237,26 @@ export function AccountsPage() {
       setFormError(err.message || 'Unable to create the account.');
     } finally {
       setCreating(false);
+    }
+  }
+
+  async function saveInspectorChanges(extra = {}) {
+    if (!inspectId) return;
+    setSavingInspect(true);
+    setError('');
+    try {
+      const updated = await api.put(`/api/admin/users/${inspectId}`, {
+        ...editDraft,
+        ...extra,
+      });
+      setInspectData(updated);
+      setAssignBizId('');
+      setNotice('Account details updated.');
+      await load({ silent: true });
+    } catch (err) {
+      setError(err.message || 'Unable to update account.');
+    } finally {
+      setSavingInspect(false);
     }
   }
 
@@ -188,6 +279,23 @@ export function AccountsPage() {
     }
   }
 
+  async function bulkStatusChange(targetActive) {
+    const actionable = selectedIds.filter((id) => String(id) !== String(currentUser?._id));
+    if (!actionable.length) return;
+    setBusy('bulk');
+    try {
+      await Promise.all(
+        actionable.map((id) => api.put(`/api/admin/users/${id}/status`, { isActive: targetActive }))
+      );
+      setNotice(`${actionable.length} account(s) ${targetActive ? 'activated' : 'suspended'}.`);
+      await load({ silent: true });
+    } catch (err) {
+      setError(err.message || 'Bulk update failed.');
+    } finally {
+      setBusy('');
+    }
+  }
+
   async function resetPassword() {
     if (!resetTarget) return;
     setResetting(true);
@@ -195,7 +303,13 @@ export function AccountsPage() {
 
     try {
       await api.put(`/api/admin/users/${resetTarget._id}/password`, { newPassword });
-      setNotice(`Password updated for ${resetTarget.email}. Old sessions keep working until they expire.`);
+      setCreatedCredentials({
+        name: resetTarget.name,
+        email: resetTarget.email,
+        password: newPassword,
+        role: resetTarget.role,
+        isReset: true,
+      });
       setResetTarget(null);
       setNewPassword('');
     } catch (err) {
@@ -205,21 +319,50 @@ export function AccountsPage() {
     }
   }
 
+  function exportCsv() {
+    if (!filtered.length) return;
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const headers = ['Name', 'Email', 'Role', 'Status', 'Businesses_Count', 'Linked_Businesses', 'Joined_Date'];
+    const rows = filtered.map((u) => [
+      u.name,
+      u.email,
+      u.role,
+      u.isActive ? 'Active' : 'Suspended',
+      u.businesses?.length || 0,
+      (u.businesses || []).map((b) => `${b.name} (/${b.slug})`).join('; '),
+      u.createdAt ? new Date(u.createdAt).toISOString().split('T')[0] : '',
+    ]);
+    const csv = [headers.join(','), ...rows.map((r) => r.map(esc).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `outpresence-accounts-${Date.now()}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    setNotice(`Exported ${filtered.length} account records to CSV.`);
+  }
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Access control"
-        title="Accounts"
-        description="Provision every login yourself. There is no public signup - owners and admins are created here."
+        eyebrow="Access control & Tenant Inspection"
+        title="Accounts & Owners Hub"
+        description="Inspect every user account, linked businesses, subscriptions, security logs, passwords, and ownership assignments from one place."
         actions={
-          <>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="secondary" onClick={exportCsv} disabled={filtered.length === 0}>
+              <Download className="h-4 w-4" /> Export CSV
+            </Button>
             <Button variant="secondary" onClick={() => load({ silent: true })} disabled={loading}>
               <RefreshCw className="h-4 w-4" /> Refresh
             </Button>
             <Button variant="brand" onClick={() => setCreateOpen(true)}>
               <UserPlus className="h-4 w-4" /> New account
             </Button>
-          </>
+          </div>
         }
       />
 
@@ -237,18 +380,39 @@ export function AccountsPage() {
         <PanelHeader
           icon={Users}
           title="Directory"
-          description={`${filtered.length} of ${users.length} accounts`}
+          description={`${filtered.length} of ${users.length} accounts · Click any row or eye icon to inspect everything`}
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              <SearchInput value={search} onChange={setSearch} placeholder="Search name, email, business" className="w-56" />
-              <Select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)} options={ROLE_OPTIONS} />
-              <Select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} options={STATUS_OPTIONS} />
+              <SearchInput
+                value={search}
+                onChange={setSearch}
+                placeholder="Name, email, business, QR code"
+                className="w-60"
+              />
+              <Select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)} options={ROLE_OPTIONS} />
+              <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} options={STATUS_OPTIONS} />
+              <Select value={bizFilter} onChange={(e) => setBizFilter(e.target.value)} options={BIZ_FILTER_OPTIONS} />
             </div>
           }
         />
 
+        {selectedIds.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 border-b border-brand-100 bg-brand-50/70 px-5 py-2.5 text-xs">
+            <span className="font-semibold text-brand-900">{selectedIds.length} selected</span>
+            <Button size="sm" variant="secondary" loading={busy === 'bulk'} onClick={() => bulkStatusChange(true)}>
+              Activate selected
+            </Button>
+            <Button size="sm" variant="secondary" loading={busy === 'bulk'} onClick={() => bulkStatusChange(false)}>
+              Suspend selected
+            </Button>
+            <button type="button" onClick={() => setSelectedIds([])} className="ml-auto font-semibold text-ink-600 hover:underline">
+              Clear
+            </button>
+          </div>
+        )}
+
         {loading ? (
-          <TableSkeleton rows={7} cols={6} />
+          <TableSkeleton rows={7} cols={7} />
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={Users}
@@ -260,11 +424,14 @@ export function AccountsPage() {
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-ink-100 bg-ink-50/50 text-[10px] uppercase tracking-[0.12em] text-ink-400">
-                  <th className="px-5 py-2.5 font-semibold">Account</th>
-                  <th className="px-5 py-2.5 font-semibold">Role</th>
-                  <th className="px-5 py-2.5 font-semibold">Businesses</th>
-                  <th className="px-5 py-2.5 font-semibold">Status</th>
-                  <th className="px-5 py-2.5 font-semibold">Joined</th>
+                  <th className="w-10 px-4 py-2.5">
+                    <input type="checkbox" checked={allSelected} onChange={toggleSelectAll} className="h-3.5 w-3.5 rounded" />
+                  </th>
+                  <th className="px-4 py-2.5 font-semibold">Account</th>
+                  <th className="px-4 py-2.5 font-semibold">Role</th>
+                  <th className="px-4 py-2.5 font-semibold">Linked Businesses & Codes</th>
+                  <th className="px-4 py-2.5 font-semibold">Status</th>
+                  <th className="px-4 py-2.5 font-semibold">Joined</th>
                   <th className="px-5 py-2.5 text-right font-semibold">Actions</th>
                 </tr>
               </thead>
@@ -273,13 +440,21 @@ export function AccountsPage() {
                   const isSelf = String(account._id) === String(currentUser?._id);
                   return (
                     <tr key={account._id} className="border-b border-ink-50 last:border-0 hover:bg-ink-50/40">
-                      <td className="px-5 py-3">
-                        <div className="flex items-center gap-3">
+                      <td className="px-4 py-3">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(account._id)}
+                          onChange={() => toggleSelected(account._id)}
+                          className="h-3.5 w-3.5 rounded"
+                        />
+                      </td>
+                      <td className="px-4 py-3">
+                        <button type="button" onClick={() => openInspector(account._id)} className="flex items-center gap-3 text-left">
                           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink-100 text-[11px] font-bold text-ink-600">
                             {initials(account.name)}
                           </span>
                           <div className="min-w-0">
-                            <p className="truncate font-medium text-ink-900">
+                            <p className="truncate font-medium text-ink-900 hover:text-brand-700">
                               {account.name}
                               {isSelf && (
                                 <span className="ml-2 rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold text-brand-700">
@@ -289,9 +464,9 @@ export function AccountsPage() {
                             </p>
                             <p className="truncate text-[11px] text-ink-400">{account.email}</p>
                           </div>
-                        </div>
+                        </button>
                       </td>
-                      <td className="px-5 py-3">
+                      <td className="px-4 py-3">
                         <span
                           className={`inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${
                             ROLE_STYLES[account.role] || ROLE_STYLES.business_owner
@@ -300,30 +475,40 @@ export function AccountsPage() {
                           {account.role === 'super_admin' ? 'Super admin' : 'Business owner'}
                         </span>
                       </td>
-                      <td className="px-5 py-3">
+                      <td className="px-4 py-3">
                         {account.businesses?.length ? (
-                          <div className="flex flex-wrap gap-1">
-                            {account.businesses.slice(0, 3).map((business) => (
-                              <Link
-                                key={business._id}
-                                href={`/p/${business.slug}`}
-                                target="_blank"
-                                className="rounded-md bg-ink-50 px-1.5 py-0.5 text-[11px] font-medium text-ink-600 ring-1 ring-ink-100 hover:text-brand-700"
-                              >
-                                {business.name}
-                              </Link>
+                          <div className="flex flex-wrap gap-1.5">
+                            {account.businesses.slice(0, 2).map((business) => (
+                              <div key={business._id} className="inline-flex items-center gap-1.5 rounded-lg border border-ink-100 bg-ink-50 px-2 py-0.5 text-[11px]">
+                                <Link href={`/p/${business.slug}`} target="_blank" className="font-semibold text-ink-800 hover:text-brand-700">
+                                  {business.name}
+                                </Link>
+                                {business.qrPermanentId && (
+                                  <code className="font-mono text-[10px] text-ink-400">{business.qrPermanentId}</code>
+                                )}
+                              </div>
                             ))}
-                            {account.businesses.length > 3 && (
-                              <span className="rounded-md bg-ink-50 px-1.5 py-0.5 text-[11px] text-ink-400">
-                                +{account.businesses.length - 3}
-                              </span>
+                            {account.businesses.length > 2 && (
+                              <button
+                                type="button"
+                                onClick={() => openInspector(account._id)}
+                                className="rounded-md bg-brand-50 px-1.5 py-0.5 text-[11px] font-semibold text-brand-700"
+                              >
+                                +{account.businesses.length - 2} more
+                              </button>
                             )}
                           </div>
                         ) : (
-                          <span className="text-[11px] text-ink-400">None</span>
+                          <button
+                            type="button"
+                            onClick={() => openInspector(account._id)}
+                            className="text-[11px] font-medium text-amber-600 hover:underline"
+                          >
+                            + Assign business
+                          </button>
                         )}
                       </td>
-                      <td className="px-5 py-3">
+                      <td className="px-4 py-3">
                         <span
                           className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${
                             account.isActive
@@ -331,15 +516,21 @@ export function AccountsPage() {
                               : 'bg-rose-50 text-rose-700 ring-rose-200'
                           }`}
                         >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${account.isActive ? 'bg-emerald-500' : 'bg-rose-500'}`}
-                          />
+                          <span className={`h-1.5 w-1.5 rounded-full ${account.isActive ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                           {account.isActive ? 'Active' : 'Suspended'}
                         </span>
                       </td>
-                      <td className="px-5 py-3 text-xs text-ink-500">{formatDate(account.createdAt)}</td>
+                      <td className="px-4 py-3 text-xs text-ink-500">{formatDate(account.createdAt)}</td>
                       <td className="px-5 py-3">
                         <div className="flex items-center justify-end gap-1">
+                          <button
+                            type="button"
+                            onClick={() => openInspector(account._id)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-ink-200 bg-white px-2 py-1 text-[11px] font-semibold text-ink-700 hover:bg-ink-50"
+                            title="Inspect everything for this account"
+                          >
+                            <Eye className="h-3.5 w-3.5" /> Inspect
+                          </button>
                           <button
                             type="button"
                             onClick={() => {
@@ -375,6 +566,202 @@ export function AccountsPage() {
         )}
       </Panel>
 
+      {/* Deep Account Inspector & Ownership Modal */}
+      <Modal
+        open={Boolean(inspectId)}
+        onClose={() => setInspectId('')}
+        wide
+        title={inspectData?.user ? `Account Inspector: ${inspectData.user.name}` : 'Loading account details...'}
+        description={inspectData?.user ? `${inspectData.user.email} · ID: ${inspectData.user._id}` : ''}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setInspectId('')}>
+              Close
+            </Button>
+            {inspectData && (
+              <Button variant="brand" onClick={() => saveInspectorChanges()} loading={savingInspect}>
+                Save Account Changes
+              </Button>
+            )}
+          </>
+        }
+      >
+        {inspectLoading ? (
+          <div className="flex items-center justify-center gap-3 py-16 text-sm text-ink-500">
+            <Spinner /> Loading linked businesses, subscriptions & security logs...
+          </div>
+        ) : inspectData ? (
+          <div className="space-y-5">
+            {/* Summary Metrics */}
+            <div className="grid grid-cols-4 gap-2.5 text-center">
+              {[
+                { label: 'Businesses', val: inspectData.stats?.businessCount ?? 0 },
+                { label: 'QR Scans', val: inspectData.stats?.scanCount ?? 0 },
+                { label: 'AI Drafts', val: inspectData.stats?.draftCount ?? 0 },
+                { label: 'Audit Logs', val: inspectData.stats?.auditCount ?? 0 },
+              ].map((s) => (
+                <div key={s.label} className="rounded-xl border border-ink-100 bg-ink-50/70 p-2.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-ink-400">{s.label}</p>
+                  <p className="mt-0.5 text-lg font-bold text-ink-900">{s.val}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Editable Profile & Role */}
+            <div className="grid gap-3 rounded-xl border border-ink-100 bg-white p-4 sm:grid-cols-2">
+              <Field label="Full Name">
+                <input
+                  className={inputClass}
+                  value={editDraft.name}
+                  onChange={(e) => setEditDraft((p) => ({ ...p, name: e.target.value }))}
+                />
+              </Field>
+              <Field label="Email Address">
+                <input
+                  type="email"
+                  className={inputClass}
+                  value={editDraft.email}
+                  onChange={(e) => setEditDraft((p) => ({ ...p, email: e.target.value }))}
+                />
+              </Field>
+              <Field label="Account Role">
+                <select
+                  className={inputClass}
+                  value={editDraft.role}
+                  onChange={(e) => setEditDraft((p) => ({ ...p, role: e.target.value }))}
+                >
+                  <option value="business_owner">Business owner</option>
+                  <option value="super_admin">Super admin</option>
+                </select>
+              </Field>
+              <Field label="Account Status">
+                <select
+                  className={inputClass}
+                  value={editDraft.isActive ? 'active' : 'suspended'}
+                  onChange={(e) => setEditDraft((p) => ({ ...p, isActive: e.target.value === 'active' }))}
+                >
+                  <option value="active">Active (Can Sign In)</option>
+                  <option value="suspended">Suspended (Blocked)</option>
+                </select>
+              </Field>
+            </div>
+
+            {/* Owned Businesses + Assign New */}
+            <div className="space-y-3 rounded-xl border border-ink-100 bg-ink-50/40 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-700">
+                  <Building2 className="h-3.5 w-3.5 text-brand-600" /> Owned / Linked Businesses ({inspectData.businesses?.length || 0})
+                </h3>
+                <div className="flex items-center gap-1.5">
+                  <select
+                    value={assignBizId}
+                    onChange={(e) => setAssignBizId(e.target.value)}
+                    className="max-w-[210px] rounded-lg border border-ink-200 bg-white px-2 py-1 text-xs"
+                  >
+                    <option value="">+ Assign existing business...</option>
+                    {(inspectData.allBusinesses || []).map((b) => (
+                      <option key={b._id} value={b._id}>
+                        {b.name} (/{b.slug})
+                      </option>
+                    ))}
+                  </select>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={!assignBizId}
+                    loading={savingInspect}
+                    onClick={() => saveInspectorChanges({ assignBusinessId: assignBizId })}
+                  >
+                    <Link2 className="h-3.5 w-3.5" /> Assign
+                  </Button>
+                </div>
+              </div>
+
+              {!(inspectData.businesses || []).length ? (
+                <p className="py-4 text-center text-xs text-ink-400">No businesses attached to this account yet.</p>
+              ) : (
+                <div className="space-y-2">
+                  {inspectData.businesses.map((biz) => (
+                    <div
+                      key={biz._id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink-100 bg-white p-3 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-ink-900">{biz.name}</span>
+                          {biz.subscription?.planId?.name && (
+                            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-700">
+                              {biz.subscription.planId.name}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 font-mono text-[11px] text-ink-500">
+                          /p/{biz.slug} · ID: {biz.businessCode || biz.slug} · QR: {biz.qrPermanentId || 'none'}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveBusiness(biz);
+                            setInspectId('');
+                            router.push('/dashboard');
+                          }}
+                          className="rounded-lg border border-ink-200 px-2 py-1 text-[11px] font-semibold text-ink-700 hover:bg-ink-50"
+                        >
+                          Dashboard
+                        </button>
+                        <Link
+                          href={`/admin/onboarding?businessId=${biz._id}`}
+                          className="rounded-lg border border-ink-200 px-2 py-1 text-[11px] font-semibold text-ink-700 hover:bg-ink-50"
+                        >
+                          Edit
+                        </Link>
+                        <Link
+                          href={`/admin/studio?businessId=${biz._id}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-brand-200 bg-brand-50 px-2 py-1 text-[11px] font-semibold text-brand-700 hover:bg-brand-100"
+                        >
+                          <Palette className="h-3 w-3" /> Studio
+                        </Link>
+                        <Link
+                          href={`/p/${biz.slug}`}
+                          target="_blank"
+                          className="rounded-lg p-1 text-ink-500 hover:text-brand-700"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Security & Audit Log for User */}
+            <div className="space-y-2 rounded-xl border border-ink-100 bg-white p-4">
+              <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-700">
+                <Activity className="h-3.5 w-3.5 text-brand-600" /> Recent Account Activity ({inspectData.recentLogs?.length || 0})
+              </h3>
+              {!(inspectData.recentLogs || []).length ? (
+                <p className="py-3 text-center text-xs text-ink-400">No security or admin events recorded yet.</p>
+              ) : (
+                <ul className="max-h-40 divide-y divide-ink-50 overflow-y-auto text-xs">
+                  {inspectData.recentLogs.map((log) => (
+                    <li key={log._id} className="flex items-center justify-between gap-2 py-2">
+                      <span className="font-medium capitalize text-ink-800">{log.action.replace(/_/g, ' ').toLowerCase()}</span>
+                      <span className="text-[11px] text-ink-400">
+                        {log.ipAddress || 'internal'} · {formatDateTime(log.createdAt)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+
+      {/* Provision Account Modal */}
       <Modal
         open={createOpen}
         onClose={() => {
@@ -382,7 +769,7 @@ export function AccountsPage() {
           setFormError('');
         }}
         title="Provision a new account"
-        description="The person can sign in immediately at /login with this password. Ask them to change it from Settings."
+        description="The person can sign in immediately at /login with this password."
         footer={
           <>
             <Button variant="secondary" onClick={() => setCreateOpen(false)}>
@@ -452,6 +839,35 @@ export function AccountsPage() {
         </form>
       </Modal>
 
+      {/* Credentials Ready Bundle Modal (after Create or Reset) */}
+      <Modal
+        open={Boolean(createdCredentials)}
+        onClose={() => setCreatedCredentials(null)}
+        title={createdCredentials?.isReset ? 'Password Updated — Share Login' : 'Account Ready — Share Login'}
+        description="Copy these credentials cleanly in one click to send to the owner on WhatsApp or email."
+        footer={
+          <Button variant="brand" onClick={() => setCreatedCredentials(null)}>
+            Done
+          </Button>
+        }
+      >
+        {createdCredentials && (
+          <div className="space-y-3 text-xs">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-emerald-950">
+              <p>Login URL: <strong className="font-mono">{origin}/login</strong></p>
+              <p className="mt-1">Email: <strong className="font-mono">{createdCredentials.email}</strong></p>
+              <p className="mt-1">Password: <strong className="font-mono">{createdCredentials.password}</strong></p>
+            </div>
+            <CopyButton
+              label="Copy Full Login Credentials"
+              value={`OutPresence Portal Login\nURL: ${origin}/login\nEmail: ${createdCredentials.email}\nPassword: ${createdCredentials.password}`}
+              className="w-full justify-center border border-ink-200 py-2 font-semibold text-ink-800"
+            />
+          </div>
+        )}
+      </Modal>
+
+      {/* Reset Password Modal */}
       <Modal
         open={Boolean(resetTarget)}
         onClose={() => setResetTarget(null)}
@@ -490,10 +906,11 @@ export function AccountsPage() {
             />
             {newPassword && <CopyButton value={newPassword} />}
           </div>
-          <p className="text-[11px] text-ink-400">At least 6 characters. Share this password securely with the user.</p>
+          <p className="text-[11px] text-ink-400">At least 6 characters. You&apos;ll get a copyable handoff card right after saving.</p>
         </div>
       </Modal>
 
+      {/* Suspend / Reactivate Confirmation Modal */}
       <Modal
         open={Boolean(suspendTarget)}
         onClose={() => setSuspendTarget(null)}

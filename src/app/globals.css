@@ -74,3 +74,23 @@
 [class*="Caveat"] {
   font-family: var(--font-caveat), cursive;
 }
+
+.font-luxury {
+  font-family: var(--font-playfair), Georgia, serif;
+}
+
+.font-editorial {
+  font-family: var(--font-cormorant), Georgia, serif;
+}
+
+.font-modern {
+  font-family: var(--font-jakarta), var(--font-sans), sans-serif;
+}
+
+.font-geometric {
+  font-family: var(--font-space), var(--font-sans), sans-serif;
+}
+
+.font-outfit {
+  font-family: var(--font-outfit), var(--font-sans), sans-serif;
+}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import html2canvas from 'html2canvas';
+import QRCode from 'qrcode';
 import Swal from 'sweetalert2';
 import {
   ArrowDown,
@@ -64,21 +65,19 @@ const QUICK_STYLES = [
 
 const PATTERN_GROUPS = [
   { id: 'all', label: 'All (20)' },
-  { id: 'luxury', label: 'Luxury' },
-  { id: 'corporate', label: 'Corporate' },
-  { id: 'dining', label: 'Dining & Retail' },
-  { id: 'tech', label: 'Tech & NFC' },
-  { id: 'wellness', label: 'Wellness & Artisan' },
+  { id: 'food', label: 'Food & Hospitality' },
+  { id: 'luxury', label: 'Luxury & Real Estate' },
+  { id: 'wellness', label: 'Salon, Clinic & Wellness' },
+  { id: 'retail', label: 'Retail, Auto & Tech' },
 ];
 
 function matchPatternGroup(p, groupId) {
   if (groupId === 'all') return true;
   const c = (p.category || '').toLowerCase();
-  if (groupId === 'luxury') return c.includes('luxury') || c.includes('award') || c.includes('couture') || c.includes('venue') || c.includes('nightlife');
-  if (groupId === 'corporate') return c.includes('corporate') || c.includes('law') || c.includes('fintech') || c.includes('commercial');
-  if (groupId === 'dining') return c.includes('dining') || c.includes('retail') || c.includes('bakery') || c.includes('boutique');
-  if (groupId === 'tech') return c.includes('tech') || c.includes('app') || c.includes('gaming') || c.includes('gallery');
-  if (groupId === 'wellness') return c.includes('clinic') || c.includes('eco') || c.includes('handmade');
+  if (groupId === 'food') return c.includes('restaurant') || c.includes('bakery') || c.includes('hotel') || c.includes('lounge');
+  if (groupId === 'luxury') return c.includes('real estate') || c.includes('jewellery') || c.includes('interior') || c.includes('advisory');
+  if (groupId === 'wellness') return c.includes('salon') || c.includes('clinic') || c.includes('wellness') || c.includes('eco') || c.includes('pet');
+  if (groupId === 'retail') return c.includes('retail') || c.includes('auto') || c.includes('tech') || c.includes('gym') || c.includes('photo') || c.includes('education') || c.includes('smart');
   return true;
 }
 
@@ -212,6 +211,16 @@ MANDATORY SPECIFICATIONS:
       .catch(() => {});
   }, []);
 
+  // Generate a crisp fallback scannable QR whenever no business QR is loaded yet
+  useEffect(() => {
+    if (qrPngUrl) return undefined;
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://outpresence.app';
+    QRCode.toDataURL(`${origin}/p/demo`, { width: 512, margin: 1, errorCorrectionLevel: 'H' })
+      .then((url) => setQrPngUrl((prev) => prev || url))
+      .catch(() => {});
+    return undefined;
+  }, [qrPngUrl]);
+
   // Load Businesses list
   useEffect(() => {
     api
@@ -251,7 +260,17 @@ MANDATORY SPECIFICATIONS:
 
         const qr = await api.get(`/api/qr/${biz.slug}`).catch(() => null);
         if (cancelled) return;
-        setQrPngUrl(qr?.pngDataUrl || '');
+        if (qr?.pngDataUrl) {
+          setQrPngUrl(qr.pngDataUrl);
+        } else {
+          const origin = typeof window !== 'undefined' ? window.location.origin : 'https://outpresence.app';
+          const fallbackQr = await QRCode.toDataURL(`${origin}/p/${biz.slug}`, {
+            width: 512,
+            margin: 1,
+            errorCorrectionLevel: 'H',
+          }).catch(() => '');
+          setQrPngUrl(fallbackQr);
+        }
         setQrMeta(qr || null);
 
         const cat = (biz.category || '').toLowerCase();

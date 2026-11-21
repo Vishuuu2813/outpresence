@@ -1,4 +1,4 @@
-﻿import mongoose from 'mongoose';
+import mongoose from 'mongoose';
 import path from 'path';
 import fs from 'fs';
 import { Business } from '@/models/Business.js';
@@ -92,15 +92,39 @@ export async function getAuditLogs(req, res, next) {
 
 export async function getAllUsers(req, res, next) {
   try {
-    const users = await User.find()
-      .select('-password')
-      .populate('businesses', 'name slug category phone')
-      .sort({ createdAt: -1 })
-      .lean();
+    const [users, allBusinesses] = await Promise.all([
+      User.find()
+        .select('-password')
+        .populate('businesses', 'name slug category phone whatsapp qrPermanentId businessCode isActive address googleReviewUrl createdAt')
+        .sort({ createdAt: -1 })
+        .lean(),
+      Business.find()
+        .select('name slug category phone whatsapp qrPermanentId businessCode isActive ownerId address googleReviewUrl createdAt')
+        .lean(),
+    ]);
+
+    const bizByOwner = new Map();
+    for (const biz of allBusinesses) {
+      if (!biz.ownerId) continue;
+      const key = String(biz.ownerId);
+      if (!bizByOwner.has(key)) bizByOwner.set(key, []);
+      bizByOwner.get(key).push(biz);
+    }
+
+    const enriched = users.map((u) => {
+      const mergedMap = new Map();
+      for (const b of u.businesses || []) mergedMap.set(String(b._id), b);
+      for (const b of bizByOwner.get(String(u._id)) || []) mergedMap.set(String(b._id), b);
+      return {
+        ...u,
+        businesses: Array.from(mergedMap.values()),
+      };
+    });
+
     res.json({
       success: true,
-      count: users.length,
-      data: users,
+      count: enriched.length,
+      data: enriched,
     });
   } catch (error) {
     next(error);

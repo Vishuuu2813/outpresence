@@ -1,5 +1,15 @@
 import './globals.css';
-import { Caveat, Instrument_Serif, Inter, JetBrains_Mono } from 'next/font/google';
+import {
+  Caveat,
+  Cormorant_Garamond,
+  Instrument_Serif,
+  Inter,
+  JetBrains_Mono,
+  Outfit,
+  Playfair_Display,
+  Plus_Jakarta_Sans,
+  Space_Grotesk,
+} from 'next/font/google';
 import { AuthProvider } from '@/components/auth/AuthProvider.jsx';
 
 // Self-hosted at build time: no render-blocking request to fonts.googleapis.com.
@@ -22,6 +32,37 @@ const caveat = Caveat({
   weight: ['400', '700'],
   display: 'swap',
   variable: '--font-caveat',
+});
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  weight: ['600', '700', '800'],
+  display: 'swap',
+  variable: '--font-playfair',
+});
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['500', '600', '700', '800'],
+  display: 'swap',
+  variable: '--font-jakarta',
+});
+const space = Space_Grotesk({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  display: 'swap',
+  variable: '--font-space',
+});
+const cormorant = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  style: ['normal', 'italic'],
+  display: 'swap',
+  variable: '--font-cormorant',
+});
+const outfit = Outfit({
+  subsets: ['latin'],
+  weight: ['500', '600', '700', '800', '900'],
+  display: 'swap',
+  variable: '--font-outfit',
 });
 
 export const metadata = {
@@ -63,7 +104,10 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`${sans.variable} ${display.variable} ${mono.variable} ${caveat.variable}`}>
+    <html
+      lang="en"
+      className={`${sans.variable} ${display.variable} ${mono.variable} ${caveat.variable} ${playfair.variable} ${jakarta.variable} ${space.variable} ${cormorant.variable} ${outfit.variable}`}
+    >
       <body className="min-h-screen bg-white text-ink-900 antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>

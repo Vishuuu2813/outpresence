@@ -364,7 +364,7 @@ export const AVAILABLE_TEMPLATE_TOKENS = [
 
 export function generateAiPrompt(businessData = {}) {
   const name = businessData.name?.trim() || '[Business Name]';
-  const category = businessData.category?.trim() || '[Business Category]';
+  const category = businessData.category?.trim() || 'local_business';
   const tagline = businessData.tagline?.trim() || '[Tagline or Motto]';
   const description = businessData.description?.trim() || '[Brief description of what makes this business special]';
   const phone = businessData.phone?.trim() || '';
@@ -376,40 +376,53 @@ export function generateAiPrompt(businessData = {}) {
   const email = businessData.email?.trim() || '';
   const instagram = businessData.instagram?.trim() || '';
 
-  return `You are an elite, minimalist Frontend Web Designer & Creative Developer.
-Create an ultra-responsive, mobile-first custom landing page using HTML, CSS, and JavaScript for our business profile mini-site.
+  return `You are a Principal Brand Designer and Senior Frontend Engineer crafting a bespoke, editorial mobile-first business profile mini-site (inspired by Apple Retail, Stripe Press, Monocle, and Aesop — never generic SaaS cards).
 
-### Business Details & Direct Contacts:
-- Business Name: ${name}
-- Category: ${category}
-- Tagline: ${tagline}
-- Description: ${description}
-- Phone Number (Calling): ${phone || 'Available via {{phone}}'} (1-Tap Dial link: {{phone_link}})
-- WhatsApp Number: ${whatsapp || 'Available via {{whatsapp}}'} (Direct WhatsApp chat link: {{whatsapp_link}})
-- Physical Address & Location: ${address || 'Available via {{address}}'}
-- Google Maps Navigation Link: ${mapsUrl || 'Available via {{maps_link}}'}
-- Google Review Portal: ${reviewUrl || 'Available via {{google_review_url}}'}
-${website ? `- Official Website: ${website} (Link: {{website}})\n` : ''}${email ? `- Business Email: ${email} (Mail link: {{email_link}})\n` : ''}${instagram ? `- Instagram Profile: ${instagram} (Link: {{instagram}})\n` : ''}
-### CRITICAL INTERACTIVE FEATURES (MUST BE IMPLEMENTED):
-1. Direct 1-Tap Connection Action Grid (Min 48px - 54px touch targets):
-   - WhatsApp Chat: {{whatsapp_link}}
-   - Telephone / Call: {{phone_link}} with {{phone}}
-   - Directions / Maps: {{maps_link}}
-   - Google Review Page: {{google_review_url}}
-2. Official Google Review Centerpiece Card:
-   - Prominent AI Review Assistant CTA button using {{review_assistant_button}} or data-action="review-assistant".
-3. Location, Interactive Map & Visiting Hours Section:
-   - Physical street address: {{address}} with Get Directions linking to {{maps_link}}.
-4. About & Quality Philosophy using {{description}}.
+### Live Business Brief & Token Bindings
+- Brand Name: ${name} -> render via {{business_name}}
+- Category / Vertical: ${category} -> render via {{category}}
+- Positioning Tagline: ${tagline} -> render via {{tagline}}
+- Story & Specialty: ${description} -> render via {{description}}
+- Accent Color: {{accent_color}} (use tastefully as subtle rule/underline/pill border highlights, never loud gradients)
+- Calling Phone: ${phone || 'via {{phone}}'} -> link with {{phone_link}}
+- WhatsApp Direct: ${whatsapp || 'via {{whatsapp}}'} -> link with {{whatsapp_link}}
+- Address & Navigation: ${address || 'via {{address}}'} -> Maps URL {{maps_link}}
+- Google Review Portal: ${reviewUrl || 'via {{google_review_url}}'}
+${website ? `- Official Website: ${website} -> {{website}}\n` : ''}${email ? `- Business Email: ${email} -> {{email_link}}\n` : ''}${instagram ? `- Instagram: ${instagram} -> {{instagram}}\n` : ''}
+### Typography & Visual System (Strictly Required)
+1. Import Google Fonts in <style>: \`@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap');\`
+   - Headings: \`'Instrument Serif', Georgia, serif\` or \`'Plus Jakarta Sans', sans-serif\` with tight optical tracking (-0.025em).
+   - Metadata / labels / address codes: \`'JetBrains Mono', monospace\` uppercase 11px tracked out.
+2. Surface & Color Rules:
+   - Ultra-clean LIGHT CANVAS ONLY (#FFFFFF cards on #F7F7F5 warm architectural stone background, deep ink typography #111827, muted slate #52525B).
+   - Crisp 1px architectural hairline borders (#E5E7EB), zero heavy drop-shadows, zero neon glows, ZERO gradients anywhere.
+   - ZERO emojis in any heading, button, badge, or list. Use bespoke thin-stroke inline SVGs only.
+3. Layout & Mobile Ergonomics:
+   - Single centered column \`max-width: 600px\`, fluid padding \`16px\`, \`overflow-x: hidden\`.
+   - Every tap target (WhatsApp, Call, Directions, Review CTA) must be minimum \`48px\` tall with subtle active press state.
+   - Adapt sections intelligently to the **${category}** vertical (e.g., Restaurant: signature offerings + hygiene/freshness pillars + hours; Real Estate: verified titles/RERA assurance + site visit booking; Salon/Clinic: signature treatments + appointment concierge; Retail/Gym: membership/collection highlights).
 
-### DESIGN CONSTRAINTS:
-1. 100% fluid mobile-first responsiveness (max-width: 640px).
-2. Clean LIGHT THEME (#FFFFFF / #FAFAFA, crisp charcoal text #0F172A), NO gradients, ZERO emojis, inline SVGs only.
+### Required Interactive Modules & Conversion Funnel
+1. **Top Editorial Header & Graceful Hero Media**:
+   - Display category kicker + live Open/Closed status pill (calculated in JS), bold business title \`{{business_name}}\`, italic/soft \`{{tagline}}\`, and conditional logo \`{{logo}}\` (hide gracefully via JS \`onerror\` if empty so no broken image icon ever appears).
+   - Crisp 16:9 architectural photo frame for \`{{cover_image}}\` (with fallback subtle pattern if empty).
+2. **Centerpiece Google 5-Star Review Portal Card**:
+   - Official 4-color Google 'G' inline SVG + 5 crisp vector gold stars + clear social-proof copy.
+   - Primary CTA MUST render \`{{review_assistant_button}}\` (and any secondary review trigger must have \`data-action="review-assistant"\`).
+   - Also include a subtle secondary link "View existing Google reviews" -> \`{{google_review_url}}\`.
+3. **1-Tap Direct Action Bento Grid**:
+   - 2x2 tactile action buttons with inline SVGs: **WhatsApp Chat** (\`{{whatsapp_link}}\`), **Call Directly** (\`{{phone_link}}\` displaying \`{{phone}}\`), **Get Directions** (\`{{maps_link}}\`), and **Visit Website / Instagram** (\`{{website}}\` or \`{{instagram}}\`, auto-hidden in JS if empty).
+4. **Story, Category Highlights & Interactive Operating Hours**:
+   - Editorial \`{{description}}\` narrative + 3 restrained trust pillars tailored to \`${category}\`.
+   - Address block displaying \`{{address}}\` with a **1-click "Copy Address"** button (shows inline "Copied" confirmation toast in JS) + Open in Google Maps link.
+5. **Sticky Mobile Bottom Dock**:
+   - Subtle frosted bottom bar with "Rate 5.0 on Google" CTA (\`data-action="review-assistant"\`) + quick WhatsApp icon button.
 
-### Dynamic Tokens:
-{{business_name}}, {{category}}, {{tagline}}, {{description}}, {{logo}}, {{cover_image}}, {{phone}}, {{phone_link}}, {{whatsapp}}, {{whatsapp_link}}, {{address}}, {{maps_link}}, {{google_maps_url}}, {{google_review_url}}, {{website}}, {{email}}, {{email_link}}, {{instagram}}, {{accent_color}}, {{review_assistant_button}}
+### Dynamic Tokens Available (Keep Exact Double-Braced Syntax)
+{{business_name}}, {{slug}}, {{category}}, {{tagline}}, {{description}}, {{logo}}, {{cover_image}}, {{phone}}, {{phone_link}}, {{whatsapp}}, {{whatsapp_link}}, {{address}}, {{maps_link}}, {{google_maps_url}}, {{google_review_url}}, {{website}}, {{email}}, {{email_link}}, {{instagram}}, {{accent_color}}, {{review_assistant_button}}
 
-Provide output in 3 clearly separated sections:
+### Output Format
+Return ONLY clean production code split into 3 clearly marked sections:
 <!-- HTML -->
 /* CSS */
 // JAVASCRIPT`;
