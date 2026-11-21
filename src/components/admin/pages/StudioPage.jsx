@@ -208,7 +208,7 @@ MANDATORY SPECIFICATIONS:
           if (d.imageModel) setSelectedModel(d.imageModel);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   // Generate a crisp fallback scannable QR whenever no business QR is loaded yet
@@ -217,7 +217,7 @@ MANDATORY SPECIFICATIONS:
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://outpresence.app';
     QRCode.toDataURL(`${origin}/p/demo`, { width: 512, margin: 1, errorCorrectionLevel: 'H' })
       .then((url) => setQrPngUrl((prev) => prev || url))
-      .catch(() => {});
+      .catch(() => { });
     return undefined;
   }, [qrPngUrl]);
 
@@ -289,21 +289,21 @@ MANDATORY SPECIFICATIONS:
         const quote = isSalon
           ? 'Look Good, Feel Confident ♡'
           : isFood
-          ? 'Good Food, Brighter Days ♡'
-          : isRealEstate
-          ? 'Live In Luxury ♡'
-          : isClinic
-          ? 'Compassionate Care Always ♡'
-          : 'Excellence In Every Service ♡';
+            ? 'Good Food, Brighter Days ♡'
+            : isRealEstate
+              ? 'Live In Luxury ♡'
+              : isClinic
+                ? 'Compassionate Care Always ♡'
+                : 'Excellence In Every Service ♡';
         const highlights = isSalon
           ? 'HAIR STYLING | SKIN CARE | RELAXING SPA'
           : isFood
-          ? 'FRESH FLAVORS | COZY AMBIENCE | HYGIENIC KITCHEN'
-          : isRealEstate
-          ? 'PRIME RESIDENCES | VERIFIED TITLES | LUXURY LIVING'
-          : isClinic
-          ? 'EXPERT DOCTORS | ADVANCED CARE | STERILE CLINIC'
-          : '5-STAR RATED | TOP QUALITY | VERIFIED EXCELLENCE';
+            ? 'FRESH FLAVORS | COZY AMBIENCE | HYGIENIC KITCHEN'
+            : isRealEstate
+              ? 'PRIME RESIDENCES | VERIFIED TITLES | LUXURY LIVING'
+              : isClinic
+                ? 'EXPERT DOCTORS | ADVANCED CARE | STERILE CLINIC'
+                : '5-STAR RATED | TOP QUALITY | VERIFIED EXCELLENCE';
 
         const nameUpper = (biz.name || 'MY BUSINESS').toUpperCase();
         const tagUpper = (biz.tagline || 'PROFESSIONAL EXCELLENCE & TRUSTED SERVICE').toUpperCase();
@@ -365,7 +365,7 @@ MANDATORY SPECIFICATIONS:
           })
         );
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (!cancelled) setLoadingBiz(false);
       });
@@ -794,7 +794,7 @@ MANDATORY SPECIFICATIONS:
             await Promise.all([
               api.put(`/api/businesses/${selectedBusinessId}`, { logoUrl: url }),
               api.put(`/api/profiles/business/${selectedBusinessId}`, { 'branding.logoUrl': url }),
-            ]).catch(() => {});
+            ]).catch(() => { });
           }
           setFeedback({ type: 'info', message: 'Brand logo uploaded and saved.' });
         } else {
@@ -833,7 +833,7 @@ MANDATORY SPECIFICATIONS:
         await Promise.all([
           api.put(`/api/businesses/${selectedBusinessId}`, { logoUrl: serverUrl }),
           api.put(`/api/profiles/business/${selectedBusinessId}`, { 'branding.logoUrl': serverUrl }),
-        ]).catch(() => {});
+        ]).catch(() => { });
       }
       setFeedback({ type: 'info', message: 'Logo background removed cleanly!' });
     } catch (err) {
@@ -844,7 +844,7 @@ MANDATORY SPECIFICATIONS:
   }
 
   async function prepareCanvasImagesForCapture(element) {
-    if (!element) return () => {};
+    if (!element) return () => { };
     const imgElements = Array.from(element.querySelectorAll('img'));
     const originalSrcs = new Map();
     await Promise.all(
@@ -867,7 +867,7 @@ MANDATORY SPECIFICATIONS:
 
   async function handleDownload300Dpi() {
     if (!canvasRef.current) return;
-    let restoreImages = () => {};
+    let restoreImages = () => { };
     setIsExporting300Dpi(true);
     try {
       await new Promise((r) => setTimeout(r, 120));
@@ -899,7 +899,7 @@ MANDATORY SPECIFICATIONS:
 
   async function handlePrintDirect() {
     if (!canvasRef.current) return;
-    let restoreImages = () => {};
+    let restoreImages = () => { };
     setIsPrintingDirect(true);
     try {
       await new Promise((r) => setTimeout(r, 120));
@@ -1043,18 +1043,16 @@ MANDATORY SPECIFICATIONS:
                     <button
                       type="button"
                       onClick={() => setCanvasMode('structured')}
-                      className={`rounded-lg px-3 py-1.5 transition ${
-                        canvasMode === 'structured' ? 'bg-ink-900 text-white' : 'text-ink-600 hover:text-ink-900'
-                      }`}
+                      className={`rounded-lg px-3 py-1.5 transition ${canvasMode === 'structured' ? 'bg-ink-900 text-white' : 'text-ink-600 hover:text-ink-900'
+                        }`}
                     >
                       20 Structured Templates
                     </button>
                     <button
                       type="button"
                       onClick={() => setCanvasMode('ai_full')}
-                      className={`rounded-lg px-3 py-1.5 transition ${
-                        canvasMode === 'ai_full' ? 'bg-brand-600 text-white' : 'text-ink-600 hover:text-ink-900'
-                      }`}
+                      className={`rounded-lg px-3 py-1.5 transition ${canvasMode === 'ai_full' ? 'bg-brand-600 text-white' : 'text-ink-600 hover:text-ink-900'
+                        }`}
                     >
                       Full-Bleed AI Artwork
                     </button>
@@ -1068,11 +1066,10 @@ MANDATORY SPECIFICATIONS:
                       key={p.id}
                       type="button"
                       onClick={() => handlePresetChange(p.id)}
-                      className={`rounded-xl border p-3 text-left transition ${
-                        preset === p.id
-                          ? 'border-brand-500 bg-brand-50/70 ring-2 ring-brand-100'
-                          : 'border-ink-200 bg-white hover:border-ink-300'
-                      }`}
+                      className={`rounded-xl border p-3 text-left transition ${preset === p.id
+                        ? 'border-brand-500 bg-brand-50/70 ring-2 ring-brand-100'
+                        : 'border-ink-200 bg-white hover:border-ink-300'
+                        }`}
                     >
                       <p className="text-xs font-bold text-ink-900">{p.label.split(' (')[0]}</p>
                       <p className="mt-0.5 text-[11px] text-ink-500">
@@ -1103,9 +1100,8 @@ MANDATORY SPECIFICATIONS:
                         key={m}
                         type="button"
                         onClick={() => setColorMode(m)}
-                        className={`rounded-lg px-2.5 py-1 font-bold uppercase ${
-                          colorMode === m ? 'bg-ink-900 text-white' : 'border border-ink-200 bg-white text-ink-600'
-                        }`}
+                        className={`rounded-lg px-2.5 py-1 font-bold uppercase ${colorMode === m ? 'bg-ink-900 text-white' : 'border border-ink-200 bg-white text-ink-600'
+                          }`}
                       >
                         {m}
                       </button>
@@ -1139,9 +1135,8 @@ MANDATORY SPECIFICATIONS:
                         key={g.id}
                         type="button"
                         onClick={() => setPatternGroup(g.id)}
-                        className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                          patternGroup === g.id ? 'bg-ink-900 text-white' : 'bg-ink-100 text-ink-600 hover:bg-ink-200'
-                        }`}
+                        className={`rounded-full px-3 py-1 text-xs font-semibold transition ${patternGroup === g.id ? 'bg-ink-900 text-white' : 'bg-ink-100 text-ink-600 hover:bg-ink-200'
+                          }`}
                       >
                         {g.label}
                       </button>
@@ -1157,11 +1152,10 @@ MANDATORY SPECIFICATIONS:
                           setPatternId(p.id);
                           setCustomAccentColor(p.accentColor);
                         }}
-                        className={`flex items-start gap-2.5 rounded-xl border p-2.5 text-left transition ${
-                          patternId === p.id
-                            ? 'border-brand-500 bg-brand-50/70 ring-2 ring-brand-100'
-                            : 'border-ink-200 bg-white hover:border-ink-300'
-                        }`}
+                        className={`flex items-start gap-2.5 rounded-xl border p-2.5 text-left transition ${patternId === p.id
+                          ? 'border-brand-500 bg-brand-50/70 ring-2 ring-brand-100'
+                          : 'border-ink-200 bg-white hover:border-ink-300'
+                          }`}
                       >
                         <span
                           className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-lg text-[10px] font-bold text-white"
@@ -1221,9 +1215,8 @@ MANDATORY SPECIFICATIONS:
                           key={hex}
                           type="button"
                           onClick={() => setCustomAccentColor(hex)}
-                          className={`h-6 w-6 rounded-full border-2 ${
-                            customAccentColor === hex ? 'border-ink-900 scale-110' : 'border-white'
-                          }`}
+                          className={`h-6 w-6 rounded-full border-2 ${customAccentColor === hex ? 'border-ink-900 scale-110' : 'border-white'
+                            }`}
                           style={{ background: hex }}
                         />
                       ))}
@@ -1268,9 +1261,8 @@ MANDATORY SPECIFICATIONS:
                       <button
                         type="button"
                         onClick={() => setShowKeyForm((s) => !s)}
-                        className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold ${
-                          hasConfiguredKey ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-800'
-                        }`}
+                        className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold ${hasConfiguredKey ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-800'
+                          }`}
                       >
                         <KeyRound className="h-3 w-3" /> {hasConfiguredKey ? 'API Key Ready' : 'Quick API Key'}
                       </button>
@@ -1379,9 +1371,8 @@ MANDATORY SPECIFICATIONS:
                             key={s.id}
                             type="button"
                             onClick={() => setQrFrameStyle(s.id)}
-                            className={`rounded-lg px-2 py-1 text-[11px] font-semibold ${
-                              qrFrameStyle === s.id ? 'bg-ink-900 text-white' : 'border border-ink-200 bg-white text-ink-600'
-                            }`}
+                            className={`rounded-lg px-2 py-1 text-[11px] font-semibold ${qrFrameStyle === s.id ? 'bg-ink-900 text-white' : 'border border-ink-200 bg-white text-ink-600'
+                              }`}
                           >
                             {s.label}
                           </button>
@@ -1409,9 +1400,8 @@ MANDATORY SPECIFICATIONS:
                               setQrWidth(px);
                               if (qrLockAspectRatio) setQrHeight(px);
                             }}
-                            className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${
-                              qrWidth === px ? 'border-brand-500 bg-brand-600 text-white' : 'border-ink-200 bg-white text-ink-700'
-                            }`}
+                            className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${qrWidth === px ? 'border-brand-500 bg-brand-600 text-white' : 'border-ink-200 bg-white text-ink-700'
+                              }`}
                           >
                             {px}
                           </button>
@@ -1497,9 +1487,8 @@ MANDATORY SPECIFICATIONS:
                                 key={lvl.val}
                                 type="button"
                                 onClick={() => setBgRemovalTolerance(lvl.val)}
-                                className={`flex-1 rounded px-1.5 py-0.5 font-semibold ${
-                                  bgRemovalTolerance === lvl.val ? 'bg-indigo-600 text-white' : 'bg-white border border-indigo-200 text-indigo-800'
-                                }`}
+                                className={`flex-1 rounded px-1.5 py-0.5 font-semibold ${bgRemovalTolerance === lvl.val ? 'bg-indigo-600 text-white' : 'bg-white border border-indigo-200 text-indigo-800'
+                                  }`}
                               >
                                 {lvl.label}
                               </button>
@@ -1518,9 +1507,8 @@ MANDATORY SPECIFICATIONS:
                             key={sh.id}
                             type="button"
                             onClick={() => setLogoShape(sh.id)}
-                            className={`rounded-lg px-2 py-1 text-[11px] font-semibold ${
-                              logoShape === sh.id ? 'bg-ink-900 text-white' : 'border border-ink-200 bg-white text-ink-600'
-                            }`}
+                            className={`rounded-lg px-2 py-1 text-[11px] font-semibold ${logoShape === sh.id ? 'bg-ink-900 text-white' : 'border border-ink-200 bg-white text-ink-600'
+                              }`}
                           >
                             {sh.label}
                           </button>
@@ -1638,13 +1626,12 @@ MANDATORY SPECIFICATIONS:
                             height: `${qrHeight}px`,
                             transform: 'translate(-50%, -50%)',
                           }}
-                          className={`group absolute z-20 cursor-move ${
-                            qrFrameStyle === 'white_card'
-                              ? 'rounded-xl border border-slate-200 bg-white p-1.5 shadow-md'
-                              : qrFrameStyle === 'badge_stars'
+                          className={`group absolute z-20 cursor-move ${qrFrameStyle === 'white_card'
+                            ? 'rounded-xl border border-slate-200 bg-white p-1.5 shadow-md'
+                            : qrFrameStyle === 'badge_stars'
                               ? 'rounded-xl border-2 border-amber-400 bg-white p-2 shadow-lg'
                               : 'p-0.5'
-                          }`}
+                            }`}
                         >
                           <div className="relative h-full w-full">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -1659,16 +1646,15 @@ MANDATORY SPECIFICATIONS:
                                 <span
                                   key={h}
                                   onMouseDown={handleQrResizeStart(h)}
-                                  className={`absolute h-2.5 w-2.5 rounded-full border border-white bg-brand-600 opacity-0 transition-opacity group-hover:opacity-100 ${
-                                    h === 'nw' ? '-left-1 -top-1 cursor-nwse-resize' :
+                                  className={`absolute h-2.5 w-2.5 rounded-full border border-white bg-brand-600 opacity-0 transition-opacity group-hover:opacity-100 ${h === 'nw' ? '-left-1 -top-1 cursor-nwse-resize' :
                                     h === 'ne' ? '-right-1 -top-1 cursor-nesw-resize' :
-                                    h === 'sw' ? '-left-1 -bottom-1 cursor-nesw-resize' :
-                                    h === 'se' ? '-right-1 -bottom-1 cursor-nwse-resize' :
-                                    h === 'n' ? '-top-1 left-1/2 -translate-x-1/2 cursor-ns-resize' :
-                                    h === 's' ? '-bottom-1 left-1/2 -translate-x-1/2 cursor-ns-resize' :
-                                    h === 'e' ? '-right-1 top-1/2 -translate-y-1/2 cursor-ew-resize' :
-                                    '-left-1 top-1/2 -translate-y-1/2 cursor-ew-resize'
-                                  }`}
+                                      h === 'sw' ? '-left-1 -bottom-1 cursor-nesw-resize' :
+                                        h === 'se' ? '-right-1 -bottom-1 cursor-nwse-resize' :
+                                          h === 'n' ? '-top-1 left-1/2 -translate-x-1/2 cursor-ns-resize' :
+                                            h === 's' ? '-bottom-1 left-1/2 -translate-x-1/2 cursor-ns-resize' :
+                                              h === 'e' ? '-right-1 top-1/2 -translate-y-1/2 cursor-ew-resize' :
+                                                '-left-1 top-1/2 -translate-y-1/2 cursor-ew-resize'
+                                    }`}
                                 />
                               ))}
                               <span className="pointer-events-none absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-ink-900 px-1.5 py-0.5 text-[9px] font-bold text-white opacity-0 group-hover:opacity-100">
@@ -1691,13 +1677,12 @@ MANDATORY SPECIFICATIONS:
                             height: `${logoSize}px`,
                             transform: 'translate(-50%, -50%)',
                           }}
-                          className={`group absolute z-20 flex cursor-move items-center justify-center overflow-hidden ${
-                            logoShape === 'circle'
-                              ? 'rounded-full border-2 border-white bg-white p-1 shadow-md'
-                              : logoShape === 'square'
+                          className={`group absolute z-20 flex cursor-move items-center justify-center overflow-hidden ${logoShape === 'circle'
+                            ? 'rounded-full border-2 border-white bg-white p-1 shadow-md'
+                            : logoShape === 'square'
                               ? 'rounded-xl border-2 border-white bg-white p-1 shadow-md'
                               : ''
-                          }`}
+                            }`}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
@@ -1868,7 +1853,7 @@ MANDATORY SPECIFICATIONS:
                             size="sm"
                             variant="secondary"
                             onClick={async () => {
-                              await navigator.clipboard.writeText(item.val || '').catch(() => {});
+                              await navigator.clipboard.writeText(item.val || '').catch(() => { });
                               setCopiedKey(item.key);
                               setTimeout(() => setCopiedKey(''), 2000);
                             }}

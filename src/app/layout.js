@@ -1,72 +1,12 @@
 import './globals.css';
-import {
-  Caveat,
-  Cormorant_Garamond,
-  Instrument_Serif,
-  Inter,
-  JetBrains_Mono,
-  Outfit,
-  Playfair_Display,
-  Plus_Jakarta_Sans,
-  Space_Grotesk,
-} from 'next/font/google';
 import { AuthProvider } from '@/components/auth/AuthProvider.jsx';
-
-// Self-hosted at build time: no render-blocking request to fonts.googleapis.com.
-const sans = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-sans' });
-const display = Instrument_Serif({
-  subsets: ['latin'],
-  weight: '400',
-  style: ['normal', 'italic'],
-  display: 'swap',
-  variable: '--font-display',
-});
-const mono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500'],
-  display: 'swap',
-  variable: '--font-mono',
-});
-const caveat = Caveat({
-  subsets: ['latin'],
-  weight: ['400', '700'],
-  display: 'swap',
-  variable: '--font-caveat',
-});
-const playfair = Playfair_Display({
-  subsets: ['latin'],
-  weight: ['600', '700', '800'],
-  display: 'swap',
-  variable: '--font-playfair',
-});
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['500', '600', '700', '800'],
-  display: 'swap',
-  variable: '--font-jakarta',
-});
-const space = Space_Grotesk({
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
-  display: 'swap',
-  variable: '--font-space',
-});
-const cormorant = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['600', '700'],
-  style: ['normal', 'italic'],
-  display: 'swap',
-  variable: '--font-cormorant',
-});
-const outfit = Outfit({
-  subsets: ['latin'],
-  weight: ['500', '600', '700', '800', '900'],
-  display: 'swap',
-  variable: '--font-outfit',
-});
 
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
+  icons: {
+    icon: '/favicon.png',
+    apple: '/favicon.png',
+  },
   title: {
     default: 'OutPresence - Turn footfall into reputation',
     template: '%s | OutPresence',
@@ -102,12 +42,17 @@ export const viewport = {
   initialScale: 1,
 };
 
+const GOOGLE_FONTS_HREF =
+  'https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@500;600;700;800&family=Playfair+Display:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap';
+
 export default function RootLayout({ children }) {
   return (
-    <html
-      lang="en"
-      className={`${sans.variable} ${display.variable} ${mono.variable} ${caveat.variable} ${playfair.variable} ${jakarta.variable} ${space.variable} ${cormorant.variable} ${outfit.variable}`}
-    >
+    <html lang="en">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href={GOOGLE_FONTS_HREF} />
+      </head>
       <body className="min-h-screen bg-white text-ink-900 antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>

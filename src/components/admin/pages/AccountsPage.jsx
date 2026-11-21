@@ -468,9 +468,8 @@ export function AccountsPage() {
                       </td>
                       <td className="px-4 py-3">
                         <span
-                          className={`inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${
-                            ROLE_STYLES[account.role] || ROLE_STYLES.business_owner
-                          }`}
+                          className={`inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${ROLE_STYLES[account.role] || ROLE_STYLES.business_owner
+                            }`}
                         >
                           {account.role === 'super_admin' ? 'Super admin' : 'Business owner'}
                         </span>
@@ -510,11 +509,10 @@ export function AccountsPage() {
                       </td>
                       <td className="px-4 py-3">
                         <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${
-                            account.isActive
-                              ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
-                              : 'bg-rose-50 text-rose-700 ring-rose-200'
-                          }`}
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${account.isActive
+                            ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                            : 'bg-rose-50 text-rose-700 ring-rose-200'
+                            }`}
                         >
                           <span className={`h-1.5 w-1.5 rounded-full ${account.isActive ? 'bg-emerald-500' : 'bg-rose-500'}`} />
                           {account.isActive ? 'Active' : 'Suspended'}
@@ -546,11 +544,10 @@ export function AccountsPage() {
                             type="button"
                             disabled={isSelf || busy === account._id}
                             onClick={() => setSuspendTarget(account)}
-                            className={`rounded-lg p-1.5 transition disabled:cursor-not-allowed disabled:opacity-30 ${
-                              account.isActive
-                                ? 'text-ink-400 hover:bg-rose-50 hover:text-rose-600'
-                                : 'text-emerald-500 hover:bg-emerald-50 hover:text-emerald-700'
-                            }`}
+                            className={`rounded-lg p-1.5 transition disabled:cursor-not-allowed disabled:opacity-30 ${account.isActive
+                              ? 'text-ink-400 hover:bg-rose-50 hover:text-rose-600'
+                              : 'text-emerald-500 hover:bg-emerald-50 hover:text-emerald-700'
+                              }`}
                             title={account.isActive ? 'Suspend account' : 'Reactivate account'}
                           >
                             <Power className="h-4 w-4" />
@@ -917,9 +914,8 @@ export function AccountsPage() {
         title={suspendTarget?.isActive ? 'Suspend account' : 'Reactivate account'}
         description={
           suspendTarget
-            ? `${suspendTarget.email} will ${
-                suspendTarget.isActive ? 'lose access immediately' : 'regain access immediately'
-              }. Their data stays intact.`
+            ? `${suspendTarget.email} will ${suspendTarget.isActive ? 'lose access immediately' : 'regain access immediately'
+            }. Their data stays intact.`
             : ''
         }
         footer={

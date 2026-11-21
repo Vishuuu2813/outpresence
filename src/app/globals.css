@@ -9,6 +9,15 @@
     --border: #e6e9ef;
     --ink: #12161f;
     --ink-soft: #4f5c74;
+    --font-sans: 'Inter', 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-display: 'Instrument Serif', 'Playfair Display', ui-serif, Georgia, serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --font-caveat: 'Caveat', cursive;
+    --font-playfair: 'Playfair Display', Georgia, serif;
+    --font-cormorant: 'Cormorant Garamond', Georgia, serif;
+    --font-jakarta: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    --font-space: 'Space Grotesk', 'Inter', sans-serif;
+    --font-outfit: 'Outfit', 'Inter', sans-serif;
   }
 
   * {

@@ -1,4 +1,4 @@
-﻿import { SystemSetting } from '@/models/SystemSetting.js';
+import { SystemSetting } from '@/models/SystemSetting.js';
 import { ENV } from '@/lib/env.js';
 import { logger } from '@/lib/utils/logger.js';
 

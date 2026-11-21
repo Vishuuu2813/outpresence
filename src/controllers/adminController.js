@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+﻿import mongoose from 'mongoose';
 import path from 'path';
 import fs from 'fs';
 import { Business } from '@/models/Business.js';
@@ -807,7 +807,7 @@ export async function generateStandImage(req, res, next) {
                     SystemSetting.updateOne(
                       { key: 'ai_providers' },
                       { $set: { 'value.openaiApiKey': currentKey } }
-                    ).catch(() => {});
+                    ).catch(() => { });
                     break;
                   }
                 } catch (e) {
@@ -835,7 +835,7 @@ export async function generateStandImage(req, res, next) {
               SystemSetting.updateOne(
                 { key: 'ai_providers' },
                 { $set: { 'value.openaiApiKey': currentKey } }
-              ).catch(() => {});
+              ).catch(() => { });
               break;
             } else {
               errorMessage = `OpenAI Error: No image returned by ${chosenModel}.`;
@@ -1013,8 +1013,8 @@ export async function generateStandImage(req, res, next) {
         apiError: errorMessage || null,
         message: isSample
           ? (errorMessage
-              ? `âš ï¸ API Error: "${errorMessage}". Showing curated fallback with working QR & logo baked in.`
-              : `âœ¨ Variation #${((parseInt(variationIndex, 10) || 0) % categoryList.length) + 1} Applied with working QR & logo baked in!`)
+            ? `âš ï¸ API Error: "${errorMessage}". Showing curated fallback with working QR & logo baked in.`
+            : `âœ¨ Variation #${((parseInt(variationIndex, 10) || 0) % categoryList.length) + 1} Applied with working QR & logo baked in!`)
           : `ðŸŽ‰ Live AI Image Generated with ${providerUsed} (Working QR Code & Logo Fitted)!`,
       },
     });
