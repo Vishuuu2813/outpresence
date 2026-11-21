@@ -1702,61 +1702,61 @@ MANDATORY SPECIFICATIONS:
                     </div>
                   ) : isPvc ? (
                     /* Horizontal CR80 PVC Tap Card Structured Template */
-                    <div className="flex h-full flex-col justify-between bg-white p-3 text-slate-900" style={{ borderTop: `5px solid ${customAccentColor}` }}>
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex h-full flex-col justify-between bg-white p-3.5 text-slate-900" style={{ borderTop: `5px solid ${customAccentColor}` }}>
+                      <div className="flex items-start justify-between gap-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
                           {customLogoUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={formatImageUrl(customLogoUrl, true)} crossOrigin="anonymous" alt="" className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 object-contain p-0.5" />
+                            <img src={formatImageUrl(customLogoUrl, true)} crossOrigin="anonymous" alt="" className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 object-contain p-0.5" />
                           ) : (
-                            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-sm font-black text-white" style={{ background: customAccentColor }}>
+                            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-base font-black text-white" style={{ background: customAccentColor }}>
                               {(customBizName || 'B').charAt(0)}
                             </div>
                           )}
                           <div className="min-w-0">
-                            <h2 className="truncate text-[12px] font-black uppercase leading-tight">{customBizName}</h2>
-                            <p className="truncate text-[7.5px] font-bold uppercase text-slate-500">{customTagline}</p>
+                            <h2 className="truncate text-[13.5px] font-black uppercase leading-tight">{customBizName}</h2>
+                            <p className="truncate text-[8.5px] font-bold uppercase text-slate-500">{customTagline}</p>
                           </div>
                         </div>
-                        <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[9px] font-black text-amber-700 border border-amber-200">
+                        <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-0.5 text-[9.5px] font-black text-amber-700 border border-amber-200">
                           ★★★★★ 5.0
                         </span>
                       </div>
 
                       <div className="flex items-center justify-between gap-3 py-1">
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <p className="text-[10px] font-black uppercase tracking-wide" style={{ color: customAccentColor }}>
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <p className="text-[10.5px] font-black uppercase tracking-wide" style={{ color: customAccentColor }}>
                             TAP OR SCAN FOR GOOGLE REVIEW
                           </p>
-                          <div className="flex items-center gap-1 text-[8px] font-bold text-slate-700">
-                            <MapPin className="h-2.5 w-2.5 shrink-0" style={{ color: customAccentColor }} />
+                          <div className="flex items-center gap-1.5 text-[8.5px] font-bold text-slate-700">
+                            <MapPin className="h-3 w-3 shrink-0" style={{ color: customAccentColor }} />
                             <span className="truncate">{customAddress}</span>
                           </div>
-                          <div className="flex items-center gap-1 text-[8px] font-bold text-slate-700">
-                            <Phone className="h-2.5 w-2.5 shrink-0" style={{ color: customAccentColor }} />
+                          <div className="flex items-center gap-1.5 text-[8.5px] font-bold text-slate-700">
+                            <Phone className="h-3 w-3 shrink-0" style={{ color: customAccentColor }} />
                             <span>{customPhone}</span>
                           </div>
-                          <div className="flex items-center gap-1 text-[7.5px] font-bold text-slate-600">
-                            <Clock className="h-2.5 w-2.5 shrink-0" style={{ color: customAccentColor }} />
+                          <div className="flex items-center gap-1.5 text-[8px] font-bold text-slate-600">
+                            <Clock className="h-3 w-3 shrink-0" style={{ color: customAccentColor }} />
                             <span className="truncate">{customHours}</span>
                           </div>
                         </div>
-                        <div className="relative h-[76px] w-[76px] shrink-0 rounded-lg border border-slate-200 bg-white p-1">
+                        <div className="relative h-[88px] w-[88px] shrink-0 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs">
                           {qrPngUrl && (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={qrPngUrl} alt="QR" className="h-full w-full object-contain" />
                           )}
-                          <div className="absolute inset-0 m-auto flex h-4 w-4 items-center justify-center rounded-full border border-slate-200 bg-white">
-                            <GoogleGLogo size={10} />
+                          <div className="absolute inset-0 m-auto flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white">
+                            <GoogleGLogo size={11} />
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between border-t border-slate-200 pt-1 text-[7px] font-bold text-slate-500">
-                        <span className="font-['Caveat',cursive] text-[11px] text-slate-800">{customQuote || 'Tap or Scan ♡'}</span>
+                      <div className="flex items-center justify-between border-t border-slate-200 pt-1.5 text-[8px] font-bold text-slate-500">
+                        <span className="font-['Caveat',cursive] text-[12px] text-slate-800">{customQuote || 'Tap or Scan ♡'}</span>
                         <span className="inline-flex items-center gap-1">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src="/logo-transparent.png" alt="OutPresence" width={10} height={10} className="h-2.5 w-2.5 object-contain" />
+                          <img src="/logo-transparent.png" alt="OutPresence" width={12} height={12} className="h-3 w-3 object-contain" />
                           <span>Powered by OutPresence</span>
                         </span>
                       </div>
@@ -1773,6 +1773,10 @@ MANDATORY SPECIFICATIONS:
                         address: customAddress,
                         phone: customPhone,
                         hours: customHours,
+                        whatsapp: businessData?.whatsapp || customPhone,
+                        instagram: businessData?.socialLinks?.instagram || '',
+                        website: businessData?.website || '',
+                        slug: businessData?.slug || '',
                         accentColor: customAccentColor,
                         logoUrl: customLogoUrl,
                         qrPngUrl,

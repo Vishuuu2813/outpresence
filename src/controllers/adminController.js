@@ -1,4 +1,4 @@
-﻿import mongoose from 'mongoose';
+import mongoose from 'mongoose';
 import path from 'path';
 import fs from 'fs';
 import { Business } from '@/models/Business.js';

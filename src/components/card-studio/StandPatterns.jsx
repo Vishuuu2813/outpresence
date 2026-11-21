@@ -122,25 +122,25 @@ export function NfcWaveIcon({ className = 'w-3.5 h-3.5' }) {
   );
 }
 
-function ScannableQr({ qrPngUrl, size = 104, frameColor = '#0F172A' }) {
+function ScannableQr({ qrPngUrl, size = 128, frameColor = '#0F172A' }) {
   return (
     <div
-      className="relative flex shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 shadow-xs"
+      className="relative flex shrink-0 items-center justify-center rounded-2xl border-2 border-slate-200 bg-white p-1.5 shadow-sm"
       style={{ width: `${size}px`, height: `${size}px` }}
     >
-      <span className="pointer-events-none absolute -left-0.5 -top-0.5 h-3 w-3 rounded-tl border-l-2 border-t-2" style={{ borderColor: frameColor }} />
-      <span className="pointer-events-none absolute -right-0.5 -top-0.5 h-3 w-3 rounded-tr border-r-2 border-t-2" style={{ borderColor: frameColor }} />
-      <span className="pointer-events-none absolute -bottom-0.5 -left-0.5 h-3 w-3 rounded-bl border-b-2 border-l-2" style={{ borderColor: frameColor }} />
-      <span className="pointer-events-none absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-br border-b-2 border-r-2" style={{ borderColor: frameColor }} />
+      <span className="pointer-events-none absolute -left-0.5 -top-0.5 h-3.5 w-3.5 rounded-tl-md border-l-[3px] border-t-[3px]" style={{ borderColor: frameColor }} />
+      <span className="pointer-events-none absolute -right-0.5 -top-0.5 h-3.5 w-3.5 rounded-tr-md border-r-[3px] border-t-[3px]" style={{ borderColor: frameColor }} />
+      <span className="pointer-events-none absolute -bottom-0.5 -left-0.5 h-3.5 w-3.5 rounded-bl-md border-b-[3px] border-l-[3px]" style={{ borderColor: frameColor }} />
+      <span className="pointer-events-none absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-br-md border-b-[3px] border-r-[3px]" style={{ borderColor: frameColor }} />
       <div className="relative h-full w-full">
         {qrPngUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={qrPngUrl} alt="Scan QR" className="h-full w-full object-contain pointer-events-none block" />
         ) : (
-          <div className="grid h-full w-full place-items-center rounded bg-slate-100 text-[9px] font-bold text-slate-400">QR</div>
+          <div className="grid h-full w-full place-items-center rounded bg-slate-100 text-xs font-bold text-slate-400">QR</div>
         )}
-        <div className="pointer-events-none absolute inset-0 m-auto flex h-[18px] w-[18px] items-center justify-center rounded-full border border-slate-200 bg-white shadow-xs">
-          <GoogleGLogo size={11} />
+        <div className="pointer-events-none absolute inset-0 m-auto flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white shadow-sm">
+          <GoogleGLogo size={14} />
         </div>
       </div>
     </div>
@@ -150,10 +150,10 @@ function ScannableQr({ qrPngUrl, size = 104, frameColor = '#0F172A' }) {
 function StandFooterDock({ bg = '#0F172A', dark = false, accent = '#FFFFFF' }) {
   return (
     <div
-      className={`shrink-0 px-3 py-1.5 ${dark ? 'bg-black/95 text-white border-t border-white/10' : 'text-white'}`}
+      className={`shrink-0 px-3.5 py-2 ${dark ? 'bg-black/95 text-white border-t border-white/10' : 'text-white'}`}
       style={!dark ? { background: bg } : undefined}
     >
-      <div className="grid grid-cols-4 gap-1 text-center">
+      <div className="grid grid-cols-4 gap-2 text-center">
         {[
           { label: 'WhatsApp', Icon: WhatsAppIcon, pill: 'bg-[#25D366]' },
           { label: 'Instagram', Icon: InstagramIcon, pill: 'bg-[#E1306C]' },
@@ -161,20 +161,20 @@ function StandFooterDock({ bg = '#0F172A', dark = false, accent = '#FFFFFF' }) {
           { label: 'Maps', Icon: MapPinIcon, pill: 'bg-[#EA4335]' },
         ].map(({ label, Icon, pill }) => (
           <div key={label} className="flex flex-col items-center gap-0.5">
-            <span className={`grid h-5 w-5 place-items-center rounded-md ${pill} text-white`}>
-              <Icon className="h-3 w-3" />
+            <span className={`grid h-8 w-8 place-items-center rounded-xl ${pill} text-white shadow-sm ring-1 ring-white/25`}>
+              <Icon className="h-[18px] w-[18px]" />
             </span>
-            <span className="font-modern text-[7px] font-bold tracking-tight opacity-90">{label}</span>
+            <span className="font-modern text-[8.5px] font-bold tracking-tight opacity-95">{label}</span>
           </div>
         ))}
       </div>
-      <div className="mt-1 flex items-center justify-center gap-1 border-t border-white/15 pt-1 font-modern text-[7px] tracking-wider opacity-90">
+      <div className="mt-1.5 flex items-center justify-center gap-1.5 border-t border-white/15 pt-1 font-modern text-[8px] tracking-wider opacity-95">
         <span>POWERED BY</span>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/logo-transparent.png"
           alt="OutPresence"
-          className="h-3 w-3 rounded-[3px] bg-white p-[1px] object-contain"
+          className="h-3.5 w-3.5 rounded-[3px] bg-white p-[1px] object-contain"
         />
         <strong style={{ color: dark ? accent : '#FFFFFF' }}>OUTPRESENCE</strong>
       </div>
@@ -396,9 +396,24 @@ export function StandPatternRenderer({ patternId = 'theme_01_bistro_gold', data 
   const tagline = (data.tagline || '').trim() || 'ARTISANAL FLAVORS & 5-STAR HOSPITALITY';
   const quote = (data.quote || '').trim() || 'Excellence in every visit';
   const highlights = (data.highlights || '').trim() || 'SIGNATURE QUALITY | VERIFIED SERVICE | 5★ TRUST';
+  const highlightTags = highlights
+    .split('|')
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .slice(0, 3);
   const address = (data.address || '').trim() || 'Connaught Place, New Delhi 110001';
   const phone = (data.phone || '').trim() || '+91 98765 43210';
   const hours = (data.hours || '').trim() || '10:00 AM - 10:30 PM';
+  const whatsapp = (data.whatsapp || '').trim() || phone;
+  const instagramRaw = (data.instagram || '').trim();
+  const instagramHandle = instagramRaw
+    ? '@' + instagramRaw.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/[/?#].*$/, '').replace(/^@/, '')
+    : `@${(data.slug || 'official').replace(/[^a-z0-9]/gi, '')}`;
+  const websiteLabel = (data.website || '').trim()
+    ? (data.website || '').replace(/^https?:\/\//i, '').replace(/\/+$/, '')
+    : data.slug
+      ? `outpresence.in/p/${data.slug}`
+      : 'Verified Official Profile';
   const effectiveAccent = (data.accentColor || '').trim() || palette.accent;
   const isDark = Boolean(palette.darkMode);
 
@@ -408,108 +423,152 @@ export function StandPatternRenderer({ patternId = 'theme_01_bistro_gold', data 
   return (
     <div className={`relative flex h-full w-full flex-col justify-between overflow-hidden ${palette.canvas} ${palette.bodyFont}`}>
       {/* Top Hairline Accent Bar */}
-      <div className="h-1.5 w-full shrink-0" style={{ background: effectiveAccent }} />
+      <div className="h-2 w-full shrink-0" style={{ background: effectiveAccent }} />
 
-      {/* Main Content Container */}
-      <div className="flex flex-1 flex-col justify-between px-3 py-2.5 min-h-0">
+      {/* Main Content Container — tightly balanced edge-to-edge vertical rhythm */}
+      <div className="flex flex-1 flex-col gap-2 px-3.5 py-2 min-h-0">
         {/* Header Row */}
-        <div className="flex items-center justify-between gap-2 border-b pb-2 shrink-0" style={{ borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.1)' }}>
-          <div className="flex min-w-0 items-center gap-2">
+        <div
+          className="flex items-center justify-between gap-2.5 border-b pb-2 shrink-0"
+          style={{ borderColor: isDark ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.1)' }}
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
             <PatternLogo
               logoUrl={data.logoUrl}
               name={name}
-              size="w-9 h-9"
-              shape={patternId === 'theme_10_swiss_monolith' ? 'rounded-lg' : 'rounded-full'}
+              size="w-11 h-11"
+              shape={patternId === 'theme_10_swiss_monolith' ? 'rounded-xl' : 'rounded-full'}
               borderColor={isDark ? 'border-white/25' : 'border-slate-300'}
               accentColor={effectiveAccent}
             />
             <div className="min-w-0">
-              <p className="truncate text-[7px] font-bold uppercase tracking-[0.14em]" style={{ color: isDark ? effectiveAccent : effectiveAccent }}>
+              <p className="truncate text-[8px] font-extrabold uppercase tracking-[0.14em]" style={{ color: effectiveAccent }}>
                 {palette.badge}
               </p>
-              <h2 className={`${palette.headerFont} truncate text-[13px] font-bold leading-tight tracking-tight`}>
+              <h2 className={`${palette.headerFont} line-clamp-2 text-[15.5px] font-extrabold leading-tight tracking-tight`}>
                 {name}
               </h2>
-              <p className={`truncate text-[7.5px] font-medium uppercase tracking-wide ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
+              <p className={`truncate text-[8.5px] font-semibold uppercase tracking-wide ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
                 {tagline}
               </p>
             </div>
           </div>
           {isSplitNfc ? (
-            <div className="flex shrink-0 flex-col items-center rounded-lg border px-1.5 py-1" style={{ borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(15,23,42,0.15)' }}>
-              <NfcWaveIcon className="h-3.5 w-3.5" />
-              <span className="text-[6.5px] font-bold uppercase tracking-wider">NFC</span>
+            <div className="flex shrink-0 flex-col items-center rounded-xl border px-2 py-1.5" style={{ borderColor: isDark ? 'rgba(255,255,255,0.2)' : 'rgba(15,23,42,0.15)' }}>
+              <NfcWaveIcon className="h-4 w-4" />
+              <span className="text-[7.5px] font-extrabold uppercase tracking-wider">NFC</span>
             </div>
           ) : (
-            <span className="font-['Caveat',cursive] shrink-0 text-[13px] font-bold leading-none" style={{ color: isDark ? effectiveAccent : effectiveAccent }}>
+            <span className="font-['Caveat',cursive] shrink-0 text-[15px] font-bold leading-none text-right max-w-[92px]" style={{ color: effectiveAccent }}>
               {quote}
             </span>
           )}
         </div>
 
-        {/* Highlights Strip */}
-        <div
-          className="rounded-lg border px-2 py-1 text-center shrink-0"
-          style={{
-            borderColor: isDark ? 'rgba(255,255,255,0.14)' : `${effectiveAccent}33`,
-            backgroundColor: isDark ? 'rgba(255,255,255,0.04)' : `${effectiveAccent}0D`,
-          }}
-        >
-          <p className="truncate text-[7.5px] font-bold uppercase tracking-[0.12em]">
-            {highlights}
-          </p>
+        {/* Highlights Badges Grid */}
+        <div className="grid grid-cols-3 gap-1.5 shrink-0">
+          {highlightTags.map((tag) => (
+            <div
+              key={tag}
+              className="flex items-center justify-center rounded-lg border px-1.5 py-1 text-center"
+              style={{
+                borderColor: isDark ? 'rgba(255,255,255,0.16)' : `${effectiveAccent}33`,
+                backgroundColor: isDark ? 'rgba(255,255,255,0.06)' : `${effectiveAccent}10`,
+              }}
+            >
+              <span className="truncate text-[7.5px] font-extrabold uppercase tracking-wide">{tag}</span>
+            </div>
+          ))}
         </div>
 
-        {/* Centerpiece QR & Google 5-Star Podium */}
-        <div className={`flex flex-col justify-between rounded-2xl border p-2.5 shadow-xs shrink-0 ${palette.cardBg}`}>
-          <div className="flex items-center justify-between border-b pb-1.5 text-[7.5px] font-bold" style={{ borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.08)' }}>
-            <span>1. Open Camera</span>
+        {/* Centerpiece QR & Google 5-Star Podium — flex-1 fills available core height cleanly */}
+        <div className={`flex flex-1 flex-col justify-between rounded-2xl border p-3 shadow-sm min-h-0 ${palette.cardBg}`}>
+          <div
+            className="flex items-center justify-between border-b pb-1.5 text-[8.5px] font-bold"
+            style={{ borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.09)' }}
+          >
+            <span className="inline-flex items-center gap-1">
+              <span className="grid h-4 w-4 place-items-center rounded-full text-[8px] font-black text-white" style={{ background: effectiveAccent }}>1</span>
+              Open Camera
+            </span>
             <span className="opacity-40">→</span>
-            <span>2. Scan QR</span>
+            <span className="inline-flex items-center gap-1">
+              <span className="grid h-4 w-4 place-items-center rounded-full text-[8px] font-black text-white" style={{ background: effectiveAccent }}>2</span>
+              Scan QR
+            </span>
             <span className="opacity-40">→</span>
-            <span>3. Post 5★ Review</span>
+            <span className="inline-flex items-center gap-1">
+              <span className="grid h-4 w-4 place-items-center rounded-full text-[8px] font-black text-white" style={{ background: effectiveAccent }}>3</span>
+              Post 5★ Review
+            </span>
           </div>
 
-          <div className="my-2 flex items-center justify-between gap-2">
+          <div className="my-auto flex items-center justify-between gap-2.5 py-1">
             <div className="flex flex-1 flex-col items-center text-center">
-              <div className="flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-slate-900 shadow-2xs">
-                <GoogleGLogo size={11} />
-                <span className="text-[8px] font-extrabold tracking-tight">Google Review</span>
+              <div className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-slate-900 shadow-2xs">
+                <GoogleGLogo size={13} />
+                <span className="text-[9.5px] font-extrabold tracking-tight">Google Review</span>
               </div>
-              <p className={`${palette.headerFont} mt-1.5 text-[14px] font-bold leading-tight`}>
+              <p className={`${palette.headerFont} mt-1.5 text-[17.5px] font-extrabold leading-tight`}>
                 {palette.heroTitle}
               </p>
-              <div className="mt-0.5 text-[13px] leading-none text-[#FBBC05]">★★★★★</div>
-              <span className={`mt-1 text-[7.5px] font-semibold ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
-                Takes under 15 seconds
+              <div className="mt-1 text-[16px] leading-none tracking-widest text-[#FBBC05]">★★★★★</div>
+              <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[8px] font-bold text-amber-800 border border-amber-200/80">
+                Verified 5.0 Star Experience
+              </span>
+              <span className={`mt-1 text-[8px] font-semibold ${isDark ? 'text-slate-300' : 'text-slate-500'}`}>
+                Takes under 10 seconds · AI Assisted
               </span>
             </div>
 
-            <ScannableQr qrPngUrl={data.qrPngUrl} size={102} frameColor={effectiveAccent} />
+            <ScannableQr qrPngUrl={data.qrPngUrl} size={128} frameColor={effectiveAccent} />
           </div>
 
-          <div className="flex items-center justify-between border-t pt-1 text-[7px] font-semibold opacity-80" style={{ borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.08)' }}>
+          <div
+            className="flex items-center justify-between border-t pt-1.5 text-[8px] font-semibold opacity-85"
+            style={{ borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.09)' }}
+          >
             <span>Instant 1-Tap Verified Portal</span>
             <span>No App Required</span>
           </div>
         </div>
 
-        {/* Address & Contact Card */}
-        <div className={`rounded-xl border px-2.5 py-2 text-[8px] shrink-0 ${palette.cardBg}`}>
-          <div className="flex items-center gap-1.5 font-semibold">
-            <MapPinIcon className="h-3 w-3 shrink-0" />
-            <span className="truncate">{address}</span>
+        {/* Rich Business Details & Contact Card */}
+        <div className={`rounded-2xl border px-3 py-2 text-[9px] shrink-0 space-y-1 ${palette.cardBg}`}>
+          <div className="flex items-start gap-2 font-semibold">
+            <MapPinIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span className="line-clamp-2 leading-snug">{address}</span>
           </div>
-          <div className="mt-1 flex items-center justify-between gap-2 border-t pt-1 text-[7.5px] font-medium opacity-85" style={{ borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.08)' }}>
-            <span className="flex items-center gap-1 font-bold">
-              <PhoneCallIcon className="h-2.5 w-2.5" /> {phone}
+          <div
+            className="grid grid-cols-2 gap-2 border-t pt-1.5 text-[9px] font-semibold"
+            style={{ borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.08)' }}
+          >
+            <span className="flex items-center gap-1.5 truncate font-bold">
+              <PhoneCallIcon className="h-3 w-3 shrink-0" /> {phone}
             </span>
-            <span>{hours}</span>
+            <span className="truncate text-right opacity-85">{hours}</span>
+          </div>
+          <div
+            className="grid grid-cols-2 gap-2 border-t pt-1.5 text-[8.5px] font-semibold opacity-90"
+            style={{ borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.08)' }}
+          >
+            <span className="flex items-center gap-1.5 truncate">
+              <InstagramIcon className="h-3 w-3 shrink-0" /> {instagramHandle}
+            </span>
+            <span className="flex items-center justify-end gap-1.5 truncate">
+              <WhatsAppIcon className="h-3 w-3 shrink-0" /> {whatsapp}
+            </span>
+          </div>
+          <div
+            className="border-t pt-1 text-center text-[8px] font-semibold opacity-75 truncate"
+            style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.07)' }}
+          >
+            {websiteLabel} · Your 5-Star Feedback Helps Us Grow!
           </div>
         </div>
       </div>
 
-      {/* Bottom Dock — pinned cleanly inside card frame */}
+      {/* Bottom Dock — bigger social & action icons pinned cleanly */}
       <StandFooterDock bg={effectiveAccent} dark={palette.darkDock} accent={effectiveAccent} />
     </div>
   );

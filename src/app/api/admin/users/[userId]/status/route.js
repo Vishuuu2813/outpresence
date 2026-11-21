@@ -1,4 +1,4 @@
-﻿import { handler, success, readJson } from '@/lib/http.js';
+import { handler, success, readJson } from '@/lib/http.js';
 import { requireSuperAdmin } from '@/lib/auth.js';
 import { clientIp } from '@/lib/rateLimit.js';
 import { updateUserStatus } from '@/services/adminService.js';
