@@ -379,7 +379,7 @@ export function AccountsPage() {
     setDeleting(true);
     setError('');
     try {
-      await api.delete(`/api/admin/users/${deleteTarget._id}?deleteBusinesses=${deleteOwnedBusinesses ? 'true' : 'false'}`);
+      await api.del(`/api/admin/users/${deleteTarget._id}?deleteBusinesses=${deleteOwnedBusinesses ? 'true' : 'false'}`);
       setNotice(`Permanently deleted account ${deleteTarget.email}.`);
       if (inspectId === deleteTarget._id) {
         setInspectId('');
@@ -420,7 +420,7 @@ export function AccountsPage() {
     setBusy('bulk');
     try {
       await Promise.all(
-        actionable.map((id) => api.delete(`/api/admin/users/${id}?deleteBusinesses=false`))
+        actionable.map((id) => api.del(`/api/admin/users/${id}?deleteBusinesses=false`))
       );
       setBulkDeleteOpen(false);
       setNotice(`Deleted ${actionable.length} account(s). Linked businesses safely retained.`);
