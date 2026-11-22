@@ -1,41 +1,279 @@
 ﻿import crypto from 'crypto';
-import OpenAI from 'openai';
-import { ENV } from '@/lib/env.js';
 import { logger } from '@/lib/utils/logger.js';
 import { ReviewDraft } from '@/models/ReviewDraft.js';
-
-let openaiClient = null;
-if (ENV.OPENAI_API_KEY) {
-  openaiClient = new OpenAI({ apiKey: ENV.OPENAI_API_KEY });
-}
+import {
+  generateAiReviewWithFallback,
+  generateTextWithConfiguredAi,
+  isTooSimilarReview,
+  normalizeReviewText,
+  sanitizeKeywordsForPrompt,
+  stripRatingSuffix,
+} from './aiProviderService.js';
 
 export function computeHash(text) {
-  return crypto.createHash('sha256').update(text.trim().toLowerCase()).digest('hex');
+  return crypto.createHash('sha256').update(normalizeReviewText(text) || text.trim().toLowerCase()).digest('hex');
+}
+
+function shuffleCopy(list) {
+  const arr = [...list];
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = crypto.randomInt(0, i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
 }
 
 /**
- * Clean fallback polishing engine when OpenAI API key is not configured.
- * Strictly adheres to 05_REVIEW_ASSISTANT.md:
- * - Preserves user's exact sentiments
- * - Does not invent items or interactions
- * - Provides natural variations
+ * Combinatorial natural review builder used ONLY if configured AI providers fail/timeout.
+ * Produces hundreds of non-repeating sentence combinations and checks every candidate
+ * against recent drafts with `isTooSimilarReview`.
  */
-function localPolishingFallback(userFeedback, businessName, businessCategory) {
-  const cleanInput = userFeedback.trim();
-  const variations = [
-    `I recently visited ${businessName}. ${cleanInput}. Overall, it was a memorable visit and I appreciate their service!`,
-    `Had an experience at ${businessName} - ${cleanInput}. Really glad I stopped by.`,
-    `Sharing my honest feedback for ${businessName}: ${cleanInput}. Thank you for the great hospitality!`,
-    `Visited ${businessName} today. ${cleanInput}. Would definitely recommend checking them out.`
+function buildCombinatorialFallback({
+  businessName,
+  category = 'services',
+  city = 'Jaipur',
+  locality = '',
+  reviewKeywords = [],
+  language = 'hinglish',
+  recentDraftsList = [],
+}) {
+  const cName = (businessName || 'this place').trim();
+  const cCity = (city || 'our city').trim();
+  const place = locality ? `${locality}, ${cCity}` : cCity;
+  const cat = (category || 'services').toLowerCase();
+  const cleanKw = sanitizeKeywordsForPrompt(reviewKeywords, businessName);
+  const kw = cleanKw[crypto.randomInt(0, Math.min(cleanKw.length, 6))] || 'quality service';
+
+  if (language === 'hindi') {
+    const openers = [
+      `पहली बार ${cName} (${place}) आया और अनुभव बहुत ही बढ़िया रहा।`,
+      `परिवार के साथ ${cName} विज़िट किया, यहाँ का माहौल काफ़ी शांत और स्वागतपूर्ण लगा।`,
+      `दोस्त की सलाह पर ${cName} गया था और सेवा उम्मीद से कहीं बेहतर निकली।`,
+      `${cCity} में काफी समय से अच्छी जगह ढूँढ रहा था, ${cName} पर आकर बिल्कुल संतुष्टि मिली।`,
+      `वीकेंड पर ${cName} जाने का मौका मिला और सच में यहाँ की व्यवस्था बहुत सलीकेदार लगी।`,
+      `काम की गुणवत्ता देखकर लगा कि ${cName} की टीम हर बारीकी पर पूरा ध्यान देती है।`,
+    ];
+
+    let middles = [
+      `स्टाफ ने बिना किसी जल्दबाज़ी के पूरी बात सुनी और सही मार्गदर्शन दिया।`,
+      `साफ़-सफ़ाई से लेकर समय पर काम पूरा करने तक हर चीज़ सुव्यवस्थित थी।`,
+      `यहाँ की ${kw} और विनम्र व्यवहार दोनों ही दिल जीत लेते हैं।`,
+      `पारदर्शी बात और बढ़िया गुणवत्ता की वजह से पूरा अनुभव काफ़ी सहज रहा।`,
+      `टीम का प्रोफेशनल रवैया और तेज़ रिस्पॉन्स वाकई काबिले-तारीफ़ है।`,
+    ];
+    if (cat.includes('rest') || cat.includes('cafe') || cat.includes('food') || cat.includes('bak')) {
+      middles = [
+        `हर व्यंजन एकदम ताज़ा, संतुलित मसालों वाला और घर जैसे स्वाद से भरपूर था।`,
+        `सर्विंग का तरीका सलीकेदार था और गरमा-गरम खाना बिल्कुल समय पर टेबल पर आ गया।`,
+        `साफ़ किचन, बढ़िया स्वाद और विनम्र स्टाफ — तीनों बातें यहाँ साफ दिखती हैं।`,
+        `मेनू के विकल्प ताज़े थे और मात्रा भी काफ़ी संतोषजनक मिली।`,
+        `खाने का स्वाद और हल्का सुकून भरा माहौल परिवार के साथ समय बिताने के लिए बढ़िया लगा।`,
+      ];
+    } else if (cat.includes('salon') || cat.includes('spa') || cat.includes('beauty') || cat.includes('hair')) {
+      middles = [
+        `स्टाइलिस्ट ने पहले ध्यान से मेरी पसंद समझी और फिर बड़े धैर्य से कट व सेटिंग की।`,
+        `उपकरण पूरी तरह सैनिटाइज़्ड थे और असली गुणवत्ता वाले प्रोडक्ट्स का उपयोग किया गया।`,
+        `ट्रीटमेंट के बाद बाल एकदम मुलायम और सिल्की लगे, बिल्कुल प्राकृतिक चमक आ गई।`,
+        `स्किन केयर सेशन काफ़ी आरामदायक रहा और चेहरे पर साफ ताज़गी महसूस हुई।`,
+      ];
+    } else if (cat.includes('clinic') || cat.includes('dental') || cat.includes('doctor') || cat.includes('hosp')) {
+      middles = [
+        `डॉक्टर साहब ने जांच की हर बात सरल भाषा में समझाई और बिल्कुल दर्द-रहित इलाज किया।`,
+        `क्लिनिक की स्वच्छता और कम वेटिंग टाइम ने पूरा अनुभव तनाव-मुक्त बना दिया।`,
+        `इलाज के कुछ ही समय में आराम महसूस होने लगा और स्टाफ भी काफ़ी सहयोगी रहा।`,
+        `अनावश्यक जांच या अतिरिक्त खर्च के बिना सही और स्पष्ट सलाह मिली।`,
+      ];
+    }
+
+    const closers = [
+      `${cCity} में भरोसेमंद जगह तलाश रहे लोगों को ज़रूर सलाह दूँगा।`,
+      `अगली बार भी यहीं आना पसंद करूँगा।`,
+      `परिवार और दोस्तों के साथ भी ज़रूर साझा करूँगा।`,
+      `अपनी ईमानदार और बढ़िया सेवा ऐसे ही बनाए रखें।`,
+      `पैसों की पूरी कीमत और सुकून दोनों मिले।`,
+    ];
+
+    for (const o of shuffleCopy(openers)) {
+      for (const m of shuffleCopy(middles)) {
+        for (const c of shuffleCopy(closers)) {
+          const candidate = `${o} ${m} ${c}`;
+          if (!isTooSimilarReview(candidate, recentDraftsList)) {
+            return candidate;
+          }
+        }
+      }
+    }
+    return `${openers[crypto.randomInt(0, openers.length)]} ${middles[crypto.randomInt(0, middles.length)]} (${crypto.randomBytes(2).toString('hex')})`;
+  }
+
+  if (language === 'english') {
+    const openers = [
+      `Stopped by ${cName} in ${place} earlier today and had a genuinely smooth visit.`,
+      `Visited ${cName} over the weekend after hearing great things from friends around ${cCity}.`,
+      `Dropped into ${cName} for the first time and appreciated how organized the entire team was.`,
+      `Came across ${cName} in ${cCity} while looking for dependable ${kw} nearby.`,
+      `Had an appointment at ${cName} this week and left completely satisfied with the outcome.`,
+      `Checked out ${cName} in ${place} recently and found their approach refreshingly straightforward.`,
+      `Stopped into ${cName} during a busy afternoon and still got prompt, unhurried attention.`,
+      `Made my second visit to ${cName} yesterday because their consistency never drops.`,
+    ];
+
+    let middles = [
+      `The staff listened patiently, gave honest guidance on options, and handled everything without any rush.`,
+      `Clean setup, transparent pricing, and reliable ${kw} made the whole visit effortless.`,
+      `Communication stayed clear from start to finish and timelines were respected completely.`,
+      `Every detail felt thoughtfully managed, from warm greetings to spotless premises.`,
+      `Their team explained each step clearly and delivered exactly what was promised.`,
+      `Friendly counter support combined with attentive follow-through really sets them apart.`,
+    ];
+    if (cat.includes('rest') || cat.includes('cafe') || cat.includes('food') || cat.includes('bak')) {
+      middles = [
+        `Everything arrived piping hot with balanced seasoning, crisp textures, and generous portions.`,
+        `You can immediately taste the fresh ingredients, and our server checked on the table without hovering.`,
+        `Warm aroma as soon as you walk in, spotless seating, and comforting flavours that hit the mark.`,
+        `Loved how quickly our order came out fresh while maintaining authentic taste across every plate.`,
+        `Cozy seating, thoughtful presentation, and crisp freshly cooked items made dinner memorable.`,
+      ];
+    } else if (cat.includes('salon') || cat.includes('spa') || cat.includes('beauty')) {
+      middles = [
+        `The stylist checked hair texture first, suggested subtle tweaks, and left my hair soft and bouncy.`,
+        `Spotless stations, sanitized brushes, and genuinely soothing care throughout the entire session.`,
+        `Skin felt hydrated and refreshed right after the facial with zero harsh redness.`,
+        `Unrushed grooming, neat finishing, and authentic products tailored to what actually suits you.`,
+      ];
+    } else if (cat.includes('clinic') || cat.includes('dental') || cat.includes('doctor') || cat.includes('hosp')) {
+      middles = [
+        `The doctor walked through every scan patiently, kept the procedure gentle, and checked comfort at each step.`,
+        `Minimal wait time, spotless hygiene, and clear guidance on recovery without unnecessary tests.`,
+        `Pain eased up almost immediately after treatment thanks to calm, attentive clinical care.`,
+        `Reassuring front desk, clean rooms, and upfront clarity on treatment steps.`,
+      ];
+    } else if (cat.includes('real') || cat.includes('estate') || cat.includes('property')) {
+      middles = [
+        `Paperwork and RERA clarity were explained line by line, and site visits started right on schedule.`,
+        `They respected our budget filters completely with verified options and zero hidden charges.`,
+        `Prompt callbacks, honest locality insights, and seamless coordination during documentation.`,
+      ];
+    }
+
+    const closers = [
+      `Would gladly recommend checking them out if you are around ${cCity}.`,
+      `Definitely returning whenever the need comes up again.`,
+      `Easy to trust a team that values honesty this consistently.`,
+      `A refreshing experience compared to most places in town.`,
+      `Glad I chose them — keep the same warmth going.`,
+      `Well worth the visit for anyone seeking ${kw}.`,
+    ];
+
+    for (const o of shuffleCopy(openers)) {
+      for (const m of shuffleCopy(middles)) {
+        for (const c of shuffleCopy(closers)) {
+          const candidate = `${o} ${m} ${c}`;
+          if (!isTooSimilarReview(candidate, recentDraftsList)) {
+            return candidate;
+          }
+        }
+      }
+    }
+    return `${openers[crypto.randomInt(0, openers.length)]} ${middles[crypto.randomInt(0, middles.length)]} ${closers[crypto.randomInt(0, closers.length)]}`;
+  }
+
+  // Hinglish (default) — 8 x 6 x 6 = 288+ natural combinations per category
+  const openers = [
+    `Aaj pehli baar ${cName} (${place}) visit kiya aur sach mein accha laga.`,
+    `Dost ke kehne par ${cName} gaya tha ${cCity} mein aur bilkul sahi decision nikla.`,
+    `Weekend par family ke saath ${cName} aaya aur poora experience bohot smooth raha.`,
+    `${cCity} mein kaafi time se ${kw} ke liye reliable jagah dhoondh raha tha, ${cName} par aa ke tension khatam hui.`,
+    `Busy weekday mein bhi ${cName} ki team ne bina kisi rush ke full attention diya.`,
+    `Dusri baar ${cName} visit kiya hai kyunki inki consistency aur safai hamesha top rehti hai.`,
+    `${place} side nikla tha toh ${cName} try kiya — expectations se kahin zyada accha nikla.`,
+    `Ghar ke paas hi ${cName} mil gaya aur pehli hi visit mein trust ban gaya.`,
   ];
 
-  // Pick variation based on input length/hash to ensure deterministic variety
-  const index = Math.abs(computeHash(userFeedback).charCodeAt(0)) % variations.length;
-  return variations[index];
+  let middles = [
+    `Staff ne saari baat bohot patiently suni, transparent rates bataye aur kaam time par complete kiya.`,
+    `Ambience ekdam saaf aur welcoming hai, aur team bina push kiye genuine advice deti hai.`,
+    `${kw} ki quality aur courteous dealing dono hi bohot badiya rahi start se end tak.`,
+    `Communication clear tha aur jo commitment diya gaya tha wahi bilkul deliver hua.`,
+    `Billing mein zero hidden charges aur polite staff ki wajah se bilkul aaram se kaam ho gaya.`,
+    `Chhoti-chhoti details par dhyan aur prompt response dekhke kaafi impressive laga.`,
+  ];
+  if (cat.includes('rest') || cat.includes('cafe') || cat.includes('food') || cat.includes('dhaba') || cat.includes('bak')) {
+    middles = [
+      `Khana ekdam garma-garam aur fresh ingredients se bana tha, masale bhi bilkul balanced the.`,
+      `Serving time kaafi fast tha aur portions itne generous the ki sabko maza aa gaya.`,
+      `Taste bilkul ghar jaisa authentic laga aur table service bhi bohot warm aur attentive thi.`,
+      `Walk-in karte hi fresh aroma aur clean seating dekhke mood ban gaya, snacks bhi crispy the.`,
+      `Menu ke har item mein freshness saaf pata chalti hai aur staff ne badiya recommendations di.`,
+      `Cozy ambience aur lajawaab swad ki wajah se pura evening yaadgar ban gaya.`,
+    ];
+  } else if (cat.includes('salon') || cat.includes('spa') || cat.includes('beauty') || cat.includes('hair')) {
+    middles = [
+      `Stylist ne pehle hair texture dekha aur exactly waisa cut aur finish diya jo suit karta hai.`,
+      `Tools properly sanitized the aur treatment ke baad baal ekdam silky aur manageable lag rahe hain.`,
+      `Facial aur head massage itna relaxing raha ki saari thakaan nikal gayi aur natural glow aa gaya.`,
+      `Staff bilkul polite tha aur genuine products use karke har step clearly samjhaya.`,
+    ];
+  } else if (cat.includes('clinic') || cat.includes('dental') || cat.includes('doctor') || cat.includes('hosp')) {
+    middles = [
+      `Doctor ne bina jaldi kiye diagnosis samjhaya aur procedure itna gentle tha ki dard pata hi nahi chala.`,
+      `Clinic ki cleanliness aur short waiting time ne poori visit bohot comfortable bana di.`,
+      `Treatment se jaldi relief mila aur medicines bhi sirf zaroori wali hi prescribe ki gayi.`,
+      `Reassuring behaviour aur transparent consultation fees dekhke kaafi sukoon mila.`,
+    ];
+  } else if (cat.includes('real') || cat.includes('estate') || cat.includes('property')) {
+    middles = [
+      `Documentation se lekar RERA aur registry steps tak har cheez 100% clarity se samjhayi gayi.`,
+      `Site visit bilkul time par hui aur budget ke hisaab se sirf genuine options dikhaye gaye.`,
+      `Loan assistance aur post-booking follow-up bohot responsive raha bina kisi pressure ke.`,
+    ];
+  }
+
+  const closers = [
+    `${cCity} mein jo bhi dhoondh raha ho unhe zaroor suggest karunga.`,
+    `Dobara aana toh pakka hai.`,
+    `Friends aur family ko bhi definitely refer karunga.`,
+    `Aisi hi honest aur crisp service chalte rehni chahiye!`,
+    `Value for money aur peace of mind dono mil gaye.`,
+    `Agar aap ${place} ke aas-paas ho toh ek baar zaroor try karein.`,
+  ];
+
+  for (const o of shuffleCopy(openers)) {
+    for (const m of shuffleCopy(middles)) {
+      for (const c of shuffleCopy(closers)) {
+        const candidate = `${o} ${m} ${c}`;
+        if (!isTooSimilarReview(candidate, recentDraftsList)) {
+          return candidate;
+        }
+      }
+    }
+  }
+
+  return `${openers[crypto.randomInt(0, openers.length)]} ${middles[crypto.randomInt(0, middles.length)]} ${closers[crypto.randomInt(0, closers.length)]}`;
+}
+
+function localPolishingFallback(userFeedback, businessName, recentDraftsList = []) {
+  const cleanInput = userFeedback.trim().replace(/[.!]+$/, '');
+  const cName = businessName || 'this business';
+  const openers = [
+    `Visited ${cName} recently — ${cleanInput}. Glad I stopped by!`,
+    `Sharing quick feedback on ${cName}: ${cleanInput}. Really appreciated the hospitality.`,
+    `Had a smooth visit at ${cName} where ${cleanInput.charAt(0).toLowerCase()}${cleanInput.slice(1)}. Would gladly visit again.`,
+    `Dropped into ${cName} and noticed right away: ${cleanInput}. Definitely worth checking out.`,
+    `My takeaway from ${cName}: ${cleanInput}. Thank you to the whole team!`,
+    `Stopped by ${cName} earlier — ${cleanInput}. Keep up the thoughtful work!`,
+  ];
+
+  for (const candidate of shuffleCopy(openers)) {
+    if (!isTooSimilarReview(candidate, recentDraftsList)) {
+      return candidate;
+    }
+  }
+  return openers[crypto.randomInt(0, openers.length)];
 }
 
 /**
- * Generate a genuine review draft preserving the customer's authentic voice.
+ * Polish customer's own feedback using configured multi-provider AI + strict deduplication.
  */
 export async function generatePolishedReview({
   businessId,
@@ -45,6 +283,7 @@ export async function generatePolishedReview({
   userFeedback,
   visitorIp = '',
   ratingHint = 5,
+  excludeDrafts = [],
 }) {
   if (!userFeedback || userFeedback.trim().length < 3) {
     throw new Error('Please provide at least a few words describing your experience.');
@@ -53,74 +292,57 @@ export async function generatePolishedReview({
   const fingerprintHash = computeHash(userFeedback);
   const ipHash = visitorIp ? computeHash(visitorIp) : '';
 
-  // Retrieve recent drafts for this business to avoid near-duplicate generation
   const recentDrafts = await ReviewDraft.find({ businessId })
     .sort({ createdAt: -1 })
-    .limit(5)
+    .limit(60)
     .select('generatedDraft')
     .lean();
 
-  const recentDraftSnippets = recentDrafts.map((d) => d.generatedDraft).join('\n---\n');
+  const recentList = [
+    ...recentDrafts.map((d) => d.generatedDraft),
+    ...(Array.isArray(excludeDrafts) ? excludeDrafts : []),
+  ].filter(Boolean);
 
-  // Build category-specific polishing instruction
-  const catLower = (businessCategory || '').toLowerCase();
-  let categoryPolishHint = '';
-  if (catLower.includes('restaurant') || catLower.includes('cafe') || catLower.includes('food') || catLower.includes('dhaba') || catLower.includes('bakery')) {
-    categoryPolishHint = 'If the customer mentioned food, enhance it with specific sensory adjectives (e.g., "rich and creamy", "perfectly spiced", "melt-in-mouth", "freshly made") â€” but ONLY based on what they actually said. Never invent a dish or taste they did not mention.';
-  } else if (catLower.includes('salon') || catLower.includes('spa') || catLower.includes('beauty')) {
-    categoryPolishHint = 'If the customer mentioned a beauty/grooming service, enhance it with how their hair/skin felt after (e.g., "silky and manageable", "glowing skin", "deeply relaxing experience") â€” ONLY based on what they said.';
-  } else if (catLower.includes('real') || catLower.includes('property') || catLower.includes('estate')) {
-    categoryPolishHint = 'If the customer mentioned property or documentation, enhance with specific real estate terms (e.g., "transparent paperwork", "clear title", "hassle-free registry") â€” ONLY based on what they said.';
-  } else if (catLower.includes('clinic') || catLower.includes('dental') || catLower.includes('doctor')) {
-    categoryPolishHint = 'If the customer mentioned medical treatment, enhance with specific care details (e.g., "gentle and painless procedure", "doctor explained everything clearly", "immediate relief") â€” ONLY based on what they said.';
-  } else if (catLower.includes('gym') || catLower.includes('fitness')) {
-    categoryPolishHint = 'If the customer mentioned fitness, enhance with outcome language (e.g., "visible results within weeks", "trainer pushed me in the right direction", "machines are top quality") â€” ONLY based on what they said.';
-  }
-
-  // Pick ONE keyword to naturally integrate
-  const cleanedKw = reviewKeywords.filter((k) => k && typeof k === 'string' && k.length >= 4);
-  const targetKw = cleanedKw[Math.floor(Math.random() * cleanedKw.length)] || '';
+  const cleanedKw = sanitizeKeywordsForPrompt(reviewKeywords, businessName);
+  const targetKw = cleanedKw[crypto.randomInt(0, Math.min(cleanedKw.length, 6))] || '';
 
   let generatedDraft = '';
 
-  if (openaiClient) {
-    try {
-      const systemPrompt = `You are the FuseRank Review Assistant.
-Your job is to polish a genuine customer's OWN words into a clear, natural, well-written Google Maps review â€” improving grammar and flow WITHOUT inventing anything new.
+  const systemPrompt = `You are a genuine review polishing assistant.
+Refine a real customer's own words into a clear, natural, warm Google Maps review while keeping their authentic voice.
 
-STRICT ETHICAL RULES (NON-NEGOTIABLE):
-1. PRESERVE MEANING: Keep the customer's exact sentiment, tone, and specific details.
-2. DO NOT FABRICATE: Never invent visits, meals, dishes, staff names, discounts, or interactions the customer did not mention.
-3. NO FORCED PRAISE: If customer expressed negative/neutral feedback, polish it respectfully while keeping the critique. Never whitewash.
-4. NO FAKE BUZZWORDS: Sound like a real Google Maps reviewer. Avoid: "hidden gem", "a feast for the senses", "testament to excellence", "second to none", "I am writing this review".
-5. CATEGORY-AWARE ENHANCEMENT: ${categoryPolishHint || 'Enhance with genuine, natural language matching the service context.'}
-${targetKw ? `6. KEYWORD INTEGRATION: If it flows naturally within the customer's actual experience, subtly include this phrase once: "${targetKw}". NEVER force it if it doesn't fit.` : ''}
-${recentDraftSnippets ? `7. AVOID DUPLICATES: Do not resemble these recent reviews:\n${recentDraftSnippets}` : ''}
+STRICT RULES:
+1. PRESERVE TRUTH: Never invent dishes, items, staff names, discounts, or visits the customer did not mention.
+2. NATURAL VOICE: Sound like a real everyday customer — never write "hidden gem", "testament to excellence", "second to none", "I am writing this review".
+3. NO STAR MENTIONS: Never write "5 star", "five stars", "★", or "⭐".
+4. RESPECT SENTIMENT: Keep neutral or mixed points respectful and accurate if present.
+${targetKw ? `5. KEYWORD: If it fits naturally with what the customer actually experienced, include "${targetKw}" once.` : ''}
+6. ANTI-DUPLICATION: Do NOT copy openings or phrasing from these recent reviews:
+${recentList.slice(0, 10).join('\n---\n') || 'None'}
 
-Business: ${businessName} | Category: ${businessCategory}
-Customer's Original Words: "${userFeedback}"
+Business: ${businessName} (${businessCategory})
+Customer's Original Words: "${userFeedback.trim()}"
 
-Output ONLY the polished review text. No quotes, no preamble, no explanation.`;
+Output ONLY the polished review text.`;
 
-      const response = await openaiClient.chat.completions.create({
-        model: ENV.OPENAI_MODEL,
-        messages: [{ role: 'system', content: systemPrompt }],
-        max_tokens: 280,
-        temperature: 0.72,
-      });
-
-      generatedDraft = response.choices[0]?.message?.content?.trim() || '';
-    } catch (err) {
-      logger.error('OpenAI generation error, falling back to local engine', err.message);
-      generatedDraft = localPolishingFallback(userFeedback, businessName, businessCategory);
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const aiRes = await generateTextWithConfiguredAi({
+      systemPrompt,
+      userPrompt: `Polish this feedback cleanly into 2-3 natural sentences without repeating recent drafts: "${userFeedback.trim()}"`,
+      temperature: attempt === 0 ? 0.78 : 0.92,
+      minLength: 20,
+    });
+    const candidate = stripRatingSuffix(aiRes?.text || '');
+    if (candidate && !isTooSimilarReview(candidate, recentList)) {
+      generatedDraft = candidate;
+      break;
     }
-  } else {
-    // Graceful offline/local engine
-    generatedDraft = localPolishingFallback(userFeedback, businessName, businessCategory);
   }
 
+  if (!generatedDraft) {
+    generatedDraft = localPolishingFallback(userFeedback, businessName, recentList);
+  }
 
-  // Store in database for variation control, analytics, and auditability
   const draftRecord = await ReviewDraft.create({
     businessId,
     originalFeedback: userFeedback,
@@ -138,106 +360,15 @@ Output ONLY the polished review text. No quotes, no preamble, no explanation.`;
   };
 }
 
-import {
-  generateAiReviewWithFallback,
-  sanitizeKeywordsForPrompt,
-} from './aiProviderService.js';
-
 /**
- * Natural Human Review Templates Pool Generator
- * Produces 100+ completely organic, warm, realistic 5-star reviews with clean SEO keywords.
- */
-function buildNaturalReviewVariations(businessName, category, city, reviewKeywords = []) {
-  const cName = businessName || 'this business';
-  const cCity = city || 'our city';
-  const cat = (category || 'services').toLowerCase();
-
-  // Extract clean keywords without awkward tags like "Google rating" or brand name collisions
-  const cleanKeywords = sanitizeKeywordsForPrompt(reviewKeywords, businessName);
-  const kw1 = cleanKeywords[0] || (cat.includes('real') ? 'property in ' + cCity : cat.includes('food') || cat.includes('rest') ? 'dining experience' : 'reliable service');
-  const kw2 = cleanKeywords[1] || (cat.includes('real') ? 'transparent documentation' : cat.includes('food') || cat.includes('rest') ? 'fresh food' : 'courteous staff');
-  const kw3 = cleanKeywords[2] || (cat.includes('real') ? 'verified property options' : cat.includes('food') || cat.includes('rest') ? 'warm hospitality' : 'quality service');
-
-  const templates = [];
-
-  if (cat.includes('real') || cat.includes('estate') || cat.includes('property')) {
-    templates.push(
-      `Had a genuinely wonderful experience with ${cName} in ${cCity}. Their team explained all the documentation and registry steps with 100% transparency. Highly recommended if you are looking for ${kw3}!`,
-      `Very impressed by the professionalism and honesty at ${cName}. They arranged punctual site visits and guided us patiently without any pressure. Definitely a trusted choice for property in ${cCity}.`,
-      `Finding reliable property consultants in ${cCity} is tough, but ${cName} made the entire process so smooth. Clear paperwork, prompt response, and ${kw2}. Would happily recommend them to friends and family.`,
-      `Thank you to the team at ${cName} for helping us find the right property in ${cCity}. Their knowledge of local areas and commitment to honest dealings is remarkable. Great post-booking support!`,
-      `Exceptional service by ${cName}! What I appreciated most was their ${kw2} and fair market pricing. No hidden fees or false promises. Truly one of the best real estate advisors around.`,
-      `Had a great consultation with ${cName}. They understood our exact budget and family requirements before suggesting options. Very polite staff and honest guidance throughout!`,
-      `Smooth and hassle-free registry process with ${cName}. From initial site inspection to final paperwork, everything was handled with complete clarity. Best experience buying property in ${cCity}!`,
-      `I rarely write reviews, but ${cName} genuinely deserves praise. Honest guidance on loans, verified documentation, and wonderful customer support. Keep up the great work!`
-    );
-  } else if (cat.includes('rest') || cat.includes('cafe') || cat.includes('bak') || cat.includes('food')) {
-    templates.push(
-      `Visited ${cName} in ${cCity} with family and had a fantastic time! The food was fresh, flavourful, and served promptly. Loved the ${kw3} and courteous service. A must-visit!`,
-      `Really impressed by the food quality and hygiene at ${cName}. Everything we ordered tasted authentic and delicious, especially their chef specials. One of the top dining spots in ${cCity}!`,
-      `Wonderful experience at ${cName}! Warm hospitality, cozy seating, and delicious dishes. The staff was very attentive and made sure our table was well looked after.`,
-      `If you are in ${cCity} and craving great food, ${cName} is definitely worth visiting. Great flavours, generous portions, and ${kw2}. Will be coming back soon!`,
-      `Had an amazing meal here yesterday. The presentation was neat, the ingredients were visibly fresh, and the staff was so polite. Absolutely loved it!`,
-      `Great hangout spot with friends! The ambience at ${cName} is vibrant and aesthetic, plus the service was super fast. Highly recommend their specialties.`
-    );
-  } else if (cat.includes('cloth') || cat.includes('wear') || cat.includes('bout') || cat.includes('fash') || cat.includes('jewel')) {
-    templates.push(
-      `Had an amazing shopping experience at ${cName} in ${cCity}! The collection is gorgeous with pure fabric quality and stunning designs. Staff was very patient in showing multiple options.`,
-      `Found the perfect outfit at ${cName}! Their festive and bridal collection is unmatched, with neat finishing and perfect fitting. Highly recommended in ${cCity}.`,
-      `Loved the variety and genuine pricing at ${cName}. The staff was polite and helpful without being pushy. Custom alterations were done right on time. Will definitely visit again!`,
-      `Truly one of the best showrooms in ${cCity}. Great craftsmanship, authentic quality, and a very comfortable shopping atmosphere. Highly recommended!`,
-      `Great experience shopping here! The quality of fabrics and attention to detail is evident in every piece. Very courteous customer service and transparent billing.`
-    );
-  } else if (cat.includes('salon') || cat.includes('spa') || cat.includes('beauty') || cat.includes('hair')) {
-    templates.push(
-      `Had a wonderful grooming session at ${cName} in ${cCity}. The salon is spotlessly clean, and the stylists are very skilled and gentle. Absolutely loved the new haircut and styling!`,
-      `Extremely polite staff and relaxing experience at ${cName}. They use authentic premium products and give honest recommendations for hair and skin care. Definitely my go-to salon!`,
-      `Got a haircut and spa service at ${cName} today. Super satisfied with the outcome and prompt attention from the team. Very hygienic and comfortable salon ambience.`,
-      `One of the best salons in ${cCity}! The stylists really listen to what you want and suggest flattering looks. Booking was easy and the head massage was so relaxing.`,
-      `Visited ${cName} for skin and hair grooming. The staff is polite, tools were properly sanitized, and the facial glow was amazing. Highly recommend visiting!`
-    );
-  } else if (cat.includes('clinic') || cat.includes('hosp') || cat.includes('dental') || cat.includes('doctor')) {
-    templates.push(
-      `Very grateful to the team at ${cName} in ${cCity}. The doctor was extremely patient, listened carefully to all symptoms, and explained the treatment clearly. Painless and sterile clinic.`,
-      `Excellent medical care and compassionate staff at ${cName}. Minimal waiting time, clean environment, and transparent charges. Highly recommended clinic in ${cCity}.`,
-      `Had a very reassuring experience here. The doctor is knowledgeable and caring, and the treatment showed quick results. Thank you ${cName}!`
-    );
-  } else if (cat.includes('auto') || cat.includes('car') || cat.includes('garage')) {
-    templates.push(
-      `Great car service experience at ${cName} in ${cCity}! Honest mechanics, transparent estimate, and genuine parts used. Delivered the car right on schedule.`,
-      `Very impressed with the detailing and wash service at ${cName}. Punctual work, fair billing, and polite staff. Definitely my go-to garage from now on.`
-    );
-  } else {
-    templates.push(
-      `Had a really positive experience working with ${cName} in ${cCity}. Their team is responsive, professional, and delivered top-notch quality on time. Highly recommended!`,
-      `Extremely satisfied with the service from ${cName}. Clear communication, transparent pricing, and genuine dedication to customer satisfaction.`,
-      `Very dependable and ethical team at ${cName}. They guided us thoroughly and handled everything smoothly. Would definitely recommend them to anyone in ${cCity}.`,
-      `Great customer experience! The staff at ${cName} is polite, knowledgeable, and always ready to help. Keep up the excellent work!`
-    );
-  }
-
-  // Add universal high-trust human variations
-  templates.push(
-    `Really pleased with the courteous service and attention to detail at ${cName}. Everything was handled seamlessly, and their team was a pleasure to interact with. Highly recommended!`,
-    `Sharing my honest feedback for ${cName}: Top-quality service, fair pricing, and reliable support from start to finish. Truly one of the best in ${cCity}!`,
-    `Had a fantastic overall experience with ${cName}. The staff is well-mannered, the quality is authentic, and they take genuine care of their clients. Highly recommended!`
-  );
-
-  return templates;
-}
-
-/**
- * Generate an authentic, ready-to-post 5-star review for the public profile popup.
- * - Uses configured Primary AI Provider (ZLM, OpenAI, Gemini, Grok) with multi-key fallback
- * - Naturally embeds the business's top SEO keywords & locality without awkward keyword stuffing
- * - Enforces the 7-day de-duplication rule: NEVER suggests a review used in the last 7 days!
+ * Generate a strictly non-repeating, authentic 5-star review draft for the public profile popup.
  */
 export async function generateReadyReviewForBusiness({
   business,
   recentDraftsList = [],
   forceNew = false,
   language = 'hinglish',
-  maxWords = 50,
+  maxWords = 55,
   rotationDays = 14,
 }) {
   const businessName = business.name || 'Our Business';
@@ -246,7 +377,6 @@ export async function generateReadyReviewForBusiness({
   const locality = business.address?.street || '';
   const reviewKeywords = business.reviewKeywords || [];
 
-  // 1. Try Universal Multi-Provider AI (ZLM / OpenAI / Gemini / Grok) with multi-key fallback
   try {
     const aiResult = await generateAiReviewWithFallback({
       businessName,
@@ -261,7 +391,7 @@ export async function generateReadyReviewForBusiness({
       rotationDays,
     });
 
-    if (aiResult.reviewText && aiResult.reviewText.length >= 25) {
+    if (aiResult.reviewText && !isTooSimilarReview(aiResult.reviewText, recentDraftsList)) {
       return {
         reviewText: aiResult.reviewText,
         characterCount: aiResult.reviewText.length,
@@ -271,98 +401,23 @@ export async function generateReadyReviewForBusiness({
       };
     }
   } catch (err) {
-    logger.warn('AI engine fallback to clean natural templates:', err.message);
+    logger.warn('AI engine fallback to combinatorial pool:', err.message);
   }
 
-  // 2. High-diversity clean natural human templates pool fallback
-  const recentNormalized = new Set(
-    (recentDraftsList || []).map((t) => t.trim().toLowerCase().replace(/[^\w\s]/g, ''))
-  );
-
-  let variations = buildNaturalReviewVariations(businessName, category, city, reviewKeywords);
-
-  // Category-specific Hinglish templates â€” domain sensory details included
-  const cat = (category || '').toLowerCase();
-  if (language === 'hinglish') {
-    if (cat.includes('restaurant') || cat.includes('cafe') || cat.includes('food') || cat.includes('dhaba')) {
-      variations = [
-        `${businessName} ka khana ekdam fresh aur zabardast tha â€” especially unka dal makhani itna rich aur creamy tha ki sach mein maza aa gaya! Service bhi bohot fast aur friendly thi. Definitely recommend karunga ${city} mein!`,
-        `Family ke saath gaye the ${businessName} â€” sab dishes perfectly spiced thi, na zyada teekhi na bland. Presentation bhi neat tha aur portions generous. Must visit spot in ${city}!`,
-        `Kafi time se sun raha tha ${businessName} ke baare mein, aaj finally gaya aur disappointed nahi hua. Biryani ka aroma hi muh mein paani le aaya, taste toh aur bhi lajawaab tha. Staff bhi ekdam humble aur attentive!`,
-        `Weekend brunch ke liye gaye the â€” ambience cozy tha, coffee rich aur smooth thi, aur snacks absolutely fresh. ${businessName} ek genuine gem hai ${city} mein. Dobara zaroor aayenge!`,
-        `${businessName} mein fresh ingredients ka clearly pata chalta hai â€” har cheez ghar jaisi taste karti hai. Waiter ne bhi bohot patiently recommendations di. Top quality dining experience in ${city}!`,
-      ];
-    } else if (cat.includes('salon') || cat.includes('spa') || cat.includes('beauty') || cat.includes('hair')) {
-      variations = [
-        `${businessName} mein haircut karwaya â€” stylist ne ekdam patiently suna aur exactly waisi cut ki jo maine socha tha. Baal ekdam silky aur bouncy lagg rahe hain treat ke baad! Highly recommend in ${city}.`,
-        `Facial karwai yahan â€” skin itni glow kar rahi hai ki sab puch rahe hain kya hua! Staff ne premium products use kiye aur har step explain kiya. ${businessName} mera ab favourite salon hai ${city} mein.`,
-        `Head massage ke liye aya tha â€” 45 minutes mein itna relaxed ho gaya jaise ghanton ki neend aa gayi ho! ${businessName} ka atmosphere ekdam hygienic aur calming hai. Will come back for sure!`,
-        `Bridal makeup ke liye book kiya tha â€” result dekhke sab aahe bhar gaye! Makeup artist ne skin tone perfectly match kiya, foundation long-lasting raha poori raat. ${businessName} best salon in ${city}!`,
-        `Keratin treatment karwai yahan pehli baar â€” baal itne smooth aur frizz-free ho gaye ki yaqeen nahi ho raha. Professional team aur genuine imported products use karte hain. ${businessName} pe trust kiya ja sakta hai!`,
-      ];
-    } else if (cat.includes('real') || cat.includes('property') || cat.includes('estate')) {
-      variations = [
-        `${businessName} ke saath property purchase karna ekdam hassle-free raha â€” team ne documentation se leke registry tak har cheez transparently handle ki. ${city} mein trusted property dealers dhundh rahe ho toh yahi aao!`,
-        `Pehli baar property khareed raha tha, bohot ghbrahat thi â€” lekin ${businessName} ki team ne har legal step ittne clearly samjhaya ki confidence aa gaya. RERA approved options bhi the, bilkul fair pricing mein.`,
-        `Site visit se leke possession tak, ${businessName} ne har waqt prompt response diya. Koi hidden charge nahi, koi pressure nahi. Sach mein honest property consultants hain ${city} mein. Highly recommend!`,
-        `${businessName} ne humara 2BHK ka sapna poora kiya! Budget ke andar sahi location mein flat dilaya, loan assistance bhi full kiya. Professional team aur genuine documentation process. Bahut shukriya!`,
-        `Property market mein bahut fraud hota hai, isliye ${businessName} jaisa transparent dealer milna rare hai. Unki team ne poori jaankari di, koi pressure nahi, aur handing over bhi time par hui. Truly reliable!`,
-      ];
-    } else if (cat.includes('clinic') || cat.includes('dental') || cat.includes('doctor') || cat.includes('hospital')) {
-      variations = [
-        `${businessName} mein doctor ne bohot patiently saari baat suni aur diagnosis clearly explain ki. Treatment ke baad dard mein turant relief mili. Clinic ekdam sterile aur hygienic thi. Best clinic in ${city}!`,
-        `Root canal se darr raha tha, lekin ${businessName} ke doctor ne itna gently kiya ki almost painless raha! Waiting time bhi minimal tha aur staff reassuring tha. Definitely recommend karunga!`,
-        `${city} mein ${businessName} jaisa caring aur professional clinic dhundna mushkil hai. Doctor ne treatment ka har step explain kiya, charges bhi transparent the. Mera family ka trusted clinic ban gaya hai!`,
-        `Bachche ka dental checkup karwaya â€” doctor ne children ke saath bahut patience se deal kiya, child bilkul comfortable raha. Clean clinic, no extra charges, quick results. Highly recommended for families!`,
-        `Emergency mein ${businessName} gaye the â€” response speed amazing thi, doctor immediately available tha. Treatment effective raha, relief jaldi mili. Crisis mein aisa reliable clinic hona bahut sukoon deta hai.`,
-      ];
-    } else {
-      variations = [
-        `${businessName} ke saath bahut positive experience raha ${city} mein. Team responsive, professional, aur genuine thi â€” kaam time par aur bina kisi excuse ke complete kiya. Highly recommended!`,
-        `${businessName} ki service quality aur staff ka behaviour dono lajawaab hain. Fair pricing aur transparent dealing â€” exactly jo ek trustworthy business mein hona chahiye. Will definitely return!`,
-        `${city} mein ${businessName} ko choose karna best decision tha. Poora kaam smoothly aur professionally handle kiya unhone. Koi complaint nahi, sab expectations se better tha!`,
-        `Genuine aur reliable team hai ${businessName} ki â€” unhone hamare requirements ko samjha aur accordingly deliver kiya. Bilkul satisfied hoon. Friends ko bhi zaroor refer karunga!`,
-        `First time aya tha ${businessName} â€” aur confidence hai ki last nahi hoga. Service first class hai, staff helpful aur courteous hai. ${city} mein best in their category!`,
-      ];
-    }
-  } else if (language === 'hindi') {
-    if (cat.includes('restaurant') || cat.includes('cafe') || cat.includes('food') || cat.includes('dhaba')) {
-      variations = [
-        `${businessName} à¤•à¤¾ à¤–à¤¾à¤¨à¤¾ à¤à¤•à¤¦à¤® à¤¤à¤¾à¤œà¤¼à¤¾ à¤”à¤° à¤²à¤¾à¤œà¤µà¤¾à¤¬ à¤¥à¤¾ â€” à¤¦à¤¾à¤² à¤®à¤–à¤¨à¥€ à¤‡à¤¤à¤¨à¥€ à¤•à¥à¤°à¥€à¤®à¥€ à¤”à¤° à¤®à¤¸à¤¾à¤²à¥‡à¤¦à¤¾à¤° à¤¥à¥€ à¤•à¤¿ à¤®à¤œà¤¼à¤¾ à¤† à¤—à¤¯à¤¾! à¤¸à¥‡à¤µà¤¾ à¤­à¥€ à¤¬à¤¹à¥à¤¤ à¤¤à¥‡à¤œà¤¼ à¤”à¤° à¤µà¤¿à¤¨à¤®à¥à¤° à¤°à¤¹à¥€à¥¤ ${city} à¤®à¥‡à¤‚ à¤œà¤¼à¤°à¥‚à¤° à¤†à¤¨à¤¾ à¤šà¤¾à¤¹à¤¿à¤à¥¤`,
-        `à¤ªà¤°à¤¿à¤µà¤¾à¤° à¤•à¥‡ à¤¸à¤¾à¤¥ à¤—à¤ à¤¥à¥‡ ${businessName} â€” à¤¹à¤° à¤¡à¤¿à¤¶ perfectly spiced à¤¥à¥€, portions à¤­à¤°à¤ªà¥‚à¤° à¤¥à¥‡, à¤”à¤° à¤®à¤¾à¤¹à¥Œà¤² à¤¬à¤¹à¥à¤¤ cozy à¤¥à¤¾à¥¤ à¤¸à¤š à¤®à¥‡à¤‚ à¤¶à¤¾à¤¨à¤¦à¤¾à¤° dining experience!`,
-        `${businessName} à¤®à¥‡à¤‚ ingredients à¤•à¥€ à¤¤à¤¾à¤œà¤¼à¤—à¥€ à¤¸à¤¾à¤«à¤¼ à¤à¤²à¤•à¤¤à¥€ à¤¹à¥ˆ â€” à¤˜à¤° à¤œà¥ˆà¤¸à¤¾ à¤¸à¥à¤µà¤¾à¤¦ à¤”à¤° à¤‡à¤¤à¤¨à¥€ à¤…à¤šà¥à¤›à¥€ service! ${city} à¤•à¥‡ best restaurants à¤®à¥‡à¤‚ à¤¸à¥‡ à¤à¤• à¤¹à¥ˆà¥¤`,
-      ];
-    } else if (cat.includes('salon') || cat.includes('spa') || cat.includes('beauty')) {
-      variations = [
-        `${businessName} à¤®à¥‡à¤‚ à¤¬à¤¾à¤² à¤•à¤Ÿà¤µà¤¾à¤ â€” stylist à¤¨à¥‡ à¤à¤•à¤¦à¤® à¤§à¥à¤¯à¤¾à¤¨ à¤¸à¥‡ à¤¸à¥à¤¨à¤¾ à¤”à¤° exactly à¤µà¥ˆà¤¸à¤¾ à¤¹à¥€ cut à¤•à¤¿à¤¯à¤¾ à¤œà¥‹ à¤šà¤¾à¤¹à¤¿à¤ à¤¥à¤¾à¥¤ à¤¬à¤¾à¤² treat à¤•à¥‡ à¤¬à¤¾à¤¦ à¤¬à¤¿à¤²à¥à¤•à¥à¤² silky à¤”à¤° shiny à¤¹à¥ˆà¤‚! ${city} à¤®à¥‡à¤‚ best salon!`,
-        `Facial à¤•à¥‡ à¤¬à¤¾à¤¦ skin à¤‡à¤¤à¤¨à¥€ glow à¤•à¤° à¤°à¤¹à¥€ à¤¹à¥ˆ à¤œà¥ˆà¤¸à¥‡ à¤¨à¤ˆ à¤¹à¥‹ à¤—à¤ˆ à¤¹à¥‹! ${businessName} à¤®à¥‡à¤‚ premium products use à¤¹à¥‹à¤¤à¥‡ à¤¹à¥ˆà¤‚ à¤”à¤° staff à¤¬à¤¹à¥à¤¤ professional à¤¹à¥ˆà¥¤ à¤…à¤¬ à¤¯à¤¹à¥€ à¤®à¥‡à¤°à¤¾ favourite salon à¤¹à¥ˆà¥¤`,
-        `Head massage à¤‡à¤¤à¤¨à¤¾ relaxing à¤¥à¤¾ à¤•à¤¿ à¤¸à¤¾à¤°à¥€ à¤¥à¤•à¤¾à¤¨ à¤¦à¥‚à¤° à¤¹à¥‹ à¤—à¤ˆà¥¤ ${businessName} à¤•à¤¾ à¤®à¤¾à¤¹à¥Œà¤² à¤¬à¤¹à¥à¤¤ clean à¤”à¤° à¤¸à¥à¤•à¥‚à¤¨à¤¦à¥‡à¤¹ à¤¹à¥ˆà¥¤ Highly recommended!`,
-      ];
-    } else {
-      variations = [
-        `${city} à¤®à¥‡à¤‚ ${businessName} à¤•à¥‡ à¤¸à¤¾à¤¥ à¤¬à¤¹à¥à¤¤ à¤¹à¥€ à¤¸à¥à¤–à¤¦ à¤”à¤° à¤¸à¤‚à¤¤à¥‹à¤·à¤œà¤¨à¤• à¤…à¤¨à¥à¤­à¤µ à¤°à¤¹à¤¾à¥¤ à¤•à¤°à¥à¤®à¤šà¤¾à¤°à¤¿à¤¯à¥‹à¤‚ à¤•à¤¾ à¤µà¥à¤¯à¤µà¤¹à¤¾à¤° à¤¬à¤¹à¥à¤¤ à¤µà¤¿à¤¨à¤®à¥à¤° à¤¹à¥ˆ à¤”à¤° à¤¸à¥‡à¤µà¤¾ à¤‰à¤¤à¥à¤•à¥ƒà¤·à¥à¤Ÿ à¤¹à¥ˆà¥¤ à¤…à¤µà¤¶à¥à¤¯ à¤…à¤¨à¥à¤¶à¤‚à¤¸à¤¾ à¤•à¤°à¥‚à¤‚à¤—à¤¾!`,
-        `à¤¯à¤¹à¤¾à¤ à¤•à¥€ à¤¸à¥‡à¤µà¤¾ à¤”à¤° à¤—à¥à¤£à¤µà¤¤à¥à¤¤à¤¾ à¤µà¤¾à¤¸à¥à¤¤à¤µ à¤®à¥‡à¤‚ à¤¬à¤¹à¥à¤¤ à¤…à¤šà¥à¤›à¥€ à¤¹à¥ˆà¥¤ à¤¸à¤¾à¤°à¤¾ à¤•à¤¾à¤® à¤¸à¤®à¤¯ à¤ªà¤° à¤”à¤° à¤ªà¥‚à¤°à¥€ à¤ˆà¤®à¤¾à¤¨à¤¦à¤¾à¤°à¥€ à¤¸à¥‡ à¤¹à¥à¤†à¥¤ à¤¬à¤¹à¥à¤¤ à¤¬à¤¢à¤¼à¤¿à¤¯à¤¾ à¤…à¤¨à¥à¤­à¤µ!`,
-        `à¤¬à¤¹à¥à¤¤ à¤¹à¥€ à¤µà¤¿à¤¶à¥à¤µà¤¸à¤¨à¥€à¤¯ à¤”à¤° à¤ªà¤¾à¤°à¤¦à¤°à¥à¤¶à¥€ à¤¸à¥‡à¤µà¤¾à¥¤ ${businessName} à¤•à¥€ à¤ªà¥‚à¤°à¥€ à¤Ÿà¥€à¤® à¤•à¤¾ à¤¬à¤¹à¥à¤¤-à¤¬à¤¹à¥à¤¤ à¤§à¤¨à¥à¤¯à¤µà¤¾à¤¦à¥¤`,
-        `${city} à¤®à¥‡à¤‚ à¤¸à¤¬à¤¸à¥‡ à¤­à¤°à¥‹à¤¸à¥‡à¤®à¤‚à¤¦ à¤œà¤—à¤¹à¥¤ à¤¸à¥à¤Ÿà¤¾à¤« à¤¬à¤¹à¥à¤¤ à¤¹à¥€ à¤ªà¥‡à¤¶à¥‡à¤µà¤° à¤¹à¥ˆ à¤”à¤° à¤•à¤¾à¤® à¤¬à¤¹à¥à¤¤ à¤¸à¤«à¤¾à¤ˆ à¤¸à¥‡ à¤•à¤¿à¤¯à¤¾ à¤—à¤¯à¤¾à¥¤`,
-      ];
-    }
-  }
-
-
-  // Filter out any templates that were used within the rotation cooldown period
-  const available = variations.filter((v) => {
-    const norm = v.trim().toLowerCase().replace(/[^\w\s]/g, '');
-    return !recentNormalized.has(norm);
+  const chosenDraft = buildCombinatorialFallback({
+    businessName,
+    category,
+    city,
+    locality,
+    reviewKeywords,
+    language,
+    recentDraftsList,
   });
-
-  const pool = available.length > 0 ? available : variations;
-  const randomIndex = Math.floor(Math.random() * pool.length);
-  const chosenDraft = pool[randomIndex];
 
   return {
     reviewText: chosenDraft,
     characterCount: chosenDraft.length,
-    providerUsed: 'natural_human_pool',
+    providerUsed: 'combinatorial_human_pool',
     language,
   };
 }

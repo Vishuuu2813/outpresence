@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Copy, ExternalLink, Languages, Loader2, RefreshCw, ShieldCheck, Sparkles, Star, X } from 'lucide-react';
 import { api } from '@/lib/client/api.js';
 import { getVisitorFingerprint, trackEvent } from '@/lib/client/analytics.js';
@@ -25,6 +25,7 @@ export function ReviewAssistantModal({ business, config = {}, hideTriggerButton 
   const [copied, setCopied] = useState(false);
   const [openedGoogle, setOpenedGoogle] = useState(false);
   const [error, setError] = useState('');
+  const seenDraftsRef = useRef([]);
 
   const allowedLanguages =
     Array.isArray(business?.reviewSettings?.languages) && business.reviewSettings.languages.length > 0
@@ -53,18 +54,23 @@ export function ReviewAssistantModal({ business, config = {}, hideTriggerButton 
           forceNew,
           language: targetLang,
           visitorFingerprint: fp,
+          excludeDrafts: seenDraftsRef.current.slice(-30),
         });
+        const nextText = data?.reviewText || '';
+        if (nextText) {
+          seenDraftsRef.current = [...seenDraftsRef.current, nextText].slice(-40);
+        }
         setDraft(data);
-        setReviewText(data?.reviewText || '');
+        setReviewText(nextText);
         setStatus('ready');
       } catch {
         const city = business?.address?.city || '';
         const place = city ? ` in ${city}` : '';
         const fallback =
           targetLang === 'hindi'
-            ? `${business.name}${place} में बहुत ही बढ़िया अनुभव रहा। स्टाफ बहुत विनम्र है और सेवा बेहतरीन है। 5 स्टार!`
+            ? `${business.name}${place} में बहुत ही बढ़िया अनुभव रहा। स्टाफ विनम्र है और सेवा बेहतरीन है।`
             : targetLang === 'hinglish'
-            ? `${business.name}${place} me experience bohot accha raha. Staff polite hai aur service top quality hai. Definitely recommend!`
+            ? `${business.name}${place} me experience bohot accha raha. Staff polite hai aur service top quality hai. Zaroor visit karein!`
             : `Had a wonderful experience at ${business.name}${place}. Friendly team and great quality service. Highly recommended!`;
         setReviewText(fallback);
         setDraft({ googleReviewUrl: business?.googleReviewUrl });
@@ -127,9 +133,14 @@ export function ReviewAssistantModal({ business, config = {}, hideTriggerButton 
         userFeedback: text,
         ratingHint: 5,
         visitorFingerprint: getVisitorFingerprint(),
+        excludeDrafts: seenDraftsRef.current.slice(-30),
       });
+      const polished = data?.generatedDraft || '';
+      if (polished) {
+        seenDraftsRef.current = [...seenDraftsRef.current, polished].slice(-40);
+      }
       setDraft(data);
-      setReviewText(data?.generatedDraft || '');
+      setReviewText(polished);
       setStatus('ready');
     } catch (err) {
       setStatus('idle');
