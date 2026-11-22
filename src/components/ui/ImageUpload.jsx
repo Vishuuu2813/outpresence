@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image as ImageIcon, Loader2, Upload } from 'lucide-react';
 import { api } from '@/lib/client/api.js';
 import { downscaleImageIfNeeded, formatImageUrl } from '@/lib/client/imageUtils.js';
@@ -16,7 +16,14 @@ export function ImageUpload({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [dragActive, setDragActive] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
+  const [triedProxy, setTriedProxy] = useState(false);
   const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    setImgFailed(false);
+    setTriedProxy(false);
+  }, [value]);
 
   const handleFile = async (rawFile) => {
     if (!rawFile) return;
@@ -30,6 +37,7 @@ export function ImageUpload({
     }
 
     setError('');
+    setImgFailed(false);
     setUploading(true);
 
     try {
@@ -62,13 +70,15 @@ export function ImageUpload({
     }
   };
 
+  const displaySrc = triedProxy ? formatImageUrl(value, true) : formatImageUrl(value, false);
+
   return (
     <div className="w-full space-y-1.5">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <label className="block text-xs font-semibold uppercase tracking-wide text-ink-700">
           {label}
         </label>
-        <div className="flex items-center gap-2 text-[11px]">
+        <div className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[11px]">
           <button
             type="button"
             onClick={() => setMode('upload')}
@@ -107,9 +117,9 @@ export function ImageUpload({
             accept="image/*"
             className="hidden"
             onChange={(e) => {
-              if (e.target.files && e.target.files[0]) {
-                handleFile(e.target.files[0]);
-              }
+              const selected = e.target.files?.[0];
+              e.target.value = '';
+              if (selected) handleFile(selected);
             }}
           />
 
@@ -120,7 +130,7 @@ export function ImageUpload({
               onDragOver={handleDrag}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
-              className={`flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-6 text-center transition-colors ${
+              className={`flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center transition-colors ${
                 dragActive
                   ? 'border-ink-900 bg-ink-50'
                   : 'border-ink-200 bg-white hover:border-ink-400 hover:bg-ink-50/50'
@@ -138,7 +148,7 @@ export function ImageUpload({
                   </div>
                   <div>
                     <p className="text-xs font-bold text-ink-900">
-                      Click to browse or drag & drop image
+                      Click to browse or drag &amp; drop image
                     </p>
                     <p className="mt-0.5 text-[11px] text-ink-500">PNG, JPG, WEBP up to 10 MB</p>
                   </div>
@@ -146,70 +156,74 @@ export function ImageUpload({
               )}
             </div>
           ) : (
-            <div className={`group relative w-full ${aspectRatio} overflow-hidden rounded-2xl border border-ink-200 bg-ink-50`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={formatImageUrl(value)}
-                alt={label || 'Uploaded preview'}
-                className={`h-full w-full ${aspectRatio === 'aspect-square' ? 'bg-white object-contain p-2' : 'object-cover'}`}
-                onError={(e) => {
-                  const formatted = formatImageUrl(value);
-                  if (e.currentTarget.src !== formatted) {
-                    e.currentTarget.src = formatted;
-                    return;
-                  }
-                  e.currentTarget.style.display = 'none';
-                  const fb = e.currentTarget.parentElement?.querySelector('.img-load-fallback');
-                  if (fb) fb.classList.remove('hidden');
-                }}
-              />
-              <div className="img-load-fallback absolute inset-0 z-10 hidden flex-col items-center justify-center bg-amber-50/95 p-3 text-center text-amber-900">
-                <ImageIcon className="mb-1 h-6 w-6 text-amber-600 opacity-80" />
-                <p className="text-xs font-bold text-amber-900">Preview link failed to load</p>
-                <p className="mt-0.5 max-w-[200px] truncate text-[10px] text-amber-700" title={value}>
-                  {value}
-                </p>
-                <div className="mt-2 flex items-center gap-2">
+            <div key={value} className={`group relative w-full ${aspectRatio} overflow-hidden rounded-2xl border border-ink-200 bg-ink-50`}>
+              {!imgFailed ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={displaySrc}
+                  alt={label || 'Uploaded preview'}
+                  className={`h-full w-full ${aspectRatio === 'aspect-square' ? 'bg-white object-contain p-2' : 'object-cover'}`}
+                  onError={() => {
+                    if (!triedProxy && value.startsWith('http') && !value.includes('/uploads/')) {
+                      setTriedProxy(true);
+                      return;
+                    }
+                    setImgFailed(true);
+                  }}
+                />
+              ) : (
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-amber-50/95 p-3 text-center text-amber-900">
+                  <ImageIcon className="mb-1 h-5 w-5 text-amber-600 opacity-80" />
+                  <p className="text-[11px] font-bold leading-tight text-amber-900">
+                    Preview link unavailable
+                  </p>
+                  <p className="mt-0.5 max-w-[165px] truncate text-[10px] text-amber-700" title={value}>
+                    {value}
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="whitespace-nowrap rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-700"
+                    >
+                      Upload New
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onChange('')}
+                      className="whitespace-nowrap rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
+                    >
+                      Clear
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {!imgFailed && (
+                <div className="absolute inset-0 z-20 flex items-center justify-center gap-2 bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-700"
+                    className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-ink-900 shadow hover:bg-ink-50"
                   >
-                    Upload File
+                    Change
                   </button>
                   <button
                     type="button"
                     onClick={() => onChange('')}
-                    className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
+                    className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-red-700"
                   >
-                    Clear
+                    Remove
                   </button>
                 </div>
-              </div>
-
-              <div className="absolute inset-0 z-20 flex items-center justify-center gap-2 bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-ink-900 shadow hover:bg-ink-50"
-                >
-                  Change Image
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onChange('')}
-                  className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-red-700"
-                >
-                  Remove
-                </button>
-              </div>
+              )}
             </div>
           )}
         </div>
       )}
 
-      {error && <p className="text-xs font-medium text-red-600">{error}</p>}
-      {hint && !error && <p className="text-[11px] text-ink-500">{hint}</p>}
+      {hint && <p className="text-[11px] text-ink-400">{hint}</p>}
+      {error && <p className="text-[11px] font-semibold text-rose-600">{error}</p>}
     </div>
   );
 }

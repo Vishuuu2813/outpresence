@@ -504,8 +504,8 @@
     "semantic_hash": ""
   },
   "src/components/admin/pages/AccountsPage.jsx": {
-    "mtime": 1795326952.5747144,
-    "seen": 1795327065.5970407,
+    "mtime": 1795327074.60254,
+    "seen": 1795327413.6121814,
     "ast_hash": "71dbabb1e13b7fa145ba17a7e1554b5a",
     "semantic_hash": ""
   },
@@ -522,9 +522,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/pages/OnboardingPage.jsx": {
-    "mtime": 1795277784.8387668,
-    "seen": 1795320333.758795,
-    "ast_hash": "1ed179e5505618d0e28b135f7d3fa071",
+    "mtime": 1795327354.0956454,
+    "seen": 1795327413.6121893,
+    "ast_hash": "84437e6a218cb3f7f58ba1c7ec31432e",
     "semantic_hash": ""
   },
   "src/components/admin/pages/OverviewPage.jsx": {
@@ -636,9 +636,9 @@
     "semantic_hash": ""
   },
   "src/components/ui/ImageUpload.jsx": {
-    "mtime": 1795251659.9675589,
-    "seen": 1795320333.7589133,
-    "ast_hash": "732e0bb478b1a3d026aa212d162fa475",
+    "mtime": 1795327349.0443602,
+    "seen": 1795327413.6122425,
+    "ast_hash": "d133166d3acd0555fee9d209090944eb",
     "semantic_hash": ""
   },
   "src/components/ui/Input.jsx": {
@@ -786,9 +786,9 @@
     "semantic_hash": ""
   },
   "src/lib/utils/googleProfileScraper.js": {
-    "mtime": 1794907461.547227,
-    "seen": 1795320333.7590492,
-    "ast_hash": "e0e86cbe26d3f7326ecc2271e167c5bc",
+    "mtime": 1795327345.9385054,
+    "seen": 1795327413.6122994,
+    "ast_hash": "19d46d4c05c25648744c471c11be1c12",
     "semantic_hash": ""
   },
   "src/lib/utils/logger.js": {

@@ -769,7 +769,7 @@ export function OnboardingPage() {
           <Panel>
             <PanelHeader icon={ImageIcon} title="Brand Logo, Accent & 1200x630 Cover Banner" />
             <div className="space-y-4 p-5">
-              <div className="grid gap-4 sm:grid-cols-[160px_1fr]">
+              <div className="grid gap-4 sm:grid-cols-[205px_1fr]">
                 <ImageUpload
                   label="Logo (500x500)"
                   value={form.logoUrl}
@@ -888,13 +888,13 @@ export function OnboardingPage() {
                 }
               />
               {createOwner && (
-                <div className="space-y-3 p-5">
+                <form autoComplete="off" onSubmit={(e) => e.preventDefault()} className="space-y-3 p-5">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Field label="Owner Name">
                       <input className={inputClass} value={owner.name} onChange={(e) => setOwner((p) => ({ ...p, name: e.target.value }))} placeholder="Rajesh Sharma" />
                     </Field>
                     <Field label="Owner Email">
-                      <input type="email" className={inputClass} value={owner.email} onChange={(e) => setOwner((p) => ({ ...p, email: e.target.value }))} placeholder="owner@business.com" />
+                      <input type="email" autoComplete="username" className={inputClass} value={owner.email} onChange={(e) => setOwner((p) => ({ ...p, email: e.target.value }))} placeholder="owner@business.com" />
                     </Field>
                   </div>
                   <div>
@@ -911,6 +911,7 @@ export function OnboardingPage() {
                     <div className="flex items-center gap-1.5">
                       <input
                         type={showOwnerPass ? 'text' : 'password'}
+                        autoComplete="new-password"
                         className={`${inputClass} font-mono`}
                         value={owner.password}
                         onChange={(e) => setOwner((p) => ({ ...p, password: e.target.value }))}
@@ -926,7 +927,7 @@ export function OnboardingPage() {
                       {owner.password && <CopyButton value={owner.password} />}
                     </div>
                   </div>
-                </div>
+                </form>
               )}
             </Panel>
           )}
