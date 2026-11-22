@@ -10,9 +10,7 @@ export default async function sitemap() {
   const now = new Date();
 
   const staticRoutes = [
-    { url: `${origin}/`, lastModified: now, changeFrequency: 'weekly', priority: 1 },
-    { url: `${origin}/login`, lastModified: now, changeFrequency: 'monthly', priority: 0.3 },
-    { url: `${origin}/register`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${origin}/`, lastModified: now, changeFrequency: 'daily', priority: 1.0 },
   ];
 
   try {
@@ -24,8 +22,8 @@ export default async function sitemap() {
       ...businesses.map((business) => ({
         url: `${origin}/p/${business.slug}`,
         lastModified: business.updatedAt || now,
-        changeFrequency: 'weekly',
-        priority: 0.8,
+        changeFrequency: 'daily',
+        priority: 0.85,
       })),
     ];
   } catch (error) {

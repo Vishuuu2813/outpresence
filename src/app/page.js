@@ -10,8 +10,109 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
+import { ENV } from '@/lib/env.js';
 import { BrandLogo } from '@/components/ui/BrandLogo.jsx';
 import { HeroPresenceSimulator, LandingHeader } from '@/components/landing/LandingInteractive.jsx';
+
+export const metadata = {
+  title: {
+    absolute: 'OutPresence — AI Google Review Software, Smart QR Stands & NFC Tap Cards',
+  },
+  description:
+    'Boost local rankings and turn walk-in customers into verified 5-star Google reviews in under 30 seconds with OutPresence QR stands, NFC tap cards, AI review drafting, and live Google Places analytics.',
+  alternates: {
+    canonical: '/',
+  },
+  openGraph: {
+    type: 'website',
+    url: '/',
+    siteName: 'OutPresence',
+    title: 'OutPresence — AI Google Review Software, Smart QR Stands & NFC Tap Cards',
+    description:
+      'Boost local SEO and turn walk-in customers into 5-star Google reviews in under 30 seconds with smart QR stands, NFC cards, and AI review workflows.',
+    images: [{ url: '/icons/og-logo.png', width: 1200, height: 630, alt: 'OutPresence Platform' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'OutPresence — AI Google Review Software, Smart QR Stands & NFC Tap Cards',
+    description:
+      'Custom QR acrylic stands, Web NFC tap cards, AI review drafting, and Google Places analytics for local businesses.',
+    images: ['/icons/og-logo.png'],
+  },
+};
+
+const FAQS = [
+  {
+    q: 'How does OutPresence help local businesses get more 5-star Google reviews?',
+    a: 'Customers simply tap an NFC card or scan the QR stand at your counter, select a couple of highlights they enjoyed, copy an AI-crafted personal review draft, and post straight to Google Maps in under 30 seconds.',
+  },
+  {
+    q: 'Do printed QR stands and NFC tap cards expire if business details change?',
+    a: 'No. Every stand and NFC card uses a permanent hardware route paired to your OutPresence profile, so hours, menus, branding, and destination links update live without reprinting.',
+  },
+  {
+    q: 'Can we design custom stands with our client’s brand logo first and assign QR codes later?',
+    a: 'Yes. The built-in Card Studio lets you upload logos with 1-click background removal, generate full-bleed print backgrounds from AI prompts, preview 3D mockups, export A4 bulk print PDFs, and assign physical QR IDs afterward.',
+  },
+  {
+    q: 'Does OutPresence sync Google Places ratings and draft owner replies?',
+    a: 'Yes. Connect a Google Place ID to display verified ratings and recent customer reviews live on your public profile, and generate empathetic AI replies inside your dashboard.',
+  },
+];
+
+function homeJsonLd() {
+  const origin = ENV.APP_URL.replace(/\/+$/, '');
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Organization',
+        '@id': `${origin}/#organization`,
+        name: 'OutPresence',
+        url: origin,
+        logo: `${origin}/icons/icon-512x512.png`,
+        description:
+          'Local reputation infrastructure combining custom QR stands, NFC tap cards, AI Google review drafting, and multi-tenant analytics.',
+      },
+      {
+        '@type': 'WebSite',
+        '@id': `${origin}/#website`,
+        url: origin,
+        name: 'OutPresence',
+        publisher: { '@id': `${origin}/#organization` },
+        inLanguage: 'en',
+      },
+      {
+        '@type': 'SoftwareApplication',
+        name: 'OutPresence',
+        applicationCategory: 'BusinessApplication',
+        operatingSystem: 'Web, Android Chrome Web NFC, iOS',
+        url: origin,
+        publisher: { '@id': `${origin}/#organization` },
+        description:
+          'AI Google review management software with custom QR acrylic stands, Web NFC tap card writer, public business profiles, and real-time conversion analytics.',
+        featureList: [
+          'AI Customer Google Review Assistant',
+          'Custom 4x6 Stand & CR80 PVC Card Studio with Logo Background Remover',
+          'Permanent Bulk QR Registry & Android Chrome Web NFC Tag Writer',
+          'Live Google Places Sync & AI Owner Reply Generator',
+          '3D Table Stand Mockup Preview & A4 Print Sheet PDF Export',
+        ],
+      },
+      {
+        '@type': 'FAQPage',
+        mainEntity: FAQS.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.a,
+          },
+        })),
+      },
+    ],
+  };
+}
 
 const PLATFORM_CARDS = [
   {
@@ -66,6 +167,10 @@ const WORKFLOW_STEPS = [
 export default function LandingPage() {
   return (
     <div className="min-h-screen overflow-x-hidden bg-white text-ink-900">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd()) }}
+      />
       <LandingHeader />
 
       {/* Hero Section */}
@@ -241,8 +346,33 @@ export default function LandingPage() {
         </ol>
       </section>
 
+      {/* FAQ Section (Rich Results SEO) */}
+      <section id="faq" className="border-t border-ink-100 bg-[#f8fafc] py-16 sm:py-20">
+        <div className="mx-auto w-full max-w-6xl px-4 sm:px-8">
+          <div className="max-w-2xl">
+            <h2 className="text-2xl font-bold tracking-[-0.025em] text-ink-900 sm:text-3xl">
+              Frequently asked questions
+            </h2>
+            <p className="mt-2 text-sm text-ink-600 sm:text-base">
+              Everything teams ask before launching QR stands, NFC cards, and AI Google review flows.
+            </p>
+          </div>
+          <div className="mt-8 grid gap-4 md:grid-cols-2">
+            {FAQS.map((item) => (
+              <div
+                key={item.q}
+                className="rounded-2xl border border-ink-200/85 bg-white p-5 shadow-2xs"
+              >
+                <h3 className="text-sm font-bold text-ink-900 sm:text-base">{item.q}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-600">{item.a}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* CTA Banner */}
-      <section id="launch" className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-8 sm:pb-24">
+      <section id="launch" className="mx-auto w-full max-w-6xl px-4 pb-16 pt-16 sm:px-8 sm:pb-24">
         <div className="relative overflow-hidden rounded-3xl bg-ink-900 px-6 py-12 text-center text-white shadow-xl sm:px-12 sm:py-16">
           <div
             aria-hidden="true"

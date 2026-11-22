@@ -102,9 +102,9 @@
     "semantic_hash": ""
   },
   "src/app/(auth)/register/page.js": {
-    "mtime": 1794973399.2089126,
-    "seen": 1795320333.758388,
-    "ast_hash": "40b2ce55ef7fc2d271ea3a791508be62",
+    "mtime": 1795325092.2539766,
+    "seen": 1795325232.1093004,
+    "ast_hash": "cee6e3ac6ed1d5e2519f2a0d0ec3c196",
     "semantic_hash": ""
   },
   "src/app/(dashboard)/dashboard/analytics/page.js": {
@@ -432,9 +432,9 @@
     "semantic_hash": ""
   },
   "src/app/layout.js": {
-    "mtime": 1795278124.7806544,
-    "seen": 1795320333.7587147,
-    "ast_hash": "5c6dd1e8d2622bfd52548b0b1a51f5cd",
+    "mtime": 1795325085.656881,
+    "seen": 1795325232.1096606,
+    "ast_hash": "73db345fa15387f541a4fe34332f157c",
     "semantic_hash": ""
   },
   "src/app/not-found.js": {
@@ -444,15 +444,15 @@
     "semantic_hash": ""
   },
   "src/app/p/[slug]/page.js": {
-    "mtime": 1795252728.6102693,
-    "seen": 1795320333.7587264,
-    "ast_hash": "141d157e88c912e5958e2ff3ccb52172",
+    "mtime": 1795325095.5335722,
+    "seen": 1795325232.1096864,
+    "ast_hash": "44d4ea0e956c8671042dc99a5476b437",
     "semantic_hash": ""
   },
   "src/app/page.js": {
-    "mtime": 1795324778.4458978,
-    "seen": 1795324912.4525447,
-    "ast_hash": "bf48ad6197a6289ecd8ae44d7a41d8bf",
+    "mtime": 1795325116.8736558,
+    "seen": 1795325232.1096919,
+    "ast_hash": "f3997321c6af3e44c02dd313a10ee92c",
     "semantic_hash": ""
   },
   "src/app/r/[slug]/route.js": {
@@ -468,9 +468,9 @@
     "semantic_hash": ""
   },
   "src/app/sitemap.js": {
-    "mtime": 1794972394.5948856,
-    "seen": 1795320333.758747,
-    "ast_hash": "35bb1929c7dca085ea86ed8e6b5f59df",
+    "mtime": 1795325089.244166,
+    "seen": 1795325232.1097083,
+    "ast_hash": "ed97e3bc001f53217dc7c53af392e49f",
     "semantic_hash": ""
   },
   "src/components/admin/AdminSidebar.jsx": {
@@ -1185,6 +1185,12 @@
     "mtime": 1795323392.0499048,
     "seen": 1795323504.3718874,
     "ast_hash": "1598347cc65662be656c354e92edcf10",
+    "semantic_hash": ""
+  },
+  "src/app/login/layout.js": {
+    "mtime": 1795325082.41084,
+    "seen": 1795325232.1096673,
+    "ast_hash": "857a00e6471f767f7ea7e4808fdb3c5c",
     "semantic_hash": ""
   },
   "package-lock.json": {
