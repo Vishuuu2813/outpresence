@@ -102,8 +102,8 @@
     "semantic_hash": ""
   },
   "src/app/(auth)/login/page.js": {
-    "mtime": 1795321003.9102104,
-    "seen": 1795321052.388765,
+    "mtime": 1795321800.1454146,
+    "seen": 1795323217.7528646,
     "ast_hash": "6ed05ac2186b3bec5607b98b7582c6c2",
     "semantic_hash": ""
   },
@@ -552,21 +552,21 @@
     "semantic_hash": ""
   },
   "src/components/admin/pages/StudioPage.jsx": {
-    "mtime": 1795320946.5437126,
-    "seen": 1795321052.3889523,
-    "ast_hash": "5a1eb5ab2d5d32f3916be71a716d399a",
+    "mtime": 1795323105.4702022,
+    "seen": 1795323217.7533615,
+    "ast_hash": "d5c126f09aff765c07d88c2d7ae3cf24",
     "semantic_hash": ""
   },
   "src/components/auth/AuthProvider.jsx": {
-    "mtime": 1795321001.4767873,
-    "seen": 1795321052.3889546,
+    "mtime": 1795321800.2411542,
+    "seen": 1795323217.7533681,
     "ast_hash": "0d8c7fb377b524e66162dfe0b87a9378",
     "semantic_hash": ""
   },
   "src/components/card-studio/StandPatterns.jsx": {
-    "mtime": 1795279743.5711966,
-    "seen": 1795320333.7588365,
-    "ast_hash": "3d5e8c7c1263655a223fdcb78960b630",
+    "mtime": 1795322945.7549877,
+    "seen": 1795323217.7533865,
+    "ast_hash": "f04caa28178fb66e228b93d5c3b695b9",
     "semantic_hash": ""
   },
   "src/components/dashboard/Sidebar.jsx": {
