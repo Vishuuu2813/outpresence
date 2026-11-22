@@ -104,7 +104,7 @@ export const DEFAULT_THEME_TEMPLATES = [
   --btn-primary-bg: #0057E7;
   --btn-primary-text: #FFFFFF;
 }
-* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
 body { background-color: var(--canvas); color: var(--text-primary); line-height: 1.5; -webkit-font-smoothing: antialiased; }
 .page-shell { max-width: 640px; margin: 0 auto; min-height: 100vh; padding: 24px 16px 48px; }
 .top-nav { padding-bottom: 20px; }
@@ -191,12 +191,12 @@ body { background: var(--luxe-bg); color: #F5F5F5; font-family: -apple-system, s
 .luxe-cover { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.85); }
 .luxe-meta { padding: 30px 24px 10px; text-align: center; }
 .luxe-kicker { font-size: 11px; letter-spacing: 0.2em; color: var(--luxe-gold); font-weight: 700; text-transform: uppercase; }
-.luxe-title { font-family: Georgia, serif; font-size: 36px; margin: 10px 0 6px; color: #FFF; font-weight: 700; }
-.luxe-sub { color: #A3A3A3; font-size: 15px; font-style: italic; }
+.luxe-title { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 32px; margin: 10px 0 6px; color: #FFF; font-weight: 800; letter-spacing: -0.025em; }
+.luxe-sub { color: #A3A3A3; font-size: 15px; }
 .luxe-main { padding: 24px; display: flex; flex-direction: column; gap: 24px; }
 .luxe-gold-card { background: var(--luxe-card); border: 1px solid var(--luxe-gold); border-radius: 16px; padding: 32px 24px; text-align: center; }
 .luxe-badge { display: inline-block; font-size: 10px; letter-spacing: 0.15em; color: var(--luxe-gold); border: 1px solid var(--luxe-gold); padding: 4px 12px; border-radius: 30px; margin-bottom: 12px; }
-.luxe-heading { font-family: Georgia, serif; font-size: 22px; color: #FFFFFF; margin-bottom: 8px; }
+.luxe-heading { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; font-size: 22px; font-weight: 700; color: #FFFFFF; margin-bottom: 8px; }
 .luxe-desc { color: #A3A3A3; font-size: 13px; max-width: 480px; margin: 0 auto 20px; }
 .fuserank-review-btn, .fuseone-review-btn { background: linear-gradient(135deg, #D4AF37 0%, #AA820A 100%); color: #000; font-weight: 700; font-size: 13px; padding: 14px 28px; border-radius: 30px; border: none; cursor: pointer; text-transform: uppercase; letter-spacing: 0.05em; }
 .luxe-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
@@ -371,7 +371,7 @@ export const AVAILABLE_TEMPLATE_TOKENS = [
 export function generateAiPrompt(businessData = {}) {
   const name = businessData.name?.trim() || '[Business Name]';
   const category = businessData.category?.trim() || 'local_business';
-  const tagline = businessData.tagline?.trim() || '[Tagline or Motto]';
+  const tagline = businessData.tagline?.trim() || '[Short Brand Tagline]';
   const description = businessData.description?.trim() || '[Brief description of what makes this business special]';
   const phone = businessData.phone?.trim() || '';
   const whatsapp = businessData.whatsapp?.trim() || '';
@@ -382,57 +382,67 @@ export function generateAiPrompt(businessData = {}) {
   const email = businessData.email?.trim() || '';
   const instagram = businessData.instagram?.trim() || '';
 
-  return `You are a Principal Brand Designer and Senior Frontend Engineer crafting a bespoke, editorial mobile-first business profile mini-site (inspired by Apple Retail, Stripe Press, Monocle, and Aesop — never generic SaaS cards).
+  return `Build a crisp, modern, mobile-first public business profile mini-site for "${name}" (${category}).
+Return 3 SEPARATE raw code blocks ready to paste directly into OutPresence Studio:
+1) HTML (inner body markup ONLY — do NOT include <html>, <head>, <body>, or <style> tags)
+2) CSS (pure CSS rules ONLY — do NOT wrap in <style>...</style> tags or use @import url(...); Google Fonts Plus Jakarta Sans & Inter are already pre-loaded in <head>)
+3) JAVASCRIPT (optional vanilla JS ONLY — do NOT wrap in <script>...</script> tags)
 
-### Live Business Brief & Token Bindings
-- Brand Name: ${name} -> render via {{business_name}}
-- Category / Vertical: ${category} -> render via {{category}}
-- Positioning Tagline: ${tagline} -> render via {{tagline}}
-- Story & Specialty: ${description} -> render via {{description}}
-- Accent Color: {{accent_color}} (use tastefully as subtle rule/underline/pill border highlights, never loud gradients)
-- Calling Phone: ${phone || 'via {{phone}}'} -> link with {{phone_link}}
-- WhatsApp Direct: ${whatsapp || 'via {{whatsapp}}'} -> link with {{whatsapp_link}}
-- Address & Navigation: ${address || 'via {{address}}'} -> Maps URL {{maps_link}}
-- Google Review Portal: ${reviewUrl || 'via {{google_review_url}}'}
-${website ? `- Official Website: ${website} -> {{website}}\n` : ''}${email ? `- Business Email: ${email} -> {{email_link}}\n` : ''}${instagram ? `- Instagram: ${instagram} -> {{instagram}}\n` : ''}
-### Typography & Visual System (Strictly Required)
-1. Import Google Fonts in <style>: \`@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap');\`
-   - Headings: \`'Instrument Serif', Georgia, serif\` or \`'Plus Jakarta Sans', sans-serif\` with tight optical tracking (-0.025em).
-   - Metadata / labels / address codes: \`'JetBrains Mono', monospace\` uppercase 11px tracked out.
-2. Surface & Color Rules:
-   - Ultra-clean LIGHT CANVAS ONLY (#FFFFFF cards on #F7F7F5 warm architectural stone background, deep ink typography #111827, muted slate #52525B).
-   - Crisp 1px architectural hairline borders (#E5E7EB), zero heavy drop-shadows, zero neon glows, ZERO gradients anywhere.
-   - ZERO emojis in any heading, button, badge, or list. Use bespoke thin-stroke inline SVGs only.
-3. Layout & Mobile Ergonomics:
-   - Single centered column \`max-width: 600px\`, fluid padding \`16px\`, \`overflow-x: hidden\`.
-   - Every tap target (WhatsApp, Call, Directions, Review CTA) must be minimum \`48px\` tall with subtle active press state.
-   - Adapt sections intelligently to the **${category}** vertical (e.g., Restaurant: signature offerings + hygiene/freshness pillars + hours; Real Estate: verified titles/RERA assurance + site visit booking; Salon/Clinic: signature treatments + appointment concierge; Retail/Gym: membership/collection highlights).
+### Business Details & Required Dynamic Tokens
+Keep these EXACT {{double_brace}} tokens wherever data belongs:
+- Brand Name: "${name}" -> {{business_name}}
+- Category: "${category}" -> {{category}}
+- Tagline: "${tagline}" -> {{tagline}}
+- About / Story: "${description}" -> {{description}}
+- Brand Logo URL: {{logo}} (always hide gracefully with onerror="this.style.display='none'" if empty)
+- Cover Banner URL: {{cover_image}}
+- Accent Color Hex: {{accent_color}}
+- Phone: ${phone || '{{phone}}'} -> link href="{{phone_link}}"
+- WhatsApp: ${whatsapp || '{{whatsapp}}'} -> link href="{{whatsapp_link}}"
+- Address: ${address || '{{address}}'} -> Directions href="{{maps_link}}"
+- Google Rating: {{google_rating}} · Review Count: {{google_review_count}} -> Google Review href="{{google_review_url}}"
+${website ? `- Website: ${website} -> {{website}}\n` : ''}${email ? `- Email: ${email} -> {{email_link}}\n` : ''}${instagram ? `- Instagram: ${instagram} -> {{instagram}}\n` : ''}- Powered By Logo: {{outpresence_logo}}
+- Primary AI Review CTA: MUST render {{review_assistant_button}} inside the featured review section!
 
-### Required Interactive Modules & Conversion Funnel
-1. **Top Editorial Header & Graceful Hero Media**:
-   - Display category kicker + live Open/Closed status pill (calculated in JS), bold business title \`{{business_name}}\`, italic/soft \`{{tagline}}\`, and conditional logo \`{{logo}}\` (hide gracefully via JS \`onerror\` if empty so no broken image icon ever appears).
-   - Crisp 16:9 architectural photo frame for \`{{cover_image}}\` (with fallback subtle pattern if empty).
-2. **Centerpiece Google 5-Star Review Portal Card**:
-   - Official 4-color Google 'G' inline SVG + 5 crisp vector gold stars + clear social-proof copy.
-   - Primary CTA MUST render \`{{review_assistant_button}}\` (and any secondary review trigger must have \`data-action="review-assistant"\`).
-   - Also include a subtle secondary link "View existing Google reviews" -> \`{{google_review_url}}\`.
-3. **1-Tap Direct Action Bento Grid**:
-   - 2x2 tactile action buttons with inline SVGs: **WhatsApp Chat** (\`{{whatsapp_link}}\`), **Call Directly** (\`{{phone_link}}\` displaying \`{{phone}}\`), **Get Directions** (\`{{maps_link}}\`), and **Visit Website / Instagram** (\`{{website}}\` or \`{{instagram}}\`, auto-hidden in JS if empty).
-4. **Story, Category Highlights & Interactive Operating Hours**:
-   - Editorial \`{{description}}\` narrative + 3 restrained trust pillars tailored to \`${category}\`.
-   - Address block displaying \`{{address}}\` with a **1-click "Copy Address"** button (shows inline "Copied" confirmation toast in JS) + Open in Google Maps link.
-5. **Sticky Mobile Bottom Dock**:
-   - Subtle frosted bottom bar with "Rate 5.0 on Google" CTA (\`data-action="review-assistant"\`) + quick WhatsApp icon button.
+### Typography & Clean Visual System (Strictly Normal Sans Fonts)
+1. Fonts: Use 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif ONLY. NEVER use Instrument Serif, cursive fonts, or heavy display serifs. Headings bold (700/800) with -0.02em letter spacing; body 14-15px #334155 with 1.6 line-height.
+2. Clean Light Design: Crisp #FFFFFF cards on #F8FAFC light canvas with subtle 1px solid #E2E8F0 borders, dark slate text #0F172A, and restrained accent highlights using {{accent_color}}. No neon glows, no heavy dark gradients, no emojis.
+3. Bulletproof Mobile-First CSS (Must Never Break):
+   - Always start CSS with: *, *::before, *::after { box-sizing: border-box; }
+   - Use responsive container: max-width: 640px; width: 100%; margin: 0 auto; padding: 16px;
+   - Never use fixed widths wider than 100%; constrain images with: max-width: 100%; height: auto; display: block;
+   - Ensure all action buttons (WhatsApp, Call, Directions, Review CTA) have at least 46px tap height and wrap cleanly (flex-wrap: wrap or responsive CSS Grid repeat(auto-fit, minmax(140px, 1fr))) down to 320px screens.
 
-### Dynamic Tokens Available (Keep Exact Double-Braced Syntax)
-{{business_name}}, {{slug}}, {{category}}, {{tagline}}, {{description}}, {{logo}}, {{cover_image}}, {{phone}}, {{phone_link}}, {{whatsapp}}, {{whatsapp_link}}, {{address}}, {{maps_link}}, {{google_maps_url}}, {{google_review_url}}, {{website}}, {{email}}, {{email_link}}, {{instagram}}, {{accent_color}}, {{review_assistant_button}}
+### Sections to Include
+1. Header card with clean logo ({{logo}}), {{category}} badge, {{business_name}}, {{tagline}}, live Google rating pill ({{google_rating}}), and 16:9 {{cover_image}} frame.
+2. Featured Review Card highlighting verified Google Reviews and rendering {{review_assistant_button}}.
+3. 1-Tap Action Buttons Grid (WhatsApp, Call, Directions, Website/Instagram).
+4. About Us ({{description}}) + Address card ({{address}}) with a working 1-click Copy Address JS button.
+5. Minimal Footer featuring {{business_name}} and <img src="{{outpresence_logo}}" alt="OutPresence" /> Powered by OutPresence.
 
-### Output Format
-Return ONLY clean production code split into 3 clearly marked sections:
-<!-- HTML -->
-/* CSS */
-// JAVASCRIPT`;
+Output ONLY the 3 clean sections (HTML, CSS, JAVASCRIPT) without extra commentary.`;
 }
+
+function stripCodeFencesAndTagWrappers(raw = '', tagName = '') {
+  if (!raw || typeof raw !== 'string') return '';
+  let out = raw.trim();
+  // Strip ```lang ... ``` markdown fences
+  out = out.replace(/^```[a-zA-Z0-9_-]*\s*\r?\n?/g, '').replace(/\r?\n?```\s*$/g, '').trim();
+  if (tagName) {
+    const openRe = new RegExp(`^<${tagName}\\b[^>]*>\\s*`, 'i');
+    const closeRe = new RegExp(`\\s*</${tagName}>\\s*$`, 'i');
+    out = out.replace(openRe, '').replace(closeRe, '').trim();
+  }
+  return out;
+}
+
+const GOOGLE_FONTS_LINK_HTML = `<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />`;
+
+const BASE_SAFETY_CSS = `*, *::before, *::after { box-sizing: border-box; }
+html, body { max-width: 100%; overflow-x: hidden; font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+img, svg, video { max-width: 100%; }`;
 
 export function compileThemeHtml({
   htmlTemplate = '',
@@ -461,7 +471,7 @@ export function compileThemeHtml({
   const instagram = business.socialLinks?.instagram || business.instagram || '';
   const website = business.website || '';
   const email = business.email || '';
-  const accentColor = profile.branding?.accentColor || business.accentColor || '#0F172A';
+  const accentColor = profile.branding?.accentColor || business.accentColor || '#1b66f0';
   const outpresenceLogo =
     typeof window !== 'undefined' && window.location?.origin
       ? `${window.location.origin}/logo-transparent.png`
@@ -480,9 +490,16 @@ export function compileThemeHtml({
 
   const reviewBtnHtml = `<button type="button" data-action="review-assistant" class="fuserank-review-btn fuseone-review-btn outpresence-review-btn" id="fuseRankReviewBtn">Write a Genuine Review with AI</button>`;
 
-  let compiledHtml = htmlTemplate || DEFAULT_THEME_TEMPLATES[0].html;
-  let compiledCss = cssStyles || DEFAULT_THEME_TEMPLATES[0].css;
-  let compiledJs = jsScript || '';
+  let compiledHtml = stripCodeFencesAndTagWrappers(htmlTemplate || DEFAULT_THEME_TEMPLATES[0].html);
+  let compiledCss = stripCodeFencesAndTagWrappers(cssStyles || DEFAULT_THEME_TEMPLATES[0].css, 'style');
+  let compiledJs = stripCodeFencesAndTagWrappers(jsScript || '', 'script');
+
+  // Hoist any CSS @import rules to the very top so they are never invalidated by preceding rules
+  const importRules = [];
+  compiledCss = compiledCss.replace(/@import\s+(?:url\([^)]+\)|['"][^'"]+['"])[^;]*;/gi, (match) => {
+    importRules.push(match.trim());
+    return '';
+  });
 
   const replacements = {
     '{{business_name}}': name,
@@ -520,6 +537,11 @@ export function compileThemeHtml({
     compiledJs = compiledJs.split(token).join(value || '');
   }
 
+  // Build resilient final CSS block: hoisted @imports -> base safe box/font defaults -> theme CSS
+  const finalCss = [importRules.join('\n'), BASE_SAFETY_CSS, compiledCss]
+    .filter(Boolean)
+    .join('\n');
+
   compiledHtml = compiledHtml
     .replace(/<script\s+[^>]*src=["'](?:\.\/)?script\.js["'][^>]*>\s*<\/script>/gi, '')
     .replace(/<link\s+[^>]*href=["'](?:\.\/)?style\.css["'][^>]*>/gi, '');
@@ -543,13 +565,15 @@ export function compileThemeHtml({
 
   if (/<!DOCTYPE html>|<html[\s>]/i.test(compiledHtml)) {
     let output = compiledHtml;
-    if (compiledCss.trim()) {
-      if (/<\/head>/i.test(output)) {
-        output = output.replace(/<\/head>/i, `<style>\n${compiledCss}\n</style>\n</head>`);
-      } else {
-        output = `<style>\n${compiledCss}\n</style>\n` + output;
-      }
+    const headInject = `${GOOGLE_FONTS_LINK_HTML}\n<style>\n${finalCss}\n</style>`;
+    if (/<\/head>/i.test(output)) {
+      output = output.replace(/<\/head>/i, `${headInject}\n</head>`);
+    } else if (/<body[\s>]/i.test(output)) {
+      output = output.replace(/<body([\s>])/i, `<head>${headInject}</head><body$1`);
+    } else {
+      output = `${headInject}\n${output}`;
     }
+
     const scripts = `${compiledJs.trim() ? `<script>\n${compiledJs}\n</script>` : ''}${bridgeScript}`;
     if (/<\/body>/i.test(output)) {
       output = output.replace(/<\/body>/i, `${scripts}\n</body>`);
@@ -565,8 +589,9 @@ export function compileThemeHtml({
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${name}</title>
+  ${GOOGLE_FONTS_LINK_HTML}
   <style>
-${compiledCss}
+${finalCss}
   </style>
 </head>
 <body>

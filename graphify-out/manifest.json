@@ -522,8 +522,8 @@
     "semantic_hash": ""
   },
   "src/components/admin/pages/OnboardingPage.jsx": {
-    "mtime": 1795328412.5299907,
-    "seen": 1795328526.2710218,
+    "mtime": 1795328575.2203212,
+    "seen": 1795328814.9257088,
     "ast_hash": "973ff979b1ed687e7894663b1102502d",
     "semantic_hash": ""
   },
@@ -654,9 +654,9 @@
     "semantic_hash": ""
   },
   "src/controllers/adminController.js": {
-    "mtime": 1795278041.3485248,
-    "seen": 1795320333.7589307,
-    "ast_hash": "59b05167cace37770dc1475da9f0e4bb",
+    "mtime": 1795328714.6457229,
+    "seen": 1795328814.9257708,
+    "ast_hash": "5e397a85301d58a68df1f618cb5b3468",
     "semantic_hash": ""
   },
   "src/controllers/analyticsController.js": {
@@ -732,9 +732,9 @@
     "semantic_hash": ""
   },
   "src/lib/client/themeTemplates.js": {
-    "mtime": 1795319955.037249,
-    "seen": 1795320333.7590024,
-    "ast_hash": "ac3998c6790f18e5e1a360176044d419",
+    "mtime": 1795328763.8818455,
+    "seen": 1795328814.925802,
+    "ast_hash": "8f753c52acc6fa3f0536af68f8116ea1",
     "semantic_hash": ""
   },
   "src/lib/date.js": {
