@@ -65,6 +65,13 @@ function generateStrongPassword() {
   return pass;
 }
 
+function buildBusinessLoginEmail(bizName = '') {
+  const handle = String(bizName || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '');
+  return `${handle || 'business'}@outpresence.com`;
+}
+
 const ROUTING_MODES = [
   { id: 'smart_review', label: 'Smart Mini-Site + AI', desc: 'Full business profile & 1-click AI Google review flow' },
   { id: 'direct_google', label: 'Direct Google Review', desc: 'Skip mini-site & jump straight to Google review box' },
@@ -134,7 +141,22 @@ export function OnboardingPage() {
   // Owner Credentials (Create Mode)
   const [createOwner, setCreateOwner] = useState(true);
   const [owner, setOwner] = useState({ name: '', email: '', password: '' });
+  const [ownerManualEdit, setOwnerManualEdit] = useState(false);
   const [showOwnerPass, setShowOwnerPass] = useState(false);
+
+  const handleCreateLoginDetails = useCallback(
+    ({ regeneratePassword = true, bizNameOverride } = {}) => {
+      const bizName = (bizNameOverride ?? form.name ?? '').trim();
+      setCreateOwner(true);
+      setOwnerManualEdit(false);
+      setOwner((prev) => ({
+        name: bizName || prev.name || 'Business Owner',
+        email: buildBusinessLoginEmail(bizName),
+        password: regeneratePassword || !prev.password ? generateStrongPassword() : prev.password,
+      }));
+    },
+    [form.name]
+  );
 
   // Custom HTML / CSS / JS Studio
   const [isCustomDesign, setIsCustomDesign] = useState(true);
@@ -241,8 +263,16 @@ export function OnboardingPage() {
         }
         return next;
       });
+      if (key === 'name' && !isEditMode && createOwner && !ownerManualEdit) {
+        const trimmed = String(value || '').trim();
+        setOwner((prev) => ({
+          name: trimmed,
+          email: trimmed ? buildBusinessLoginEmail(trimmed) : '',
+          password: trimmed ? prev.password || generateStrongPassword() : prev.password,
+        }));
+      }
     },
-    [slugTouched, isEditMode]
+    [slugTouched, isEditMode, createOwner, ownerManualEdit]
   );
 
   async function runScrape(customInput) {
@@ -287,6 +317,9 @@ export function OnboardingPage() {
         website: data.website || '',
       });
       setKeywords(autoKws);
+      if (!isEditMode && createOwner && !ownerManualEdit && data.name) {
+        handleCreateLoginDetails({ regeneratePassword: false, bizNameOverride: data.name });
+      }
       setNotice(`Synced profile details & generated ${autoKws.length} SEO review keywords for "${data.name}".`);
     } catch (err) {
       setError(err.message || 'Could not extract details from Google Maps link.');
@@ -881,20 +914,51 @@ export function OnboardingPage() {
                 title="Client Owner Credentials"
                 description="Provision portal login for the business owner"
                 actions={
-                  <label className="flex items-center gap-2 text-xs font-semibold text-ink-700">
-                    <input type="checkbox" checked={createOwner} onChange={(e) => setCreateOwner(e.target.checked)} className="h-4 w-4 rounded border-ink-300 text-brand-600" />
-                    Enable Owner Login
-                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="brand"
+                      onClick={() => handleCreateLoginDetails({ regeneratePassword: true })}
+                    >
+                      <Wand2 className="h-3.5 w-3.5" /> Create Login Details
+                    </Button>
+                    <label className="flex items-center gap-2 text-xs font-semibold text-ink-700">
+                      <input type="checkbox" checked={createOwner} onChange={(e) => setCreateOwner(e.target.checked)} className="h-4 w-4 rounded border-ink-300 text-brand-600" />
+                      Enable Owner Login
+                    </label>
+                  </div>
                 }
               />
               {createOwner && (
                 <form autoComplete="off" onSubmit={(e) => e.preventDefault()} className="space-y-3 p-5">
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Field label="Owner Name">
-                      <input className={inputClass} value={owner.name} onChange={(e) => setOwner((p) => ({ ...p, name: e.target.value }))} placeholder="Rajesh Sharma" />
+                      <input
+                        className={inputClass}
+                        value={owner.name}
+                        onChange={(e) => {
+                          setOwnerManualEdit(true);
+                          setOwner((p) => ({ ...p, name: e.target.value }));
+                        }}
+                        placeholder={form.name.trim() || 'Business Name'}
+                      />
                     </Field>
                     <Field label="Owner Email">
-                      <input type="email" autoComplete="username" className={inputClass} value={owner.email} onChange={(e) => setOwner((p) => ({ ...p, email: e.target.value }))} placeholder="owner@business.com" />
+                      <div className="flex items-center gap-1.5">
+                        <input
+                          type="email"
+                          autoComplete="username"
+                          className={inputClass}
+                          value={owner.email}
+                          onChange={(e) => {
+                            setOwnerManualEdit(true);
+                            setOwner((p) => ({ ...p, email: e.target.value }));
+                          }}
+                          placeholder={buildBusinessLoginEmail(form.name)}
+                        />
+                        {owner.email && <CopyButton value={owner.email} />}
+                      </div>
                     </Field>
                   </div>
                   <div>
