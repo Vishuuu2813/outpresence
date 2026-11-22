@@ -102,9 +102,9 @@
     "semantic_hash": ""
   },
   "src/app/(auth)/login/page.js": {
-    "mtime": 1794973399.3966599,
-    "seen": 1795320333.7583826,
-    "ast_hash": "7caefd26f9185a6fc039130acd80bf11",
+    "mtime": 1795321003.9102104,
+    "seen": 1795321052.388765,
+    "ast_hash": "6ed05ac2186b3bec5607b98b7582c6c2",
     "semantic_hash": ""
   },
   "src/app/(auth)/register/page.js": {
@@ -138,8 +138,8 @@
     "semantic_hash": ""
   },
   "src/app/(dashboard)/dashboard/profile/page.js": {
-    "mtime": 1795320111.0173452,
-    "seen": 1795320333.7584147,
+    "mtime": 1795320945.8515697,
+    "seen": 1795321052.3887806,
     "ast_hash": "de92033244259b064eac32f29ce5a63b",
     "semantic_hash": ""
   },
@@ -150,8 +150,8 @@
     "semantic_hash": ""
   },
   "src/app/(dashboard)/dashboard/reviews/page.js": {
-    "mtime": 1795320142.4585612,
-    "seen": 1795320333.758426,
+    "mtime": 1795320946.1705174,
+    "seen": 1795321052.3887854,
     "ast_hash": "dd946a7f4a61ec25da0a31cd94ca0c37",
     "semantic_hash": ""
   },
@@ -552,15 +552,15 @@
     "semantic_hash": ""
   },
   "src/components/admin/pages/StudioPage.jsx": {
-    "mtime": 1795320069.6326323,
-    "seen": 1795320333.758815,
+    "mtime": 1795320946.5437126,
+    "seen": 1795321052.3889523,
     "ast_hash": "5a1eb5ab2d5d32f3916be71a716d399a",
     "semantic_hash": ""
   },
   "src/components/auth/AuthProvider.jsx": {
-    "mtime": 1795254288.145432,
-    "seen": 1795320333.75882,
-    "ast_hash": "5152577febde348076b1c75b803e9d6d",
+    "mtime": 1795321001.4767873,
+    "seen": 1795321052.3889546,
+    "ast_hash": "0d8c7fb377b524e66162dfe0b87a9378",
     "semantic_hash": ""
   },
   "src/components/card-studio/StandPatterns.jsx": {
@@ -588,8 +588,8 @@
     "semantic_hash": ""
   },
   "src/components/profile/PublicProfilePage.jsx": {
-    "mtime": 1795320097.2370293,
-    "seen": 1795320333.758858,
+    "mtime": 1795320946.806223,
+    "seen": 1795321052.3889709,
     "ast_hash": "af1c00b9c5d9f79c36921127559c98b9",
     "semantic_hash": ""
   },
@@ -1173,6 +1173,12 @@
     "mtime": 1795319948.3432496,
     "seen": 1795320333.7591598,
     "ast_hash": "acf7693fdacbe5c441870a13cd9a272f",
+    "semantic_hash": ""
+  },
+  "src/app/admin/login/page.js": {
+    "mtime": 1795320999.053623,
+    "seen": 1795321052.3887906,
+    "ast_hash": "70486a6305c32fcc1080b74249df5790",
     "semantic_hash": ""
   },
   "package-lock.json": {

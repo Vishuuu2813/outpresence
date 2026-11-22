@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button.jsx';
 import { Input } from '@/components/ui/Input.jsx';
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, user, logout } = useAuth();
   const [form, setForm] = useState({ email: '', password: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -31,7 +31,26 @@ export default function LoginPage() {
   return (
     <div>
       <h1 className="font-display text-3xl tracking-tight text-ink-900">Welcome back</h1>
-      <p className="mt-2 text-sm text-ink-500">Sign in to manage your presence.</p>
+      <p className="mt-2 text-sm text-ink-500">Sign in to your OutPresence Admin Console or Business Dashboard.</p>
+
+      {user && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3.5 py-2.5 text-xs text-brand-900">
+          <span>
+            Signed in as <strong>{user.email}</strong>
+          </span>
+          <div className="flex items-center gap-2">
+            <Link
+              href={user.role === 'super_admin' ? '/admin' : '/dashboard'}
+              className="font-semibold text-brand-700 hover:underline"
+            >
+              Open {user.role === 'super_admin' ? 'Admin' : 'Dashboard'}
+            </Link>
+            <button type="button" onClick={logout} className="font-semibold text-ink-600 hover:underline">
+              Switch account
+            </button>
+          </div>
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="mt-7 space-y-4">
         <Input
