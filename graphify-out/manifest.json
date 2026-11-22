@@ -101,12 +101,6 @@
     "ast_hash": "aed63ead8b28929a44b942d206a02f6a",
     "semantic_hash": ""
   },
-  "src/app/(auth)/login/page.js": {
-    "mtime": 1795321800.1454146,
-    "seen": 1795323217.7528646,
-    "ast_hash": "6ed05ac2186b3bec5607b98b7582c6c2",
-    "semantic_hash": ""
-  },
   "src/app/(auth)/register/page.js": {
     "mtime": 1794973399.2089126,
     "seen": 1795320333.758388,
@@ -456,9 +450,9 @@
     "semantic_hash": ""
   },
   "src/app/page.js": {
-    "mtime": 1795276319.2750351,
-    "seen": 1795320333.7587318,
-    "ast_hash": "349587b36b0b40ec39a0f11261f7c0ee",
+    "mtime": 1795323395.1851182,
+    "seen": 1795323504.3717594,
+    "ast_hash": "bf48ad6197a6289ecd8ae44d7a41d8bf",
     "semantic_hash": ""
   },
   "src/app/r/[slug]/route.js": {
@@ -552,8 +546,8 @@
     "semantic_hash": ""
   },
   "src/components/admin/pages/StudioPage.jsx": {
-    "mtime": 1795323105.4702022,
-    "seen": 1795323217.7533615,
+    "mtime": 1795323432.9901245,
+    "seen": 1795323504.3718526,
     "ast_hash": "d5c126f09aff765c07d88c2d7ae3cf24",
     "semantic_hash": ""
   },
@@ -564,8 +558,8 @@
     "semantic_hash": ""
   },
   "src/components/card-studio/StandPatterns.jsx": {
-    "mtime": 1795322945.7549877,
-    "seen": 1795323217.7533865,
+    "mtime": 1795323433.7778072,
+    "seen": 1795323504.3718755,
     "ast_hash": "f04caa28178fb66e228b93d5c3b695b9",
     "semantic_hash": ""
   },
@@ -1179,6 +1173,18 @@
     "mtime": 1795320999.053623,
     "seen": 1795321052.3887906,
     "ast_hash": "70486a6305c32fcc1080b74249df5790",
+    "semantic_hash": ""
+  },
+  "src/app/login/page.js": {
+    "mtime": 1795323389.1789577,
+    "seen": 1795323504.3717377,
+    "ast_hash": "ad4d8c83d7d191bdcd5eb378021e996b",
+    "semantic_hash": ""
+  },
+  "src/components/landing/LandingInteractive.jsx": {
+    "mtime": 1795323392.0499048,
+    "seen": 1795323504.3718874,
+    "ast_hash": "1598347cc65662be656c354e92edcf10",
     "semantic_hash": ""
   },
   "package-lock.json": {

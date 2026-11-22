@@ -1,176 +1,290 @@
 import Link from 'next/link';
+import {
+  ArrowRight,
+  BarChart3,
+  Layers,
+  MessageSquareHeart,
+  Nfc,
+  Printer,
+  QrCode,
+  ShieldCheck,
+  Sparkles,
+} from 'lucide-react';
 import { BrandLogo } from '@/components/ui/BrandLogo.jsx';
+import { HeroPresenceSimulator, LandingHeader } from '@/components/landing/LandingInteractive.jsx';
 
-const features = [
+const PLATFORM_CARDS = [
   {
-    title: 'One profile, every channel',
-    body: 'A fast public page for each business - hours, menu, contact, offers and reviews - served at /p/your-slug and linked from a single QR or NFC tap.',
+    icon: QrCode,
+    title: 'Dynamic Public Profiles & QR Routing',
+    body: 'Publish hours, contact actions, offers, and live Google Places reviews at /p/your-slug with permanent hardware IDs that never expire even if a business rebrands.',
+    tag: 'Permanent Links',
   },
   {
-    title: 'AI review assistant',
-    body: 'Guests answer two taps, OutPresence drafts an on-brand review in their language, they copy it and post on Google in seconds.',
+    icon: Sparkles,
+    title: 'AI Customer Review Drafts & Owner Replies',
+    body: 'Guests tap what they loved and receive a natural, copy-ready Google review in seconds. Owners generate thoughtful replies directly inside their dashboard.',
+    tag: '30-Second Flow',
   },
   {
-    title: 'Physical assets that ship',
-    body: 'Acrylic stands, PVC cards and stickers generated in the browser with print-ready bleed, then tracked for scans.',
+    icon: Layers,
+    title: 'Custom Stand & PVC Card Studio',
+    body: 'Upload client logos with 1-click background removal, generate full-bleed print artwork from custom prompts, inspect 3D table mockups, and export 300 DPI or A4 print sheets.',
+    tag: 'Print Ready',
   },
   {
-    title: 'Owner analytics',
-    body: 'Scans, profile views, direction taps, WhatsApp clicks and review conversions per business, per asset, per day.',
+    icon: Nfc,
+    title: 'Web NFC Direct Tag Writer & Funnel Analytics',
+    body: 'Write /r/slug links straight onto blank NFC stickers from Chrome on Android, and track scans, NFC taps, WhatsApp clicks, and Google conversions per asset.',
+    tag: 'Live Telemetry',
   },
 ];
 
-const steps = [
-  'Add the business and drop in its Google review link.',
-  'Pick a theme and publish the public profile.',
-  'Print the QR/NFC asset from the card studio.',
-  'Watch scans turn into published reviews.',
+const WORKFLOW_STEPS = [
+  {
+    step: '01',
+    title: 'Create Business Profile',
+    body: 'Add business details, Google Place ID, social links, and contact info once.',
+  },
+  {
+    step: '02',
+    title: 'Design with Logo & AI Prompt',
+    body: 'Craft custom 4×6 acrylic stands or CR80 PVC tap cards in Card Studio.',
+  },
+  {
+    step: '03',
+    title: 'Assign QR & Write NFC',
+    body: 'Bind physical QR inventory IDs and program blank NFC tags directly in the browser.',
+  },
+  {
+    step: '04',
+    title: 'Collect & Reply on Autopilot',
+    body: 'Customers leave verified 5★ Google reviews in seconds while owners respond fast.',
+  },
 ];
 
 export default function LandingPage() {
   return (
-    <main>
-      <header className="sticky top-0 z-30 border-b border-ink-100 bg-white/85 backdrop-blur">
-        <div className="op-container flex h-16 items-center justify-between">
-          <Link href="/" className="flex items-center">
-            <BrandLogo size={34} textClassName="text-base" />
-          </Link>
-          <nav className="hidden items-center gap-7 text-sm text-ink-600 md:flex">
-            <a href="#product" className="hover:text-ink-900">Product</a>
-            <a href="#how" className="hover:text-ink-900">How it works</a>
-            <a href="#pricing" className="hover:text-ink-900">Pricing</a>
-          </nav>
-          <div className="flex items-center gap-2">
-            <Link href="/login" className="op-btn-ghost">Log in</Link>
-            <Link href="/register" className="op-btn-primary">Get started</Link>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen overflow-x-hidden bg-white text-ink-900">
+      <LandingHeader />
 
-      <section className="border-b border-ink-100 bg-ink-50/40">
-        <div className="op-container grid gap-12 py-20 lg:grid-cols-[1.05fr_0.95fr] lg:py-28">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-ink-200 bg-white px-3 py-1 text-xs font-medium text-ink-600">
-              Reputation infrastructure for local businesses
-            </span>
-            <h1 className="mt-6 font-display text-4xl leading-[1.05] tracking-tight text-ink-900 sm:text-5xl lg:text-6xl">
-              Turn footfall into <span className="text-brand-600">reputation</span>.
-            </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-600 sm:text-lg">
-              OutPresence gives every local business a public profile, an AI-assisted review flow
-              and a printed QR/NFC asset - so a happy customer becomes a five-star review in under
-              thirty seconds.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href="/register" className="op-btn-primary">Create your profile</Link>
-              <Link href="/login" className="op-btn-ghost">Open dashboard</Link>
+      {/* Hero Section */}
+      <section className="relative border-b border-ink-100 bg-gradient-to-b from-[#f8fafc] via-white to-white">
+        <div className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 sm:px-8 sm:py-20 lg:grid-cols-[1.02fr_0.98fr] lg:items-center lg:gap-12 lg:py-24">
+          <div className="op-animate-in" style={{ animationDelay: '20ms' }}>
+            <div className="inline-flex items-center gap-2 rounded-full border border-ink-200 bg-white px-3.5 py-1 text-xs font-semibold text-ink-700 shadow-2xs">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              Physical-to-digital reputation platform
             </div>
-            <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4">
+
+            <h1 className="mt-5 text-3xl font-extrabold leading-[1.08] tracking-[-0.03em] text-ink-900 sm:text-5xl lg:text-[54px]">
+              Turn every counter visit into verified Google trust.
+            </h1>
+
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-600 sm:text-[17px]">
+              OutPresence pairs custom QR stands and NFC tap cards with an AI review assistant and
+              real-time analytics — so happy customers publish authentic reviews before they even
+              walk out the door.
+            </p>
+
+            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Link
+                href="/login"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-ink-900 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-ink-800 active:scale-[0.985]"
+              >
+                Open Workspace
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+              <a
+                href="#workflow"
+                className="inline-flex items-center justify-center rounded-xl border border-ink-200 bg-white px-6 py-3 text-sm font-semibold text-ink-700 transition hover:border-ink-300 hover:bg-ink-50"
+              >
+                See How It Works
+              </a>
+            </div>
+
+            <dl className="mt-10 grid grid-cols-3 gap-4 border-t border-ink-200/80 pt-6 sm:max-w-md sm:gap-6">
               {[
-                ['30s', 'Guest to review'],
-                ['4', 'Profile themes'],
-                ['100%', 'Tenant isolated'],
+                ['< 30s', 'Customer to Google'],
+                ['300 DPI', 'Print & A4 Sheets'],
+                ['100%', 'Tenant Isolated'],
               ].map(([value, label]) => (
                 <div key={label}>
-                  <dt className="text-2xl font-semibold tracking-tight text-ink-900">{value}</dt>
-                  <dd className="mt-1 text-xs uppercase tracking-wide text-ink-500">{label}</dd>
+                  <dt className="text-xl font-bold tracking-tight text-ink-900 sm:text-2xl">{value}</dt>
+                  <dd className="mt-0.5 text-xs font-medium text-ink-500">{label}</dd>
                 </div>
               ))}
             </dl>
           </div>
 
-          <div className="relative">
-            <div className="op-card">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs uppercase tracking-wide text-ink-400">Public profile</p>
-                  <p className="mt-1 text-lg font-semibold">The Salad Sprint</p>
-                </div>
-                <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-                  Live
-                </span>
-              </div>
-              <div className="mt-5 h-px bg-ink-100" />
-              <div className="mt-5 space-y-3">
-                {['Scan QR at the table', 'Pick what you loved', 'Copy your review', 'Post on Google'].map(
-                  (step, index) => (
-                    <div key={step} className="flex items-center gap-3 rounded-xl bg-ink-50 px-3 py-2.5">
-                      <span className="grid h-6 w-6 place-items-center rounded-full bg-ink-900 text-[11px] font-bold text-white">
-                        {index + 1}
-                      </span>
-                      <span className="text-sm text-ink-700">{step}</span>
-                    </div>
-                  )
-                )}
-              </div>
-              <div className="mt-5 rounded-xl border border-dashed border-ink-200 px-3 py-3 text-xs text-ink-500">
-                Every step is tracked - scan, draft, copy, Google click.
-              </div>
-            </div>
-          </div>
+          <HeroPresenceSimulator />
         </div>
       </section>
 
-      <section id="product" className="op-container py-20">
-        <h2 className="op-section-title max-w-2xl">Everything a local business needs to be found and trusted.</h2>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2">
-          {features.map((feature) => (
-            <div key={feature.title} className="op-card">
-              <h3 className="text-base font-semibold text-ink-900">{feature.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-ink-600">{feature.body}</p>
-            </div>
-          ))}
+      {/* Capability Strip */}
+      <section className="border-b border-ink-100 bg-ink-50/50 py-5">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 text-xs font-semibold text-ink-500 sm:px-8">
+          <span className="inline-flex items-center gap-2">
+            <QrCode className="h-4 w-4 text-brand-600" /> Permanent Bulk QR Pool
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <Nfc className="h-4 w-4 text-brand-600" /> Android Chrome Web NFC Writer
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <Printer className="h-4 w-4 text-brand-600" /> 3D Standee Mockups &amp; A4 Bulk PDF
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <MessageSquareHeart className="h-4 w-4 text-brand-600" /> Live Places Feed &amp; AI Replies
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <BarChart3 className="h-4 w-4 text-brand-600" /> Scan-to-Review Conversion Tracking
+          </span>
         </div>
       </section>
 
-      <section id="how" className="border-y border-ink-100 bg-ink-50/40">
-        <div className="op-container py-20">
-          <h2 className="op-section-title">Live in a single afternoon.</h2>
-          <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {steps.map((step, index) => (
-              <li key={step} className="rounded-2xl border border-ink-100 bg-white p-5">
-                <span className="text-xs font-semibold uppercase tracking-wide text-brand-600">
-                  Step {index + 1}
-                </span>
-                <p className="mt-2 text-sm leading-relaxed text-ink-700">{step}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
-
-      <section id="pricing" className="op-container py-20">
-        <div className="rounded-3xl border border-ink-100 bg-ink-900 px-8 py-14 text-center">
-          <h2 className="font-display text-3xl tracking-tight text-white sm:text-4xl">
-            Ready to own your presence?
+      {/* Platform Features */}
+      <section id="product" className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-8 sm:py-24">
+        <div className="max-w-2xl">
+          <h2 className="text-2xl font-bold tracking-[-0.025em] text-ink-900 sm:text-4xl">
+            Built for agencies, print teams, and multi-location brands.
           </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-white/70">
-            Start with a free profile, add assets when you are ready. Plans are managed from the
-            admin console.
+          <p className="mt-3 text-sm leading-relaxed text-ink-600 sm:text-base">
+            Design custom branded stands, bind hardware QR codes, write NFC chips, and track every
+            customer interaction under one roof.
           </p>
-          <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <Link href="/register" className="op-btn bg-white text-ink-900 hover:bg-white/90">
-              Create free profile
-            </Link>
-            <Link
-              href="/login"
-              className="op-btn border border-white/25 text-white hover:border-white/40"
-            >
-              Log in
-            </Link>
+        </div>
+
+        <div className="mt-10 grid gap-5 md:grid-cols-2">
+          {PLATFORM_CARDS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={item.title}
+                className="op-hover-lift rounded-2xl border border-ink-200/85 bg-white p-6 shadow-2xs"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <span className="rounded-full border border-ink-200 bg-ink-50 px-2.5 py-0.5 text-[11px] font-semibold text-ink-600">
+                    {item.tag}
+                  </span>
+                </div>
+                <h3 className="mt-4 text-lg font-bold tracking-tight text-ink-900">{item.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-ink-600">{item.body}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Custom Studio Spotlight */}
+      <section id="studio" className="border-y border-ink-100 bg-[#f8fafc] py-16 sm:py-20">
+        <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
+              <Layers className="h-3.5 w-3.5" /> Card &amp; Standee Studio
+            </span>
+            <h2 className="mt-3 text-2xl font-bold tracking-[-0.025em] text-ink-900 sm:text-3xl">
+              Design custom acrylic stands with your client&apos;s logo first, then assign any QR.
+            </h2>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-600 sm:text-base">
+              Upload transparent logos or erase solid backgrounds in one click, generate bespoke AI
+              stand backgrounds, preview realistic 3D acrylic mockups for client approval, and export
+              A4 bulk print grids ready for production.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
+              >
+                Launch Studio
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3.5 sm:gap-4">
+            {[
+              ['Logo BG Remover', 'One-click transparent PNG cutout'],
+              ['3D Acrylic Preview', 'Client-ready table standee & PVC render'],
+              ['A4 Bulk Sheet PDF', '8× CR80 cards or 4× 4×6 stands with cut marks'],
+              ['20+ Layouts', 'Industry-calibrated typographic templates'],
+            ].map(([title, desc]) => (
+              <div key={title} className="rounded-2xl border border-ink-200/80 bg-white p-4 shadow-2xs">
+                <p className="text-sm font-bold text-ink-900">{title}</p>
+                <p className="mt-1 text-xs leading-relaxed text-ink-500">{desc}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-ink-100 py-8">
-        <div className="op-container flex flex-col items-center justify-between gap-3 text-xs text-ink-500 sm:flex-row">
+      {/* Workflow Steps */}
+      <section id="workflow" className="mx-auto w-full max-w-6xl px-4 py-16 sm:px-8 sm:py-24">
+        <div className="max-w-xl">
+          <h2 className="text-2xl font-bold tracking-[-0.025em] text-ink-900 sm:text-4xl">
+            From zero to live reviews in one afternoon.
+          </h2>
+        </div>
+        <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {WORKFLOW_STEPS.map((item) => (
+            <li
+              key={item.step}
+              className="rounded-2xl border border-ink-200/85 bg-white p-5 shadow-2xs"
+            >
+              <span className="font-mono text-xs font-bold text-brand-600">{item.step}</span>
+              <h3 className="mt-2 text-base font-bold text-ink-900">{item.title}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-600">{item.body}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* CTA Banner */}
+      <section id="launch" className="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-8 sm:pb-24">
+        <div className="relative overflow-hidden rounded-3xl bg-ink-900 px-6 py-12 text-center text-white shadow-xl sm:px-12 sm:py-16">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 left-1/2 h-64 w-96 -translate-x-1/2 rounded-full opacity-40 blur-3xl"
+            style={{ background: 'radial-gradient(closest-side, #1b66f0, transparent)' }}
+          />
+          <div className="relative z-10 mx-auto max-w-xl">
+            <div className="mx-auto mb-4 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-xs font-medium text-white/80">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" /> Ready for production teams
+            </div>
+            <h2 className="text-2xl font-bold tracking-[-0.025em] sm:text-4xl">
+              Start managing your business presence today.
+            </h2>
+            <p className="mt-3 text-sm leading-relaxed text-white/70 sm:text-base">
+              Sign in to configure public profiles, assign bulk QR assets, print stands, and monitor
+              live customer conversions.
+            </p>
+            <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+              <Link
+                href="/login"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-ink-900 transition hover:bg-ink-100"
+              >
+                Sign in to OutPresence
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-ink-100 bg-white py-8">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 px-4 text-xs text-ink-500 sm:flex-row sm:px-8">
           <div className="flex items-center gap-2.5">
-            <BrandLogo size={24} textClassName="text-xs font-semibold text-ink-900" />
+            <BrandLogo size={24} textClassName="text-xs font-bold text-ink-900" />
             <span>&copy; {new Date().getFullYear()} All rights reserved.</span>
           </div>
-          <p>Public profiles, review assistant, QR/NFC assets.</p>
+          <p className="text-center sm:text-right">
+            Public profiles, AI review assistant, QR/NFC hardware &amp; analytics.
+          </p>
         </div>
       </footer>
-    </main>
+    </div>
   );
 }
