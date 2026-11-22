@@ -1,30 +1,21 @@
+import crypto from 'crypto';
 import { SystemSetting } from '@/models/SystemSetting.js';
 import { ENV } from '@/lib/env.js';
 import { logger } from '@/lib/utils/logger.js';
 
-// â”€â”€ In-memory config cache (60-second TTL) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-// Eliminates a MongoDB round-trip on every single review generation request.
+// In-memory config cache (60-second TTL)
 let _aiConfigCache = null;
 let _aiConfigCachedAt = 0;
-const AI_CONFIG_CACHE_TTL_MS = 60_000; // 60 seconds
+const AI_CONFIG_CACHE_TTL_MS = 60_000;
 
 /**
- * Invalidate the cached AI config â€” call this whenever admin saves new AI settings.
+ * Invalidate the cached AI config whenever admin saves new AI settings.
  */
 export function invalidateAiConfigCache() {
   _aiConfigCache = null;
   _aiConfigCachedAt = 0;
   logger.info('[AI Engine] Config cache invalidated');
 }
-
-/**
- * Universal Multi-Provider AI Engine (ZLM, OpenAI, Gemini, Grok)
- * Supports:
- * - Multi-key automatic fallback / round-robin per provider
- * - Configurable Primary Provider priority for Reviews
- * - Dedicated toggles: enabledForReviews / enabledForImages
- * - Graceful fallback chain (Primary -> Secondary -> Tertiary -> Human Pool)
- */
 
 export const DEFAULT_AI_CONFIG = {
   reviewPrimaryProvider: 'zlm',
@@ -71,18 +62,11 @@ export const DEFAULT_AI_CONFIG = {
   },
 };
 
-/**
- * Sanitize an API key string, completely stripping all embedded newlines, carriage returns,
- * spaces, tabs, and enclosing quotes.
- */
 export function sanitizeApiKey(key) {
   if (!key) return '';
   return String(key).replace(/[\r\n\s"'`]/g, '').trim();
 }
 
-/**
- * Mask an API key string for safe frontend display
- */
 export function maskKey(key) {
   if (!key || typeof key !== 'string') return '';
   const clean = sanitizeApiKey(key);
@@ -90,10 +74,6 @@ export function maskKey(key) {
   return `${clean.slice(0, 4)}••••••••${clean.slice(-4)}`;
 }
 
-/**
- * Parse single string, comma-separated, or newline-separated keys into an array of clean strings.
- * Intelligently reassembles keys that were accidentally split/wrapped across multiple lines.
- */
 export function parseKeys(input) {
   if (!input) return [];
   if (Array.isArray(input)) {
@@ -105,7 +85,6 @@ export function parseKeys(input) {
     const trimmed = input.trim();
     if (!trimmed) return [];
 
-    // Split on comma first if present
     if (trimmed.includes(',')) {
       return trimmed
         .split(',')
@@ -113,13 +92,11 @@ export function parseKeys(input) {
         .filter((k) => k.length > 5);
     }
 
-    // Split by newlines
     const rawLines = trimmed.split(/[\r\n]+/).map((l) => sanitizeApiKey(l)).filter(Boolean);
     if (rawLines.length <= 1) {
       return rawLines.filter((k) => k.length > 5);
     }
 
-    // Check if lines are separate keys or a single key wrapped across lines
     const parsed = [];
     for (const line of rawLines) {
       const isKnownPrefix =
@@ -128,7 +105,6 @@ export function parseKeys(input) {
         line.startsWith('xai-') ||
         line.startsWith('gsk_');
 
-      // If line does NOT start with a known key prefix, and previous line exists and is likely an incomplete fragment:
       if (parsed.length > 0 && !isKnownPrefix) {
         parsed[parsed.length - 1] = parsed[parsed.length - 1] + line;
       } else {
@@ -141,12 +117,7 @@ export function parseKeys(input) {
   return [];
 }
 
-/**
- * Load normalized AI settings from database, merging with environment variables.
- * Results are cached in memory for 60 seconds to avoid a DB hit on every review request.
- */
 export async function getAiConfig() {
-  // Return cached config if still fresh
   if (_aiConfigCache && Date.now() - _aiConfigCachedAt < AI_CONFIG_CACHE_TTL_MS) {
     return _aiConfigCache;
   }
@@ -208,27 +179,21 @@ export async function getAiConfig() {
       },
     };
 
-    // Cache the freshly built config
     _aiConfigCache = config;
     _aiConfigCachedAt = Date.now();
     return config;
   } catch (err) {
     logger.error('Failed to load AI config from database:', err.message);
-    // Return stale cache if available â€” better than crashing
     return _aiConfigCache || DEFAULT_AI_CONFIG;
   }
 }
 
-/**
- * Call OpenAI-compatible chat completion endpoint (used for ZLM, OpenAI, Grok)
- */
-async function callOpenAiCompatible({ baseUrl, model, apiKey, systemPrompt, userPrompt, temperature = 0.78 }) {
+async function callOpenAiCompatible({ baseUrl, model, apiKey, systemPrompt, userPrompt, temperature = 0.8 }) {
   const cleanBase = (baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
   const url = `${cleanBase}/chat/completions`;
 
   const controller = new AbortController();
-  // 6s timeout: fast models (glm-4-flash, gpt-4o-mini) respond in 2-4s
-  const timeoutId = setTimeout(() => controller.abort(), 6000);
+  const timeoutId = setTimeout(() => controller.abort(), 6500);
 
   try {
     const response = await fetch(url, {
@@ -243,7 +208,7 @@ async function callOpenAiCompatible({ baseUrl, model, apiKey, systemPrompt, user
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userPrompt },
         ],
-        max_tokens: 250,
+        max_tokens: 260,
         temperature,
       }),
       signal: controller.signal,
@@ -263,17 +228,13 @@ async function callOpenAiCompatible({ baseUrl, model, apiKey, systemPrompt, user
   }
 }
 
-/**
- * Call Google Gemini generateContent endpoint
- */
-async function callGeminiGenerateContent({ model, apiKey, systemPrompt, userPrompt, temperature = 0.78 }) {
+async function callGeminiGenerateContent({ model, apiKey, systemPrompt, userPrompt, temperature = 0.8 }) {
   const rawModel = (model || 'gemini-1.5-flash').trim();
   const chosenModel = rawModel.replace(/^models\//, '');
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${chosenModel}:generateContent?key=${apiKey}`;
 
   const controller = new AbortController();
-  // 6s timeout: gemini-1.5-flash typically responds in 2-3s
-  const timeoutId = setTimeout(() => controller.abort(), 6000);
+  const timeoutId = setTimeout(() => controller.abort(), 6500);
 
   try {
     const combinedPrompt = `${systemPrompt}\n\nTask:\n${userPrompt}`;
@@ -287,7 +248,7 @@ async function callGeminiGenerateContent({ model, apiKey, systemPrompt, userProm
           },
         ],
         generationConfig: {
-          maxOutputTokens: 250,
+          maxOutputTokens: 260,
           temperature,
         },
       }),
@@ -308,15 +269,12 @@ async function callGeminiGenerateContent({ model, apiKey, systemPrompt, userProm
   }
 }
 
-/**
- * Clean up raw keywords to remove literal brand clutter or meta search tags
- * (e.g. "Google rating", "reviews", business name prefixes, etc.)
- * so both LLM prompts and fallback templates flow 100% naturally and conversationally.
- */
 export function sanitizeKeywordsForPrompt(rawKeywords = [], businessName = '') {
   const cleaned = [];
   const bLower = (businessName || '').toLowerCase().trim();
-  const bParts = bLower ? bLower.split(/[\s,.-]+/).filter((p) => p.length >= 3 && !['real', 'estate', 'store', 'shop', 'services'].includes(p)) : [];
+  const bParts = bLower
+    ? bLower.split(/[\s,.-]+/).filter((p) => p.length >= 3 && !['real', 'estate', 'store', 'shop', 'services'].includes(p))
+    : [];
 
   for (const k of rawKeywords) {
     if (!k || typeof k !== 'string') continue;
@@ -339,7 +297,7 @@ export function sanitizeKeywordsForPrompt(rawKeywords = [], businessName = '') {
   }
 
   if (cleaned.length === 0) {
-    cleaned.push('excellent service', 'fair pricing', 'prompt response', 'professional staff');
+    cleaned.push('excellent service', 'fair pricing', 'prompt response', 'courteous team');
   }
 
   return cleaned.slice(0, 15);
@@ -348,126 +306,200 @@ export function sanitizeKeywordsForPrompt(rawKeywords = [], businessName = '') {
 export function stripRatingSuffix(text) {
   if (!text || typeof text !== 'string') return '';
   return text
-    .replace(/\s*(?:[-â€“â€”:]?\s*)?(?:(?:solid\s*)?[1-5]\s*stars?|[1-5]-stars?|[1-5]\s*star\s*rating|[1-5]\s*star|à¥«\s*à¤¸à¥à¤Ÿà¤¾à¤°|à¥«-à¤¸à¥à¤Ÿà¤¾à¤°)[.!]*/gi, '.')
-    .replace(/[â˜…â­]+/g, '')
-    .replace(/\s+([.!?])/g, '$1')
+    .replace(/\s*(?:[-–—:]?\s*)?(?:(?:solid\s*)?[1-5]\s*stars?|[1-5]-stars?|[1-5]\s*star\s*rating|[1-5]\s*star|५\s*स्टार|५-स्टार)[.!]*/gi, '.')
+    .replace(/[★⭐]+/g, '')
+    .replace(/^["'“”]+|["'“”]+$/g, '')
+    .replace(/\s+([.!?।])/g, '$1')
     .replace(/\.{2,}/g, '.')
     .replace(/!{2,}/g, '!')
     .trim();
 }
 
+const REVIEWER_ANGLES = [
+  'first-time walk-in guest who was pleasantly surprised',
+  'weekend visitor dropping by with family',
+  'repeat regular customer sharing why you keep returning',
+  'friend-referred visitor trying the place for the first time',
+  'busy weekday visitor who appreciated smooth, prompt service',
+  'detail-oriented customer noticing quality and cleanliness',
+  'value-conscious customer impressed by transparent pricing',
+  'evening visitor admiring warm hospitality and comfort',
+];
+
 /**
- * Build a richly detailed, category-specific system prompt for review generation.
- * KEY INSIGHT: Each business category has specific SENSORY / EXPERIENTIAL details
- * that a real customer would actually mention:
- *   - Restaurant â†’ specific dish taste / texture / spice level
- *   - Salon â†’ how hair felt / skin glowed / service received
- *   - Real Estate â†’ process / documentation / site visit experience
- *   - Clinic â†’ treatment relief / doctor's bedside manner / hygiene
- * This drastically improves review authenticity and keyword relevance.
+ * Unicode-safe normalization preserving English, Hinglish, and Devanagari Hindi script.
  */
+export function normalizeReviewText(text) {
+  if (!text || typeof text !== 'string') return '';
+  return text
+    .normalize('NFC')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Strict multi-layer deduplication guard:
+ * rejects exact matches, identical 4-word openings, 3-word shingle Jaccard >= 0.34,
+ * and bag-of-words overlap >= 0.62 against recent reviews.
+ */
+export function isTooSimilarReview(candidate, recentReviews = []) {
+  const cleanCandidate = normalizeReviewText(candidate);
+  if (!cleanCandidate || cleanCandidate.length < 22) return true;
+
+  const candWords = cleanCandidate.split(' ').filter(Boolean);
+  if (candWords.length < 5) return true;
+
+  const candOpen4 = candWords.slice(0, 4).join(' ');
+  const candTrigrams = new Set();
+  for (let i = 0; i <= candWords.length - 3; i += 1) {
+    candTrigrams.add(`${candWords[i]} ${candWords[i + 1]} ${candWords[i + 2]}`);
+  }
+  const candWordSet = new Set(candWords.filter((w) => w.length >= 3));
+
+  for (const prev of recentReviews) {
+    if (!prev || typeof prev !== 'string') continue;
+    const cleanPrev = normalizeReviewText(prev);
+    if (!cleanPrev) continue;
+
+    if (cleanCandidate === cleanPrev) return true;
+
+    const prevWords = cleanPrev.split(' ').filter(Boolean);
+    if (prevWords.length >= 4 && candOpen4 === prevWords.slice(0, 4).join(' ')) {
+      return true;
+    }
+
+    if (candTrigrams.size > 0 && prevWords.length >= 3) {
+      const prevTrigrams = new Set();
+      for (let i = 0; i <= prevWords.length - 3; i += 1) {
+        prevTrigrams.add(`${prevWords[i]} ${prevWords[i + 1]} ${prevWords[i + 2]}`);
+      }
+      let inter = 0;
+      for (const tg of candTrigrams) {
+        if (prevTrigrams.has(tg)) inter += 1;
+      }
+      const union = candTrigrams.size + prevTrigrams.size - inter;
+      if (union > 0 && inter / union >= 0.34) return true;
+    }
+
+    const prevWordSet = new Set(prevWords.filter((w) => w.length >= 3));
+    if (candWordSet.size >= 5 && prevWordSet.size >= 5) {
+      let shared = 0;
+      for (const w of candWordSet) {
+        if (prevWordSet.has(w)) shared += 1;
+      }
+      const minSize = Math.min(candWordSet.size, prevWordSet.size);
+      if (minSize > 0 && shared / minSize >= 0.62) return true;
+    }
+  }
+
+  return false;
+}
+
 function buildCategorySystemPrompt({
   businessName, category, city, locality,
   sanitizedKw, languageInstruction, maxWords,
-  recentDraftsList,
+  recentDraftsList, angleHint, diversityNonce,
 }) {
-  // Pick ONE keyword via time-based rotation so each review uses a different keyword
   const kwPool = sanitizedKw.slice(0, 12);
-  const kwRotationIndex = Math.floor(Date.now() / 60000) % Math.max(1, kwPool.length);
+  const kwRotationIndex = kwPool.length > 1 ? crypto.randomInt(0, kwPool.length) : 0;
   const targetKeyword = kwPool[kwRotationIndex] || kwPool[0] || '';
+
+  const bannedOpenings = (recentDraftsList || [])
+    .slice(0, 15)
+    .map((d) => normalizeReviewText(d).split(' ').slice(0, 4).join(' '))
+    .filter(Boolean);
 
   const categoryContexts = {
     salon: {
       rule: 'BUSINESS CATEGORY: SALON / SPA / BEAUTY WELLNESS.',
-      experiencePrompt: 'The reviewer MUST mention ONE specific sensory experience â€” e.g., how their hair felt (silky, bouncy, smooth), how their skin glowed after a facial, how relaxing the head massage was, the pleasant aroma in the salon, or the skilled and gentle hands of the stylist. Mention which specific service they got (haircut, hair color, facial, bridal makeup, spa, etc.). NEVER mention doctors, clinic, or medicines.',
+      experiencePrompt: 'Mention ONE concrete salon detail — how hair felt (silky, bouncy, smooth), skin glow after a facial, relaxing head massage, hygiene of tools, or a specific service (haircut, styling, keratin, bridal makeup). Never mention doctors or clinics.',
     },
     clinic: {
       rule: 'BUSINESS CATEGORY: MEDICAL CLINIC / DENTAL / SPECIALIST DOCTOR.',
-      experiencePrompt: 'The reviewer MUST mention ONE specific treatment-related experience â€” e.g., how quickly the pain reduced after dental treatment, how clearly the doctor explained the diagnosis, how gentle the procedure was, the cleanliness of the clinic, short waiting time, or a specific treatment received (root canal, tooth cleaning, skin consultation, etc.). Mention the compassionate and reassuring behavior of the doctor.',
+      experiencePrompt: 'Mention ONE concrete medical care detail — how patiently the doctor explained the diagnosis, gentle pain-free handling, spotless sterile setup, short wait time, or specific treatment relief.',
     },
     hospital: {
       rule: 'BUSINESS CATEGORY: HOSPITAL / DIAGNOSTIC CENTER / HEALTHCARE.',
-      experiencePrompt: 'The reviewer MUST mention ONE specific care experience â€” e.g., emergency response speed, bedside manner of nursing staff, accuracy of diagnostics, which department they visited. Mention warmth, compassionate care, and relief felt during recovery or treatment.',
+      experiencePrompt: 'Mention ONE specific care experience — prompt check-in, attentive nursing staff, accurate test reporting, or clear doctor guidance.',
     },
     restaurant: {
-      rule: 'BUSINESS CATEGORY: RESTAURANT / CAFÃ‰ / FINE DINING / DHABA / FOOD.',
-      experiencePrompt: 'The reviewer MUST describe ONE specific taste or food experience â€” e.g., how a dish tasted (smoky, rich, spicy, creamy, melt-in-mouth), texture of food, freshness of ingredients, or name a specific dish they loved (biryani, pizza, dal makhani, dessert, coffee, etc.). Also mention ONE aspect of service or ambience. Use specific food adjectives like "perfectly spiced", "rich and creamy gravy", "freshly ground spices". NEVER be generic.',
+      rule: 'BUSINESS CATEGORY: RESTAURANT / CAFÉ / FINE DINING / DHABA / FOOD.',
+      experiencePrompt: 'Describe ONE specific taste/food detail (fresh ingredients, balanced spices, creamy texture, crisp dosa/pizza/biryani, rich coffee) AND one service/ambience impression. Never be generic.',
     },
     bakery: {
       rule: 'BUSINESS CATEGORY: BAKERY / CAKE SHOP / SWEETS / PATISSERIE.',
-      experiencePrompt: 'The reviewer MUST mention a specific baked item (chocolate truffle cake, red velvet, croissant, sourdough, etc.) and describe its taste/texture â€” e.g., "melt-in-mouth", "perfectly moist", "not overly sweet", "crispy golden edges". Also mention the fresh aroma from the oven or beautiful cake decoration they noticed.',
+      experiencePrompt: 'Mention a specific baked item (fresh truffle cake, warm puffs, croissant, mithai) and describe texture/sweetness balance or oven-fresh aroma.',
     },
     realestate: {
-      rule: 'BUSINESS CATEGORY: REAL ESTATE / PROPERTY DEALERS / BUILDERS / CHANNEL PARTNER.',
-      experiencePrompt: 'The reviewer MUST mention ONE specific process-related experience â€” e.g., how transparent the documentation was, how the team explained every legal step patiently, how they found the perfect property within budget, how the site visit was organized professionally, or exceptional post-sale support. Use specific real estate terms like "RERA approved", "clear title", "registry process", "site visit", "loan assistance". NEVER mention food, restaurant, or clinic.',
+      rule: 'BUSINESS CATEGORY: REAL ESTATE / PROPERTY DEALERS / BUILDERS.',
+      experiencePrompt: 'Mention ONE concrete real-estate process point — transparent paperwork, RERA clarity, punctual site visit, loan guidance, or fair pricing with zero hidden surprises.',
     },
     fitness: {
       rule: 'BUSINESS CATEGORY: GYM / FITNESS CENTER / YOGA / CROSSFIT.',
-      experiencePrompt: 'The reviewer MUST mention ONE specific fitness result or experience â€” e.g., how much weight they lost, how motivating the trainer is, quality of machines, energetic gym atmosphere, a class they enjoyed (Zumba, CrossFit, yoga, etc.), or how their stamina improved. Mention the professional and personalized guidance received.',
+      experiencePrompt: 'Mention ONE specific workout detail — motivating trainers, well-maintained machines, clean floor/washrooms, structured form guidance, or real stamina gains.',
     },
     clothing: {
       rule: 'BUSINESS CATEGORY: CLOTHING BOUTIQUE / FASHION STORE / ETHNIC WEAR.',
-      experiencePrompt: 'The reviewer MUST mention ONE specific outfit or fabric experience â€” e.g., the perfect fitting of a lehenga, quality of silk fabric, variety in bridal collection, how a specific outfit looked on them, or the patience of staff in showing options. Mention excellent stitching quality or perfect alterations.',
+      experiencePrompt: 'Mention ONE specific garment detail — fabric softness, neat stitching, accurate fitting/alteration, or patient staff showing designs without rush.',
     },
     jewellery: {
       rule: 'BUSINESS CATEGORY: JEWELLERY SHOWROOM / GOLD & DIAMOND STORE.',
-      experiencePrompt: 'The reviewer MUST mention ONE specific jewellery purchase experience â€” e.g., quality of hallmarked gold, clarity of diamonds, craftsmanship of a specific ornament, or the transparent billing and buyback policy. Mention the luxurious showroom atmosphere or helpful guidance in choosing jewellery.',
+      experiencePrompt: 'Mention ONE jewellery detail — BIS hallmark clarity, intricate craftsmanship, transparent making-charge billing, or attentive guidance.',
     },
     hotel: {
       rule: 'BUSINESS CATEGORY: HOTEL / RESORT / HOMESTAY.',
-      experiencePrompt: 'The reviewer MUST mention ONE specific stay experience â€” e.g., comfort of the bed, view from the room, quality of breakfast, pool/spa facilities, or prompt room service. Mention the warm check-in hospitality and overall peace and comfort of the stay.',
+      experiencePrompt: 'Mention ONE stay detail — spotless linen, quiet sleep quality, warm breakfast, smooth check-in, or helpful front-desk team.',
     },
     auto: {
       rule: 'BUSINESS CATEGORY: CAR SERVICE CENTER / GARAGE / AUTOMOTIVE.',
-      experiencePrompt: 'The reviewer MUST mention ONE specific service they got â€” ceramic coating, PPF wrapping, wheel alignment, car AC repair, oil change, etc. Describe the quality outcome â€” how the car looks or runs after service. Mention the honest estimate given before work and on-time delivery.',
+      experiencePrompt: 'Mention ONE workshop detail — upfront estimate, genuine spare parts, alignment/detailing finish, or on-time car delivery.',
     },
     education: {
       rule: 'BUSINESS CATEGORY: COACHING INSTITUTE / SCHOOL / TRAINING CENTER.',
-      experiencePrompt: 'The reviewer MUST mention ONE specific learning outcome â€” e.g., rank achieved in exam, how clearly a subject was taught, quality of study material, supportive faculty, or improvement in child\'s performance. Mention the structured and result-oriented teaching approach.',
+      experiencePrompt: 'Mention ONE learning detail — concept clarity, approachable teachers, structured notes, or regular doubt clearing.',
     },
     events: {
       rule: 'BUSINESS CATEGORY: EVENT PLANNER / WEDDING DECORATOR / PHOTOGRAPHY.',
-      experiencePrompt: 'The reviewer MUST mention ONE specific event experience â€” e.g., stunning mandap/stage decoration, how the photographer captured candid moments, the floral arrangements, timely execution on the wedding day, or how stress-free the planning process was with their team.',
+      experiencePrompt: 'Mention ONE event detail — stage/floral finishing, candid framing, punctual setup, or calm coordination on the day.',
     },
     interior_design: {
       rule: 'BUSINESS CATEGORY: INTERIOR DESIGN / HOME DECOR.',
-      experiencePrompt: 'The reviewer MUST mention ONE specific design outcome â€” e.g., how the living room was transformed, the quality of materials used, the creative use of space, the lighting design, or the perfect coordination between furniture and wall colors. Mention the designer\'s ability to understand and execute the exact vision.',
+      experiencePrompt: 'Mention ONE design detail — smart space layout, lighting finish, material durability, or clean execution matching the 3D plan.',
     },
   };
 
   const catKey = (category || '').toLowerCase();
   const catCtx = categoryContexts[catKey] || {
     rule: `BUSINESS CATEGORY: ${(category || 'Local Business').toUpperCase()}.`,
-    experiencePrompt: 'The reviewer MUST mention ONE specific positive personal interaction, service outcome, or quality they directly noticed. Be specific and genuine â€” not generic.',
+    experiencePrompt: 'Mention ONE concrete personal interaction, product quality, or smooth outcome you genuinely experienced during the visit.',
   };
 
   const kwInstruction = targetKeyword
-    ? `8. KEYWORD INTEGRATION (MANDATORY): You MUST weave this exact keyword phrase naturally into the review once, as a real customer would say it: "${targetKeyword}". Do NOT paste it abruptly â€” integrate it as part of a natural sentence.`
+    ? `8. KEYWORD INTEGRATION: Naturally work in "${targetKeyword}" once if it reads seamlessly in conversation — never stuff it awkwardly.`
     : '';
 
-  const systemPrompt = `You are a genuine, happy local customer in India writing an authentic, high-quality Google Maps review for "${businessName}" in ${locality ? locality + ', ' : ''}${city}.
+  const systemPrompt = `You are writing an authentic Google Maps customer review as a ${angleHint} for "${businessName}" in ${locality ? locality + ', ' : ''}${city}. (Seed: ${diversityNonce})
 
-CRITICAL RULES FOR HIGH-QUALITY AUTHENTIC REVIEW:
-1. TONE: 100% human, warm, and conversational. Sound exactly like a real Indian customer talking to friends â€” not a marketing brochure.
-2. NO ROBOTIC AI CLICHÃ‰S: NEVER use: "testament to excellence", "unparalleled", "I am writing this review", "hidden gem", "pleased to announce", "I would like to", "in conclusion", "I must say", "needless to say", "overall experience was".
+CRITICAL RULES FOR HIGH-QUALITY HUMAN REVIEW:
+1. TONE: Genuine, grounded, and conversational. Write like a real local customer sharing an honest visit — never like marketing copy or AI fluff.
+2. FORBIDDEN AI PHRASES: NEVER use "testament to excellence", "unparalleled", "I am writing this review", "hidden gem", "pleased to announce", "I would like to", "in conclusion", "needless to say", "second to none", "exceeded every expectation", "five out of five".
 ${languageInstruction}
-4. WORD COUNT: Write exactly 2 to 3 natural, flowing sentences. Stay under ${maxWords || 55} words total.
+4. LENGTH: 2 to 3 crisp, natural sentences. Max ${maxWords || 55} words.
 5. ${catCtx.rule}
-6. SPECIFIC EXPERIENCE (MANDATORY): ${catCtx.experiencePrompt}
-7. NO STAR MENTIONS: NEVER write "5 star", "5-star", "five stars", "rating", "â˜…", "â­" â€” Google shows stars separately.
+6. REAL VISIT DETAIL: ${catCtx.experiencePrompt}
+7. NO STAR MENTIONS: NEVER write "5 star", "5-star", "five stars", "rating", "★", "⭐".
 ${kwInstruction}
-9. ANTI-DUPLICATION: Your review MUST start with a completely different word and use different sentence structure from these recent reviews:
-${recentDraftsList.slice(0, 8).join('\n---\n') || 'None'}
+9. STRICT UNIQUENESS: Must differ completely in opening phrase, wording, and sentence structure from recent reviews.
+${bannedOpenings.length ? `Do NOT start with: ${bannedOpenings.map((o) => `"${o}"`).join(', ')}.` : ''}
+${recentDraftsList.length ? `Avoid resembling these recent reviews:\n${recentDraftsList.slice(0, 12).join('\n---\n')}` : ''}
 
-Output ONLY the raw review text. No quotes, no preamble, no explanation.`;
+Output ONLY the final review text. No quotes, no bullet points, no preamble.`;
 
   return { systemPrompt, targetKeyword };
 }
 
-/**
- * Generate a top-tier authentic 5-star review using configured AI providers
- * with multi-key round-robin and multi-provider fallback chain.
- */
 export async function generateAiReviewWithFallback({
   businessName,
   category = 'services',
@@ -485,66 +517,17 @@ export async function generateAiReviewWithFallback({
 
   let languageInstruction = '';
   if (language === 'hinglish') {
-    languageInstruction = '3. LANGUAGE (STRICT HINGLISH): Write in genuine, casual Indian Hinglish â€” conversational Hindi written in Roman English letters. Example style: "Yaha ka dal makhani ekdam rich aur creamy tha, ek baar khao toh dobara zaroor aana chahta hai! Staff bhi bahut friendly aur attentive tha. Highly recommend karunga." DO NOT write in pure formal English.';
+    languageInstruction = '3. LANGUAGE (STRICT HINGLISH): Write in natural everyday Indian Hinglish — conversational Hindi in Roman letters with light English words. Example: "Yaha ka khana ekdam fresh aur balanced spice ke saath tha, staff bhi kaafi humble aur quick raha. Family ke saath dobara zaroor aayenge."';
   } else if (language === 'hindi') {
-    languageInstruction = '3. LANGUAGE (STRICT HINDI): Write in fluent, polite conversational Hindi in Devanagari script. Example: "à¤¯à¤¹à¤¾à¤ à¤•à¤¾ à¤–à¤¾à¤¨à¤¾ à¤¬à¥‡à¤¹à¤¦ à¤¤à¤¾à¤œà¤¼à¤¾ à¤”à¤° à¤¸à¥à¤µà¤¾à¤¦à¤¿à¤·à¥à¤Ÿ à¤¥à¤¾ â€” à¤–à¤¾à¤¸à¤•à¤° à¤¦à¤¾à¤² à¤®à¤–à¤¨à¥€ à¤à¤•à¤¦à¤® à¤•à¥à¤°à¥€à¤®à¥€ à¤”à¤° à¤ªà¤°à¤«à¥‡à¤•à¥à¤Ÿ à¤¥à¥€à¥¤ à¤•à¤°à¥à¤®à¤šà¤¾à¤°à¤¿à¤¯à¥‹à¤‚ à¤•à¤¾ à¤µà¥à¤¯à¤µà¤¹à¤¾à¤° à¤­à¥€ à¤¬à¤¹à¥à¤¤ à¤µà¤¿à¤¨à¤®à¥à¤° à¤”à¤° à¤¸à¤¹à¤¾à¤¯à¤• à¤°à¤¹à¤¾à¥¤"';
+    languageInstruction = '3. LANGUAGE (STRICT HINDI): Write in natural conversational Hindi using clean Devanagari script. Example: "यहाँ का माहौल बहुत साफ़ और आरामदायक लगा, और स्टाफ ने बिना जल्दबाज़ी के हर बात अच्छे से समझाई। दोबारा ज़रूर आना चाहूँगा।"';
   } else {
-    languageInstruction = '3. LANGUAGE (ENGLISH): Write in clear, warm, natural Indian English â€” conversational, not overly formal.';
+    languageInstruction = '3. LANGUAGE (ENGLISH): Write in clear, natural, everyday conversational English — warm and grounded.';
   }
 
-  const { systemPrompt, targetKeyword } = buildCategorySystemPrompt({
-    businessName,
-    category,
-    city,
-    locality,
-    sanitizedKw,
-    languageInstruction,
-    maxWords,
-    recentDraftsList,
-  });
-
-  const userPrompt = `Write a unique, realistic 5-star Google Maps review in ${language} for "${businessName}" (${category}) in ${locality ? locality + ', ' : ''}${city}. Max ${maxWords || 55} words. The review MUST describe a specific personal sensory/process experience and naturally include the phrase "${targetKeyword}".`;
-
-  // Determine provider priority order
   const providerOrder = Array.isArray(config.reviewProviderPriority) && config.reviewProviderPriority.length > 0
     ? config.reviewProviderPriority
     : ['zlm', 'openai', 'gemini', 'grok'];
 
-  const recentNormalized = new Set(
-    (recentDraftsList || []).map((t) => t.trim().toLowerCase().replace(/[^\w\s]/g, ''))
-  );
-
-  let finalReview = '';
-  let providerUsed = '';
-  let modelUsed = '';
-
-  // â”€â”€ Build candidate calls: primary provider (all keys) + ONE call from each fallback â”€
-  // We race the primary provider's keys + the top fallback call in parallel.
-  // First valid non-duplicate response wins â€” drastically reduces worst-case latency.
-
-  /**
-   * Returns a promise that resolves to { text, provKey, model } or rejects if the
-   * key/provider produces no usable result.
-   */
-  async function tryProviderKey(provKey, apiKey, provConfig) {
-    const temp = forceNew ? 0.88 : 0.78;
-    let generatedText = '';
-    if (provKey === 'gemini') {
-      generatedText = await callGeminiGenerateContent({
-        model: provConfig.model, apiKey, systemPrompt, userPrompt, temperature: temp,
-      });
-    } else {
-      generatedText = await callOpenAiCompatible({
-        baseUrl: provConfig.baseUrl, model: provConfig.model, apiKey, systemPrompt, userPrompt, temperature: temp,
-      });
-    }
-    if (!generatedText || generatedText.length < 30) throw new Error('Too short');
-    const norm = generatedText.toLowerCase().replace(/[^\w\s]/g, '');
-    if (recentNormalized.has(norm)) throw new Error('Duplicate draft');
-    return { text: generatedText, provKey, model: provConfig.model };
-  }
-
-  // Collect race candidates: primary provider first, then one representative from each fallback
   const raceCandidates = [];
   const primaryKey = providerOrder[0];
 
@@ -555,39 +538,133 @@ export async function generateAiReviewWithFallback({
     if (keys.length === 0) continue;
 
     if (provKey === primaryKey) {
-      // Add ALL keys of the primary provider (round-robin them)
       keys.forEach((apiKey) => raceCandidates.push({ provKey, apiKey, provConfig }));
     } else {
-      // Add just the first key from each fallback provider for the race
       raceCandidates.push({ provKey, apiKey: keys[0], provConfig });
     }
   }
 
+  async function runGenerationAttempt(tempOverride = null) {
+    const angleHint = REVIEWER_ANGLES[crypto.randomInt(0, REVIEWER_ANGLES.length)];
+    const diversityNonce = crypto.randomBytes(3).toString('hex');
+    const { systemPrompt, targetKeyword } = buildCategorySystemPrompt({
+      businessName,
+      category,
+      city,
+      locality,
+      sanitizedKw,
+      languageInstruction,
+      maxWords,
+      recentDraftsList,
+      angleHint,
+      diversityNonce,
+    });
+
+    const userPrompt = `Write a fresh, unique Google Maps review in ${language} from a ${angleHint} perspective for "${businessName}" (${category}) in ${locality ? locality + ', ' : ''}${city}. Max ${maxWords || 55} words. Naturally weave "${targetKeyword}" into a specific visit detail without reusing any recent openings.`;
+    const temp = tempOverride ?? (forceNew ? 0.92 : 0.84);
+
+    return Promise.any(
+      raceCandidates.map(async ({ provKey, apiKey, provConfig }) => {
+        try {
+          const generatedText =
+            provKey === 'gemini'
+              ? await callGeminiGenerateContent({
+                  model: provConfig.model, apiKey, systemPrompt, userPrompt, temperature: temp,
+                })
+              : await callOpenAiCompatible({
+                  baseUrl: provConfig.baseUrl, model: provConfig.model, apiKey, systemPrompt, userPrompt, temperature: temp,
+                });
+
+          const cleaned = stripRatingSuffix(generatedText);
+          if (!cleaned || cleaned.length < 28) throw new Error('Too short');
+          if (isTooSimilarReview(cleaned, recentDraftsList)) {
+            throw new Error('Near-duplicate review rejected');
+          }
+          return { text: cleaned, provKey, model: provConfig.model };
+        } catch (err) {
+          logger.warn(`[AI Engine] ${provKey.toUpperCase()} skipped: ${err.message}`);
+          return Promise.reject(err);
+        }
+      })
+    );
+  }
+
+  let finalReview = '';
+  let providerUsed = '';
+  let modelUsed = '';
+
   if (raceCandidates.length > 0) {
-    // Race all candidates â€” first valid non-duplicate wins
-    try {
-      const winner = await Promise.any(
-        raceCandidates.map(({ provKey, apiKey, provConfig }) =>
-          tryProviderKey(provKey, apiKey, provConfig).catch((err) => {
-            logger.warn(`[AI Engine] ${provKey.toUpperCase()} error: ${err.message}`);
-            return Promise.reject(err);
-          })
-        )
-      );
-      finalReview = winner.text;
-      providerUsed = winner.provKey;
-      modelUsed = winner.model;
-    } catch {
-      // All candidates failed â€” finalReview stays empty, natural pool fallback will be used
-      logger.warn('[AI Engine] All providers failed, falling back to natural human pool');
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const winner = await runGenerationAttempt(attempt === 0 ? null : 0.96);
+        finalReview = winner.text;
+        providerUsed = winner.provKey;
+        modelUsed = winner.model;
+        break;
+      } catch {
+        if (attempt === 1) {
+          logger.warn('[AI Engine] Provider race exhausted, switching to combinatorial fallback');
+        }
+      }
     }
   }
 
-  const cleanReview = stripRatingSuffix(finalReview);
-
   return {
-    reviewText: cleanReview,
+    reviewText: finalReview,
     providerUsed,
     modelUsed,
   };
+}
+
+export async function generateTextWithConfiguredAi({
+  systemPrompt,
+  userPrompt,
+  temperature = 0.72,
+  minLength = 15,
+}) {
+  const config = await getAiConfig();
+  const providerOrder =
+    Array.isArray(config.reviewProviderPriority) && config.reviewProviderPriority.length > 0
+      ? config.reviewProviderPriority
+      : ['zlm', 'openai', 'gemini', 'grok'];
+
+  const candidates = [];
+  for (const provKey of providerOrder) {
+    const provConfig = config.providers[provKey];
+    if (!provConfig || !provConfig.enabledForReviews) continue;
+    const keys = provConfig.apiKeys || [];
+    if (!keys.length) continue;
+    candidates.push({ provKey, apiKey: keys[0], provConfig });
+  }
+
+  if (!candidates.length) return { text: '', providerUsed: '', modelUsed: '' };
+
+  try {
+    const winner = await Promise.any(
+      candidates.map(async ({ provKey, apiKey, provConfig }) => {
+        const text =
+          provKey === 'gemini'
+            ? await callGeminiGenerateContent({
+                model: provConfig.model,
+                apiKey,
+                systemPrompt,
+                userPrompt,
+                temperature,
+              })
+            : await callOpenAiCompatible({
+                baseUrl: provConfig.baseUrl,
+                model: provConfig.model,
+                apiKey,
+                systemPrompt,
+                userPrompt,
+                temperature,
+              });
+        if (!text || text.trim().length < minLength) throw new Error('Too short');
+        return { text: text.trim(), providerUsed: provKey, modelUsed: provConfig.model };
+      })
+    );
+    return winner;
+  } catch {
+    return { text: '', providerUsed: '', modelUsed: '' };
+  }
 }

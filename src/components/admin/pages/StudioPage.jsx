@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Box,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -20,8 +21,10 @@ import {
   Download,
   Eraser,
   ExternalLink,
+  Grid,
   KeyRound,
   Layers,
+  Link2,
   Lock,
   MapPin,
   Move,
@@ -43,6 +46,8 @@ import {
 import { api } from '@/lib/client/api.js';
 import { useAuth } from '@/components/auth/AuthProvider.jsx';
 import { Button } from '@/components/ui/Button.jsx';
+import { Mockup3DPreviewModal } from '@/components/card-studio/Mockup3DPreviewModal.jsx';
+import { BulkPrintSheetModal } from '@/components/card-studio/BulkPrintSheetModal.jsx';
 import { Alert, PageHeader, Panel, PanelHeader, Spinner, inputClass } from '@/components/admin/AdminUI.jsx';
 import { formatImageUrl, removeImageBackground, toBase64DataUrl } from '@/lib/client/imageUtils.js';
 import { GoogleGLogo, STAND_PATTERNS, StandPatternRenderer } from '@/components/card-studio/StandPatterns.jsx';
@@ -91,8 +96,8 @@ export function StudioPage() {
   const [businessData, setBusinessData] = useState(null);
   const [loadingBiz, setLoadingBiz] = useState(false);
 
-  // Canvas & Print Modes
-  const [canvasMode, setCanvasMode] = useState('structured'); // 'structured' | 'ai_full'
+  // Canvas & Print Modes (default to Custom AI / Artwork + Logo studio, QR hidden until assigned or toggled)
+  const [canvasMode, setCanvasMode] = useState('ai_full'); // 'ai_full' | 'structured'
   const [patternId, setPatternId] = useState(STAND_PATTERNS[0].id);
   const [patternGroup, setPatternGroup] = useState('all');
   const [preset, setPreset] = useState('stand_4x6');
@@ -117,8 +122,13 @@ export function StudioPage() {
   const [qrPngUrl, setQrPngUrl] = useState('');
   const [qrMeta, setQrMeta] = useState(null);
 
-  // Interactive Overlay Controls
-  const [showQrOverlay, setShowQrOverlay] = useState(true);
+  // Bulk QR Assignment & Interactive Overlay Controls
+  const [unassignedQrs, setUnassignedQrs] = useState([]);
+  const [qrCodeInput, setQrCodeInput] = useState('');
+  const [assigningQr, setAssigningQr] = useState(false);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
+
+  const [showQrOverlay, setShowQrOverlay] = useState(false);
   const [qrCoords, setQrCoords] = useState({ x: 73.5, y: 55.0 });
   const [qrWidth, setQrWidth] = useState(134);
   const [qrHeight, setQrHeight] = useState(134);
@@ -153,8 +163,10 @@ export function StudioPage() {
   const [isExporting300Dpi, setIsExporting300Dpi] = useState(false);
   const [isPrintingDirect, setIsPrintingDirect] = useState(false);
 
-  // Prompt Modal
+  // Prompt, 3D Mockup & A4 Bulk Print Sheet Modals
   const [isPromptModalOpen, setIsPromptModalOpen] = useState(false);
+  const [isMockup3DOpen, setIsMockup3DOpen] = useState(false);
+  const [isBulkPrintOpen, setIsBulkPrintOpen] = useState(false);
   const [loadingPrompt, setLoadingPrompt] = useState(false);
   const [promptsData, setPromptsData] = useState(null);
   const [copiedKey, setCopiedKey] = useState('');
@@ -211,15 +223,18 @@ MANDATORY SPECIFICATIONS:
       .catch(() => { });
   }, []);
 
-  // Generate a crisp fallback scannable QR whenever no business QR is loaded yet
+  async function loadUnassignedQrs() {
+    try {
+      const payload = await api.raw('/api/admin/bulk-qr?status=unassigned&limit=50', { fresh: true });
+      setUnassignedQrs(Array.isArray(payload?.data) ? payload.data : []);
+    } catch {
+      setUnassignedQrs([]);
+    }
+  }
+
   useEffect(() => {
-    if (qrPngUrl) return undefined;
-    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://outpresence.app';
-    QRCode.toDataURL(`${origin}/p/demo`, { width: 512, margin: 1, errorCorrectionLevel: 'H' })
-      .then((url) => setQrPngUrl((prev) => prev || url))
-      .catch(() => { });
-    return undefined;
-  }, [qrPngUrl]);
+    loadUnassignedQrs();
+  }, []);
 
   // Load Businesses list
   useEffect(() => {
@@ -333,6 +348,7 @@ MANDATORY SPECIFICATIONS:
 
         if (layout) {
           if (layout.canvasMode) setCanvasMode(layout.canvasMode);
+          else setCanvasMode('ai_full');
           if (layout.patternId) setPatternId(layout.patternId);
           if (layout.heroImageUrl) setHeroImageUrl(layout.heroImageUrl);
           if (layout.masterImageUrl) setMasterImageUrl(layout.masterImageUrl);
@@ -343,12 +359,16 @@ MANDATORY SPECIFICATIONS:
           if (layout.logoCoords) setLogoCoords(layout.logoCoords);
           if (layout.logoSize) setLogoSize(layout.logoSize);
           if (layout.logoShape) setLogoShape(layout.logoShape);
-          setShowQrOverlay(layout.showQrOverlay !== undefined ? layout.showQrOverlay : true);
+          // Only auto-show QR if this business already has an assigned permanent QR AND layout had it enabled
+          setShowQrOverlay(Boolean(biz.qrPermanentId) && Boolean(layout.showQrOverlay));
           setShowLogoOverlay(layout.showLogoOverlay !== undefined ? layout.showLogoOverlay : true);
           setIsBaked(Boolean(layout.isBaked));
         } else {
+          setCanvasMode('ai_full');
           setHeroImageUrl('');
           setMasterImageUrl('');
+          setShowQrOverlay(false);
+          setShowLogoOverlay(true);
           setIsBaked(false);
         }
 
@@ -725,7 +745,7 @@ MANDATORY SPECIFICATIONS:
           if (bl.logoSize) setLogoSize(bl.logoSize);
           if (bl.masterImageUrl) setMasterImageUrl(bl.masterImageUrl);
           setShowLogoOverlay(true);
-          setShowQrOverlay(true);
+          setShowQrOverlay((prev) => prev || Boolean(businessData?.qrPermanentId));
           setIsBaked(false);
         } else {
           setIsBaked(false);
@@ -733,7 +753,7 @@ MANDATORY SPECIFICATIONS:
         }
         setFeedback({
           type: data.apiError ? 'error' : 'info',
-          message: data.apiError ? `Generated with fallback: ${data.apiError}` : 'AI stand artwork generated! Drag QR & Logo to fine-tune.',
+          message: data.apiError ? `Generated with fallback: ${data.apiError}` : 'AI stand artwork generated! Fine-tune your Logo and assign QR when ready.',
         });
       }
     } catch (err) {
@@ -779,16 +799,99 @@ MANDATORY SPECIFICATIONS:
     }
   }
 
+  async function handleAssignQrCode(codeOverride = '') {
+    const cleanCode = (codeOverride || qrCodeInput).trim().toUpperCase();
+    if (!selectedBusinessId || !cleanCode) {
+      setFeedback({ type: 'error', message: 'Please enter or select an unassigned QR code first.' });
+      return;
+    }
+    setAssigningQr(true);
+    setFeedback(null);
+    try {
+      const payload = await api.rawPost('/api/admin/bulk-qr/assign-by-code', {
+        code: cleanCode,
+        businessId: selectedBusinessId,
+      });
+
+      const updatedBiz = payload?.data?.business;
+      const assignedId = updatedBiz?.qrPermanentId || cleanCode;
+      setBusinessData((prev) => (prev ? { ...prev, qrPermanentId: assignedId } : prev));
+      setBusinesses((prev) =>
+        prev.map((b) => (b._id === selectedBusinessId ? { ...b, qrPermanentId: assignedId } : b))
+      );
+      setQrCodeInput('');
+
+      const qr = await api.get(`/api/qr/${assignedId}`, { fresh: true }).catch(() => null);
+      if (qr?.pngDataUrl) {
+        setQrPngUrl(qr.pngDataUrl);
+        setQrMeta(qr);
+      } else if (businessData?.slug) {
+        const origin = typeof window !== 'undefined' ? window.location.origin : 'https://outpresence.app';
+        const fallbackQr = await QRCode.toDataURL(`${origin}/p/${assignedId}`, {
+          width: 512,
+          margin: 1,
+          errorCorrectionLevel: 'H',
+        }).catch(() => '');
+        if (fallbackQr) setQrPngUrl(fallbackQr);
+      }
+
+      setShowQrOverlay(true);
+      await loadUnassignedQrs();
+      setFeedback({
+        type: 'info',
+        message: payload?.message || `QR Code "${assignedId}" assigned and placed on this design!`,
+      });
+    } catch (err) {
+      setFeedback({ type: 'error', message: err.message || 'Failed to assign QR code.' });
+    } finally {
+      setAssigningQr(false);
+    }
+  }
+
+  async function handleRemoveLogo() {
+    setCustomLogoUrl('');
+    setOriginalLogoUrl('');
+    setShowLogoOverlay(false);
+    if (selectedBusinessId) {
+      await Promise.all([
+        api.put(`/api/businesses/${selectedBusinessId}`, { logoUrl: '' }),
+        api.put(`/api/profiles/business/${selectedBusinessId}`, { 'branding.logoUrl': '' }),
+      ]).catch(() => { });
+    }
+    setFeedback({ type: 'info', message: 'Brand logo removed and profile updated.' });
+  }
+
   async function handleUploadFile(e, type) {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = '';
     setUploadingImage(true);
+    setFeedback(null);
+
+    // Instant local preview so the image shows up immediately while uploading
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const localUrl = evt.target?.result;
+      if (!localUrl) return;
+      if (type === 'logo') {
+        setCustomLogoUrl(localUrl);
+        setShowLogoOverlay(true);
+      } else {
+        setHeroImageUrl(localUrl);
+        setMasterImageUrl(localUrl);
+        setIsBaked(false);
+        setCanvasMode('ai_full');
+      }
+    };
+    reader.readAsDataURL(file);
+
     try {
       const res = await api.upload(file, 'image');
       const url = res?.fullUrl || res?.url || res?.relativePath;
       if (url) {
         if (type === 'logo') {
           setCustomLogoUrl(url);
+          setOriginalLogoUrl('');
           setShowLogoOverlay(true);
           if (selectedBusinessId) {
             await Promise.all([
@@ -796,7 +899,7 @@ MANDATORY SPECIFICATIONS:
               api.put(`/api/profiles/business/${selectedBusinessId}`, { 'branding.logoUrl': url }),
             ]).catch(() => { });
           }
-          setFeedback({ type: 'info', message: 'Brand logo uploaded and saved.' });
+          setFeedback({ type: 'info', message: 'Brand logo uploaded and saved to business profile.' });
         } else {
           setHeroImageUrl(url);
           setMasterImageUrl(url);
@@ -865,10 +968,9 @@ MANDATORY SPECIFICATIONS:
     };
   }
 
-  async function handleDownload300Dpi() {
-    if (!canvasRef.current) return;
+  async function captureCanvasPngDataUrl(scale = 3) {
+    if (!canvasRef.current) return '';
     let restoreImages = () => { };
-    setIsExporting300Dpi(true);
     try {
       await new Promise((r) => setTimeout(r, 120));
       const element = canvasRef.current;
@@ -876,23 +978,33 @@ MANDATORY SPECIFICATIONS:
       if (document.fonts?.ready) await document.fonts.ready;
 
       const canvas = await html2canvas(element, {
-        scale: 4,
+        scale,
         useCORS: true,
         allowTaint: false,
         backgroundColor: '#FFFFFF',
         logging: false,
       });
+      return canvas.toDataURL('image/png', 1.0);
+    } finally {
+      restoreImages();
+    }
+  }
 
+  async function handleDownload300Dpi() {
+    if (!canvasRef.current) return;
+    setIsExporting300Dpi(true);
+    try {
+      const dataUrl = await captureCanvasPngDataUrl(4);
+      if (!dataUrl) return;
       const link = document.createElement('a');
       link.download = `${businessData?.slug || 'outpresence'}-${preset}-300dpi.png`;
-      link.href = canvas.toDataURL('image/png', 1.0);
+      link.href = dataUrl;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
     } catch (err) {
       setFeedback({ type: 'error', message: err.message || '300 DPI export failed.' });
     } finally {
-      restoreImages();
       setIsExporting300Dpi(false);
     }
   }
@@ -1031,9 +1143,9 @@ MANDATORY SPECIFICATIONS:
         </div>
       ) : (
         <div className="grid gap-6 xl:grid-cols-[1.15fr_0.85fr]">
-          {/* LEFT WORKBENCH: Controls */}
+          {/* LEFT WORKBENCH: Custom Design, Logo, Prompt & QR Assignment Controls */}
           <div className="space-y-5">
-            {/* Mode Switcher & Print Specs */}
+            {/* 1. Studio Mode & Physical Dimensions */}
             <Panel>
               <PanelHeader
                 icon={Layers}
@@ -1042,19 +1154,19 @@ MANDATORY SPECIFICATIONS:
                   <div className="flex rounded-xl border border-ink-200 bg-ink-50 p-0.5 text-xs font-semibold">
                     <button
                       type="button"
-                      onClick={() => setCanvasMode('structured')}
-                      className={`rounded-lg px-3 py-1.5 transition ${canvasMode === 'structured' ? 'bg-ink-900 text-white' : 'text-ink-600 hover:text-ink-900'
+                      onClick={() => setCanvasMode('ai_full')}
+                      className={`rounded-lg px-3 py-1.5 transition ${canvasMode === 'ai_full' ? 'bg-brand-600 text-white shadow-xs' : 'text-ink-600 hover:text-ink-900'
                         }`}
                     >
-                      20 Structured Templates
+                      Custom AI / Artwork + Logo
                     </button>
                     <button
                       type="button"
-                      onClick={() => setCanvasMode('ai_full')}
-                      className={`rounded-lg px-3 py-1.5 transition ${canvasMode === 'ai_full' ? 'bg-brand-600 text-white' : 'text-ink-600 hover:text-ink-900'
+                      onClick={() => setCanvasMode('structured')}
+                      className={`rounded-lg px-3 py-1.5 transition ${canvasMode === 'structured' ? 'bg-ink-900 text-white shadow-xs' : 'text-ink-600 hover:text-ink-900'
                         }`}
                     >
-                      Full-Bleed AI Artwork
+                      20 Structured Templates
                     </button>
                   </div>
                 }
@@ -1120,12 +1232,492 @@ MANDATORY SPECIFICATIONS:
               </div>
             </Panel>
 
-            {/* MODE 1: Structured 20 Architectural Templates */}
-            {canvasMode === 'structured' ? (
+            {/* 2. Brand Logo Upload + 1-Click Magic Background Remover (Always Visible) */}
+            <Panel>
+              <PanelHeader
+                icon={Upload}
+                title="2. Business Brand Logo & Background Remover"
+                description="Upload client logo (works on both custom AI stands & structured templates)"
+                actions={
+                  <label className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-ink-700">
+                    <input
+                      type="checkbox"
+                      checked={showLogoOverlay}
+                      onChange={(e) => setShowLogoOverlay(e.target.checked)}
+                      className="h-4 w-4 rounded border-ink-300 text-brand-600"
+                    />
+                    Show on Canvas
+                  </label>
+                }
+              />
+              <div className="space-y-4 p-5">
+                <input
+                  ref={logoUploadRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleUploadFile(e, 'logo')}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/50 p-3.5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-amber-300 bg-white shadow-2xs">
+                      {customLogoUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={formatImageUrl(customLogoUrl, true)}
+                          alt="Business Logo"
+                          className="h-full w-full object-contain p-0.5"
+                        />
+                      ) : (
+                        <span className="text-[10px] font-bold uppercase text-amber-700">Logo</span>
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-bold text-ink-900">
+                        {customLogoUrl ? 'Brand Logo Uploaded & Active' : 'Upload Business Logo'}
+                      </p>
+                      <p className="text-[11px] text-ink-500">
+                        {customLogoUrl
+                          ? 'Saved to business profile · drag on canvas to reposition'
+                          : 'PNG with transparent background or JPG/SVG supported'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      size="sm"
+                      variant="brand"
+                      onClick={() => logoUploadRef.current?.click()}
+                      loading={uploadingImage}
+                    >
+                      <Upload className="h-3.5 w-3.5" /> {customLogoUrl ? 'Change Logo' : 'Upload Logo'}
+                    </Button>
+                    {customLogoUrl && (
+                      <Button size="sm" variant="ghost" className="text-rose-600 hover:bg-rose-50" onClick={handleRemoveLogo}>
+                        <Trash2 className="h-3.5 w-3.5" /> Remove
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                {customLogoUrl && (
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50/50 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-indigo-950">1-Click Background Remover</span>
+                        {originalLogoUrl && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCustomLogoUrl(originalLogoUrl);
+                              setOriginalLogoUrl('');
+                            }}
+                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-800 hover:underline"
+                          >
+                            <RotateCcw className="h-3 w-3" /> Revert
+                          </button>
+                        )}
+                      </div>
+                      <Button size="sm" variant="secondary" onClick={handleRemoveBackground} loading={isRemovingBg} className="w-full justify-center">
+                        <Eraser className="h-3.5 w-3.5" /> {isRemovingBg ? 'Removing Background...' : 'Remove Background (Transparent PNG)'}
+                      </Button>
+                      <div className="flex gap-1 text-[10px]">
+                        {[
+                          { label: 'Subtle', val: 28 },
+                          { label: 'Standard', val: 42 },
+                          { label: 'Aggressive', val: 60 },
+                        ].map((lvl) => (
+                          <button
+                            key={lvl.val}
+                            type="button"
+                            onClick={() => setBgRemovalTolerance(lvl.val)}
+                            className={`flex-1 rounded px-1.5 py-1 font-semibold ${bgRemovalTolerance === lvl.val ? 'bg-indigo-600 text-white' : 'bg-white border border-indigo-200 text-indigo-800'
+                              }`}
+                          >
+                            {lvl.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2.5 rounded-xl border border-ink-100 bg-ink-50/50 p-3">
+                      <div className="flex flex-wrap items-center justify-between gap-1">
+                        <span className="text-[11px] font-bold text-ink-800">Logo Shape & Size</span>
+                        <div className="flex gap-1">
+                          {[
+                            { id: 'transparent', label: 'Transparent' },
+                            { id: 'circle', label: 'Circle' },
+                            { id: 'square', label: 'Square' },
+                          ].map((sh) => (
+                            <button
+                              key={sh.id}
+                              type="button"
+                              onClick={() => setLogoShape(sh.id)}
+                              className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${logoShape === sh.id ? 'bg-ink-900 text-white' : 'border border-ink-200 bg-white text-ink-600'
+                                }`}
+                            >
+                              {sh.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="grid grid-cols-3 gap-1">
+                          <span />
+                          <button type="button" onClick={() => setLogoCoords((p) => ({ ...p, y: Number((p.y - logoNudgeStep).toFixed(1)) }))} className="rounded border bg-white p-1 hover:bg-ink-100"><ArrowUp className="h-3 w-3" /></button>
+                          <span />
+                          <button type="button" onClick={() => setLogoCoords((p) => ({ ...p, x: Number((p.x - logoNudgeStep).toFixed(1)) }))} className="rounded border bg-white p-1 hover:bg-ink-100"><ArrowLeft className="h-3 w-3" /></button>
+                          <button type="button" onClick={() => setLogoCoords({ x: 50, y: 14 })} className="rounded border bg-white p-1 text-[9px] font-bold hover:bg-ink-100" title="Snap Top Center">C</button>
+                          <button type="button" onClick={() => setLogoCoords((p) => ({ ...p, x: Number((p.x + logoNudgeStep).toFixed(1)) }))} className="rounded border bg-white p-1 hover:bg-ink-100"><ArrowRight className="h-3 w-3" /></button>
+                          <span />
+                          <button type="button" onClick={() => setLogoCoords((p) => ({ ...p, y: Number((p.y + logoNudgeStep).toFixed(1)) }))} className="rounded border bg-white p-1 hover:bg-ink-100"><ArrowDown className="h-3 w-3" /></button>
+                          <span />
+                        </div>
+                        <div className="space-y-1 text-[11px]">
+                          <div className="flex gap-1">
+                            {[64, 84, 104].map((px) => (
+                              <button
+                                key={px}
+                                type="button"
+                                onClick={() => setLogoSize(px)}
+                                className={`rounded px-1.5 py-0.5 font-mono font-bold ${logoSize === px ? 'bg-ink-900 text-white' : 'bg-white border border-ink-200'}`}
+                              >
+                                {px}px
+                              </button>
+                            ))}
+                          </div>
+                          <p className="font-mono text-[10px] text-ink-500">X: {logoCoords.x}% · Y: {logoCoords.y}%</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </Panel>
+
+            {/* 3. Custom AI Master Prompt & Artwork Generator / Upload (Always Visible) */}
+            <Panel>
+              <PanelHeader
+                icon={Sparkles}
+                title="3. Custom AI Prompt, Themes & Artwork Upload"
+                description="Design bespoke cards from a prompt or upload custom ChatGPT / Designer artwork"
+                actions={
+                  <Button size="sm" variant="secondary" onClick={openPromptModal}>
+                    <Wand2 className="h-3.5 w-3.5" /> Master Prompts
+                  </Button>
+                }
+              />
+              <div className="space-y-4 p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={selectedModel}
+                    onChange={(e) => setSelectedModel(e.target.value)}
+                    className="rounded-xl border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-800"
+                  >
+                    <option value="gpt-image-1">OpenAI GPT-Image-1</option>
+                    <option value="gpt-image-1-mini">OpenAI GPT-Image-1 Mini</option>
+                    <option value="gpt-image-1.5">OpenAI GPT-Image-1.5</option>
+                    <option value="dall-e-3">OpenAI DALL-E 3</option>
+                    <option value="imagen-3.0-generate-002">Google Imagen 3</option>
+                  </select>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowKeyForm((s) => !s)}
+                    className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold ${hasConfiguredKey ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-800'
+                      }`}
+                  >
+                    <KeyRound className="h-3 w-3" /> {hasConfiguredKey ? 'API Key Ready' : 'Quick API Key'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setCustomAiPrompt(buildFullCardPrompt())}
+                    className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline"
+                  >
+                    <RefreshCw className="h-3 w-3" /> Sync Details into Prompt
+                  </button>
+                </div>
+
+                {showKeyForm && (
+                  <div className="flex gap-2 rounded-xl border border-ink-200 bg-ink-50 p-3">
+                    <input
+                      type="password"
+                      value={apiKeyInput}
+                      onChange={(e) => setApiKeyInput(e.target.value.replace(/[\r\n\s"'`]/g, '').trim())}
+                      placeholder="Paste OpenAI (sk-...) or Gemini (AIza...) key"
+                      className={`${inputClass} flex-1 font-mono text-xs`}
+                    />
+                    <Button size="sm" variant="brand" onClick={handleSaveApiKey} loading={savingKey}>
+                      Save
+                    </Button>
+                  </div>
+                )}
+
+                <textarea
+                  rows={4}
+                  value={customAiPrompt}
+                  onChange={(e) => setCustomAiPrompt(e.target.value)}
+                  placeholder="Describe the custom card / acrylic stand artwork (e.g. Ultra-realistic 4x6 vertical stand with space for logo & custom branding)..."
+                  className={`${inputClass} font-mono text-[11px]`}
+                />
+
+                <div className="flex flex-wrap gap-1.5">
+                  {QUICK_STYLES.map((st) => (
+                    <button
+                      key={st.label}
+                      type="button"
+                      onClick={() => setCustomAiPrompt(`${buildFullCardPrompt()}\nVisual Theme: ${st.suffix}`)}
+                      className="rounded-full border border-ink-200 bg-ink-50 px-2.5 py-1 text-[11px] font-semibold text-ink-700 hover:border-brand-400 hover:bg-white"
+                    >
+                      + {st.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 border-t border-ink-100 pt-3">
+                  <Button variant="brand" onClick={() => handleGenerateImage(false)} loading={isGenerating}>
+                    <Sparkles className="h-4 w-4" /> Generate Full AI Card
+                  </Button>
+                  <Button variant="secondary" onClick={() => handleGenerateImage(true)} disabled={isGenerating}>
+                    <RefreshCw className="h-4 w-4" /> Regenerate
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(customAiPrompt || '').catch(() => { });
+                      setCopiedPrompt(true);
+                      setTimeout(() => setCopiedPrompt(false), 2000);
+                    }}
+                  >
+                    {copiedPrompt ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
+                    {copiedPrompt ? 'Prompt Copied!' : 'Copy ChatGPT Prompt'}
+                  </Button>
+                  <input
+                    ref={bgUploadRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => handleUploadFile(e, 'bg')}
+                  />
+                  <Button variant="secondary" onClick={() => bgUploadRef.current?.click()} loading={uploadingImage}>
+                    <Upload className="h-4 w-4" /> Upload Artwork / ChatGPT Image
+                  </Button>
+                  {heroImageUrl && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-rose-600"
+                      onClick={() => {
+                        setHeroImageUrl('');
+                        setMasterImageUrl('');
+                        setIsBaked(false);
+                      }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" /> Clear Image
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </Panel>
+
+            {/* 4. Assign QR Code & Precision Overlay Studio (Post-Design Step) */}
+            <Panel>
+              <PanelHeader
+                icon={QrCode}
+                title="4. Assign & Place QR Code (After Custom Design)"
+                description="Design with your logo & prompt first — then assign a physical QR code or toggle QR placement"
+                actions={
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Button size="sm" variant="brand" onClick={saveQrLayout}>
+                      <Save className="h-3.5 w-3.5" /> Save Studio Layout
+                    </Button>
+                  </div>
+                }
+              />
+              <div className="space-y-4 p-5">
+                {/* Current Business QR Assignment Status + Quick Toggle */}
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-200 bg-ink-50/70 p-3.5">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${businessData?.qrPermanentId
+                          ? 'border border-emerald-200 bg-emerald-50 text-emerald-800'
+                          : 'border border-amber-200 bg-amber-50 text-amber-800'
+                          }`}
+                      >
+                        <ShieldCheck className="h-3 w-3" />
+                        {businessData?.qrPermanentId
+                          ? `Linked QR: ${businessData.qrPermanentId}`
+                          : 'No Physical QR Assigned Yet'}
+                      </span>
+                      <span className="text-[11px] text-ink-500">
+                        {showQrOverlay ? 'QR visible on card' : 'Design-only (QR hidden)'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowQrOverlay((v) => !v)}
+                    className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${showQrOverlay
+                      ? 'bg-emerald-600 text-white shadow-xs hover:bg-emerald-700'
+                      : 'border border-ink-300 bg-white text-ink-800 hover:bg-ink-100'
+                      }`}
+                  >
+                    {showQrOverlay ? '✓ QR Shown on Card (Hide)' : '+ Place Business QR on Card'}
+                  </button>
+                </div>
+
+                {/* Inline Physical QR Assignment Form */}
+                <div className="space-y-2 rounded-xl border border-brand-200 bg-brand-50/40 p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 text-xs font-bold text-ink-900">
+                      <Link2 className="h-3.5 w-3.5 text-brand-600" />
+                      Assign QR Code from Bulk QR Registry
+                    </span>
+                    <Link href="/admin/qr" className="text-[11px] font-semibold text-brand-700 hover:underline">
+                      Open QR Registry →
+                    </Link>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {unassignedQrs.length > 0 && (
+                      <select
+                        value={qrCodeInput}
+                        onChange={(e) => setQrCodeInput(e.target.value)}
+                        className={`${inputClass} flex-1 min-w-[170px] font-mono text-xs`}
+                      >
+                        <option value="">Pick unassigned QR ({unassignedQrs.length} available)...</option>
+                        {unassignedQrs.map((q) => (
+                          <option key={q._id} value={q.code}>
+                            {q.code} {q.groupName ? `· ${q.groupName}` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <input
+                      type="text"
+                      value={qrCodeInput}
+                      onChange={(e) => setQrCodeInput(e.target.value.toUpperCase())}
+                      placeholder="Or enter QR Code (e.g. OP-1024)"
+                      className={`${inputClass} flex-1 min-w-[160px] font-mono text-xs uppercase`}
+                    />
+                    <Button
+                      size="sm"
+                      variant="brand"
+                      onClick={() => handleAssignQrCode()}
+                      loading={assigningQr}
+                      disabled={!qrCodeInput.trim()}
+                    >
+                      <QrCode className="h-3.5 w-3.5" /> Assign & Place QR
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Fine-Tune QR Position/Size/Style (Shown when QR is active on AI Full Canvas) */}
+                {showQrOverlay && canvasMode === 'ai_full' && (
+                  <div className="space-y-3 rounded-xl border border-ink-100 bg-ink-50/40 p-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-ink-900">Precision QR Overlay Controls</span>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button size="sm" variant="secondary" onClick={detectAndSnapAll}>
+                          <Wand2 className="h-3 w-3" /> {autoSnapStatus === 'detecting' ? 'Scanning...' : 'Auto-Fit Both'}
+                        </Button>
+                        <Button size="sm" variant="secondary" onClick={() => applyPresetPositions(preset)}>
+                          Calibrate 134px
+                        </Button>
+                        <Button size="sm" variant="secondary" onClick={handleBakeArtwork} loading={isBaking} disabled={!heroImageUrl}>
+                          <Sparkles className="h-3 w-3" /> Bake into Image
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1">
+                      {[
+                        { id: 'transparent', label: 'Transparent' },
+                        { id: 'white_card', label: 'White Card' },
+                        { id: 'badge_stars', label: 'Badge + Stars' },
+                      ].map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => setQrFrameStyle(s.id)}
+                          className={`rounded-lg px-2 py-1 text-[11px] font-semibold ${qrFrameStyle === s.id ? 'bg-ink-900 text-white' : 'border border-ink-200 bg-white text-ink-600'
+                            }`}
+                        >
+                          {s.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-ink-600">Size ({qrWidth}×{qrHeight}px)</span>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {[84, 115, 124, 134, 142, 150].map((px) => (
+                          <button
+                            key={px}
+                            type="button"
+                            onClick={() => {
+                              setQrWidth(px);
+                              if (qrLockAspectRatio) setQrHeight(px);
+                            }}
+                            className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${qrWidth === px ? 'border-brand-500 bg-brand-600 text-white' : 'border-ink-200 bg-white text-ink-700'
+                              }`}
+                          >
+                            {px}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() => setQrLockAspectRatio((l) => !l)}
+                          className="ml-1 inline-flex items-center gap-1 text-[11px] font-semibold text-brand-700"
+                        >
+                          {qrLockAspectRatio ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3" />}
+                          {qrLockAspectRatio ? '1:1' : 'Free'}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 border-t border-ink-100 pt-2">
+                      <div className="grid grid-cols-3 gap-1">
+                        <span />
+                        <button type="button" onClick={() => setQrCoords((p) => ({ ...p, y: Number((p.y - qrNudgeStep).toFixed(1)) }))} className="rounded border bg-white p-1 hover:bg-ink-100"><ArrowUp className="h-3 w-3" /></button>
+                        <span />
+                        <button type="button" onClick={() => setQrCoords((p) => ({ ...p, x: Number((p.x - qrNudgeStep).toFixed(1)) }))} className="rounded border bg-white p-1 hover:bg-ink-100"><ArrowLeft className="h-3 w-3" /></button>
+                        <button type="button" onClick={() => setQrCoords({ x: 50, y: 55 })} className="rounded border bg-white p-1 text-[9px] font-bold hover:bg-ink-100">C</button>
+                        <button type="button" onClick={() => setQrCoords((p) => ({ ...p, x: Number((p.x + qrNudgeStep).toFixed(1)) }))} className="rounded border bg-white p-1 hover:bg-ink-100"><ArrowRight className="h-3 w-3" /></button>
+                        <span />
+                        <button type="button" onClick={() => setQrCoords((p) => ({ ...p, y: Number((p.y + qrNudgeStep).toFixed(1)) }))} className="rounded border bg-white p-1 hover:bg-ink-100"><ArrowDown className="h-3 w-3" /></button>
+                        <span />
+                      </div>
+                      <div className="space-y-1 text-[11px]">
+                        <div className="flex gap-1">
+                          {[0.2, 0.5, 1.0].map((s) => (
+                            <button
+                              key={s}
+                              type="button"
+                              onClick={() => setQrNudgeStep(s)}
+                              className={`rounded px-1.5 py-0.5 font-mono font-bold ${qrNudgeStep === s ? 'bg-ink-900 text-white' : 'bg-white border border-ink-200'}`}
+                            >
+                              {s}%
+                            </button>
+                          ))}
+                        </div>
+                        <p className="font-mono text-[10px] text-ink-500">X: {qrCoords.x}% · Y: {qrCoords.y}%</p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </Panel>
+
+            {/* 5. 20 Architectural Templates (Visible in Structured mode, or 1-click switch) */}
+            {canvasMode === 'structured' && (
               <Panel>
                 <PanelHeader
                   icon={Palette}
-                  title="2. Choose Stand Pattern & Live Details"
+                  title="5. Choose Stand Pattern (20 Templates)"
                   description={`Showing ${filteredPatterns.length} of 20 print-calibrated patterns`}
                 />
                 <div className="space-y-4 p-5">
@@ -1170,389 +1762,145 @@ MANDATORY SPECIFICATIONS:
                       </button>
                     ))}
                   </div>
-
-                  {/* Live Typography & Contact Inputs */}
-                  <div className="space-y-3 border-t border-ink-100 pt-4">
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="text-xs font-semibold text-ink-700">
-                        Headline Business Name
-                        <input className={`${inputClass} mt-1`} value={customBizName} onChange={(e) => setCustomBizName(e.target.value)} />
-                      </label>
-                      <label className="text-xs font-semibold text-ink-700">
-                        Subtitle Tagline
-                        <input className={`${inputClass} mt-1`} value={customTagline} onChange={(e) => setCustomTagline(e.target.value)} />
-                      </label>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="text-xs font-semibold text-ink-700">
-                        Cursive Accent Quote
-                        <input className={`${inputClass} mt-1`} value={customQuote} onChange={(e) => setCustomQuote(e.target.value)} />
-                      </label>
-                      <label className="text-xs font-semibold text-ink-700">
-                        3-Point Highlights Strip
-                        <input className={`${inputClass} mt-1`} value={customHighlights} onChange={(e) => setCustomHighlights(e.target.value)} />
-                      </label>
-                    </div>
-                    <label className="block text-xs font-semibold text-ink-700">
-                      Physical Address
-                      <input className={`${inputClass} mt-1`} value={customAddress} onChange={(e) => setCustomAddress(e.target.value)} />
-                    </label>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <label className="text-xs font-semibold text-ink-700">
-                        Phone
-                        <input className={`${inputClass} mt-1`} value={customPhone} onChange={(e) => setCustomPhone(e.target.value)} />
-                      </label>
-                      <label className="text-xs font-semibold text-ink-700">
-                        Visiting Hours
-                        <input className={`${inputClass} mt-1`} value={customHours} onChange={(e) => setCustomHours(e.target.value)} />
-                      </label>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                      <span className="text-xs font-semibold text-ink-700">Accent Swatch:</span>
-                      {ACCENT_SWATCHES.map((hex) => (
-                        <button
-                          key={hex}
-                          type="button"
-                          onClick={() => setCustomAccentColor(hex)}
-                          className={`h-6 w-6 rounded-full border-2 ${customAccentColor === hex ? 'border-ink-900 scale-110' : 'border-white'
-                            }`}
-                          style={{ background: hex }}
-                        />
-                      ))}
-                      <input
-                        type="color"
-                        value={customAccentColor}
-                        onChange={(e) => setCustomAccentColor(e.target.value)}
-                        className="h-7 w-8 cursor-pointer rounded border border-ink-200 bg-white p-0.5"
-                      />
-                    </div>
-                  </div>
                 </div>
               </Panel>
-            ) : (
-              /* MODE 2: Full-Bleed AI Image + Interactive Overlay Studio */
-              <>
-                <Panel>
-                  <PanelHeader
-                    icon={Sparkles}
-                    title="2. AI Artwork Generator & Upload"
-                    description="Generate flat 2D print backgrounds with empty white placeholders for real scannable QR & Logo"
-                    actions={
-                      <Button size="sm" variant="secondary" onClick={openPromptModal}>
-                        <Wand2 className="h-3.5 w-3.5" /> Master Prompts
-                      </Button>
-                    }
-                  />
-                  <div className="space-y-4 p-5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <select
-                        value={selectedModel}
-                        onChange={(e) => setSelectedModel(e.target.value)}
-                        className="rounded-xl border border-ink-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-800"
-                      >
-                        <option value="gpt-image-1">OpenAI GPT-Image-1</option>
-                        <option value="gpt-image-1-mini">OpenAI GPT-Image-1 Mini</option>
-                        <option value="gpt-image-1.5">OpenAI GPT-Image-1.5</option>
-                        <option value="dall-e-3">OpenAI DALL-E 3</option>
-                        <option value="imagen-3.0-generate-002">Google Imagen 3</option>
-                      </select>
-
-                      <button
-                        type="button"
-                        onClick={() => setShowKeyForm((s) => !s)}
-                        className={`inline-flex items-center gap-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold ${hasConfiguredKey ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-amber-200 bg-amber-50 text-amber-800'
-                          }`}
-                      >
-                        <KeyRound className="h-3 w-3" /> {hasConfiguredKey ? 'API Key Ready' : 'Quick API Key'}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setCustomAiPrompt(buildFullCardPrompt())}
-                        className="ml-auto text-xs font-semibold text-brand-700 hover:underline"
-                      >
-                        Sync Details into Prompt
-                      </button>
-                    </div>
-
-                    {showKeyForm && (
-                      <div className="flex gap-2 rounded-xl border border-ink-200 bg-ink-50 p-3">
-                        <input
-                          type="password"
-                          value={apiKeyInput}
-                          onChange={(e) => setApiKeyInput(e.target.value)}
-                          placeholder="Paste OpenAI (sk-...) or Gemini (AIza...) key"
-                          className={`${inputClass} flex-1 font-mono text-xs`}
-                        />
-                        <Button size="sm" variant="brand" onClick={handleSaveApiKey} loading={savingKey}>
-                          Save
-                        </Button>
-                      </div>
-                    )}
-
-                    <textarea
-                      rows={4}
-                      value={customAiPrompt}
-                      onChange={(e) => setCustomAiPrompt(e.target.value)}
-                      className={`${inputClass} font-mono text-[11px]`}
-                    />
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {QUICK_STYLES.map((st) => (
-                        <button
-                          key={st.label}
-                          type="button"
-                          onClick={() => setCustomAiPrompt(`${buildFullCardPrompt()}\nVisual Theme: ${st.suffix}`)}
-                          className="rounded-full border border-ink-200 bg-ink-50 px-2.5 py-1 text-[11px] font-semibold text-ink-700 hover:border-brand-400 hover:bg-white"
-                        >
-                          + {st.label}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Button variant="brand" onClick={() => handleGenerateImage(false)} loading={isGenerating}>
-                        <Sparkles className="h-4 w-4" /> Generate Stand Card
-                      </Button>
-                      <Button variant="secondary" onClick={() => handleGenerateImage(true)} disabled={isGenerating}>
-                        <RefreshCw className="h-4 w-4" /> Regenerate
-                      </Button>
-                      <input
-                        ref={bgUploadRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={(e) => handleUploadFile(e, 'bg')}
-                      />
-                      <Button variant="secondary" onClick={() => bgUploadRef.current?.click()} loading={uploadingImage}>
-                        <Upload className="h-4 w-4" /> Upload ChatGPT Artwork
-                      </Button>
-                    </div>
-                  </div>
-                </Panel>
-
-                {/* QR & Logo Overlay Calibration Panel */}
-                <Panel>
-                  <PanelHeader
-                    icon={Crosshair}
-                    title="3. Live QR & Logo Placement + Magic Background Remover"
-                    actions={
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Button size="sm" variant="secondary" onClick={detectAndSnapAll}>
-                          <Wand2 className="h-3.5 w-3.5" /> {autoSnapStatus === 'detecting' ? 'Scanning...' : 'Auto-Fit Both'}
-                        </Button>
-                        <Button size="sm" variant="secondary" onClick={handleBakeArtwork} loading={isBaking} disabled={!heroImageUrl}>
-                          <Sparkles className="h-3.5 w-3.5" /> Bake into Image
-                        </Button>
-                        <Button size="sm" variant="brand" onClick={saveQrLayout}>
-                          <Save className="h-3.5 w-3.5" /> Save Layout
-                        </Button>
-                      </div>
-                    }
-                  />
-                  <div className="grid gap-5 p-5 sm:grid-cols-2">
-                    {/* Scannable QR Overlay Controls */}
-                    <div className="space-y-3 rounded-xl border border-ink-100 bg-ink-50/40 p-3.5">
-                      <div className="flex items-center justify-between">
-                        <span className="flex items-center gap-1.5 text-xs font-bold text-ink-900">
-                          <QrCode className="h-3.5 w-3.5 text-brand-600" /> Scannable QR Overlay
-                        </span>
-                        <input type="checkbox" checked={showQrOverlay} onChange={(e) => setShowQrOverlay(e.target.checked)} className="h-4 w-4 rounded" />
-                      </div>
-
-                      <div className="flex flex-wrap gap-1">
-                        {[
-                          { id: 'transparent', label: 'Transparent' },
-                          { id: 'white_card', label: 'White Card' },
-                          { id: 'badge_stars', label: 'Badge + Stars' },
-                        ].map((s) => (
-                          <button
-                            key={s.id}
-                            type="button"
-                            onClick={() => setQrFrameStyle(s.id)}
-                            className={`rounded-lg px-2 py-1 text-[11px] font-semibold ${qrFrameStyle === s.id ? 'bg-ink-900 text-white' : 'border border-ink-200 bg-white text-ink-600'
-                              }`}
-                          >
-                            {s.label}
-                          </button>
-                        ))}
-                      </div>
-
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-ink-600">Size ({qrWidth}×{qrHeight}px)</span>
-                        <button
-                          type="button"
-                          onClick={() => setQrLockAspectRatio((l) => !l)}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-700"
-                        >
-                          {qrLockAspectRatio ? <Lock className="h-3 w-3" /> : <Unlock className="h-3 w-3" />}
-                          {qrLockAspectRatio ? 'Locked 1:1' : 'Free W/H'}
-                        </button>
-                      </div>
-
-                      <div className="flex flex-wrap gap-1">
-                        {[84, 115, 124, 134, 142, 150].map((px) => (
-                          <button
-                            key={px}
-                            type="button"
-                            onClick={() => {
-                              setQrWidth(px);
-                              if (qrLockAspectRatio) setQrHeight(px);
-                            }}
-                            className={`rounded-md border px-2 py-0.5 text-[11px] font-bold ${qrWidth === px ? 'border-brand-500 bg-brand-600 text-white' : 'border-ink-200 bg-white text-ink-700'
-                              }`}
-                          >
-                            {px}
-                          </button>
-                        ))}
-                      </div>
-
-                      {/* QR Micro-Nudge D-Pad */}
-                      <div className="flex items-center justify-between gap-2 border-t border-ink-100 pt-2">
-                        <div className="grid grid-cols-3 gap-1">
-                          <span />
-                          <button type="button" onClick={() => setQrCoords((p) => ({ ...p, y: Number((p.y - qrNudgeStep).toFixed(1)) }))} className="rounded border bg-white p-1 hover:bg-ink-100"><ArrowUp className="h-3 w-3" /></button>
-                          <span />
-                          <button type="button" onClick={() => setQrCoords((p) => ({ ...p, x: Number((p.x - qrNudgeStep).toFixed(1)) }))} className="rounded border bg-white p-1 hover:bg-ink-100"><ArrowLeft className="h-3 w-3" /></button>
-                          <button type="button" onClick={() => setQrCoords({ x: 50, y: 55 })} className="rounded border bg-white p-1 text-[9px] font-bold hover:bg-ink-100">C</button>
-                          <button type="button" onClick={() => setQrCoords((p) => ({ ...p, x: Number((p.x + qrNudgeStep).toFixed(1)) }))} className="rounded border bg-white p-1 hover:bg-ink-100"><ArrowRight className="h-3 w-3" /></button>
-                          <span />
-                          <button type="button" onClick={() => setQrCoords((p) => ({ ...p, y: Number((p.y + qrNudgeStep).toFixed(1)) }))} className="rounded border bg-white p-1 hover:bg-ink-100"><ArrowDown className="h-3 w-3" /></button>
-                          <span />
-                        </div>
-                        <div className="space-y-1 text-[11px]">
-                          <div className="flex gap-1">
-                            {[0.2, 0.5, 1.0].map((s) => (
-                              <button
-                                key={s}
-                                type="button"
-                                onClick={() => setQrNudgeStep(s)}
-                                className={`rounded px-1.5 py-0.5 font-mono font-bold ${qrNudgeStep === s ? 'bg-ink-900 text-white' : 'bg-white border border-ink-200'}`}
-                              >
-                                {s}%
-                              </button>
-                            ))}
-                          </div>
-                          <p className="font-mono text-[10px] text-ink-500">X: {qrCoords.x}% · Y: {qrCoords.y}%</p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Brand Logo Overlay + Magic Background Remover */}
-                    <div className="space-y-3 rounded-xl border border-ink-100 bg-ink-50/40 p-3.5">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-ink-900">Brand Logo Overlay</span>
-                        <input type="checkbox" checked={showLogoOverlay} onChange={(e) => setShowLogoOverlay(e.target.checked)} className="h-4 w-4 rounded" />
-                      </div>
-
-                      <input ref={logoUploadRef} type="file" accept="image/*" className="hidden" onChange={(e) => handleUploadFile(e, 'logo')} />
-                      <div className="flex flex-wrap gap-1.5">
-                        <Button size="sm" variant="secondary" onClick={() => logoUploadRef.current?.click()}>
-                          <Upload className="h-3 w-3" /> Upload Logo
-                        </Button>
-                        {customLogoUrl && (
-                          <Button size="sm" variant="ghost" className="text-rose-600" onClick={() => setCustomLogoUrl('')}>
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        )}
-                      </div>
-
-                      {customLogoUrl && (
-                        <div className="space-y-1.5 rounded-lg border border-indigo-200 bg-indigo-50/60 p-2">
-                          <div className="flex items-center justify-between gap-2">
-                            <Button size="sm" variant="secondary" onClick={handleRemoveBackground} loading={isRemovingBg}>
-                              <Eraser className="h-3 w-3" /> Remove BG
-                            </Button>
-                            {originalLogoUrl && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setCustomLogoUrl(originalLogoUrl);
-                                  setOriginalLogoUrl('');
-                                }}
-                                className="inline-flex items-center gap-1 text-[10px] font-semibold text-ink-600 hover:underline"
-                              >
-                                <RotateCcw className="h-3 w-3" /> Revert
-                              </button>
-                            )}
-                          </div>
-                          <div className="flex gap-1 text-[10px]">
-                            {[
-                              { label: 'Subtle', val: 28 },
-                              { label: 'Standard', val: 42 },
-                              { label: 'Aggressive', val: 60 },
-                            ].map((lvl) => (
-                              <button
-                                key={lvl.val}
-                                type="button"
-                                onClick={() => setBgRemovalTolerance(lvl.val)}
-                                className={`flex-1 rounded px-1.5 py-0.5 font-semibold ${bgRemovalTolerance === lvl.val ? 'bg-indigo-600 text-white' : 'bg-white border border-indigo-200 text-indigo-800'
-                                  }`}
-                              >
-                                {lvl.label}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="flex flex-wrap gap-1">
-                        {[
-                          { id: 'transparent', label: 'Transparent' },
-                          { id: 'circle', label: 'Circle' },
-                          { id: 'square', label: 'Square' },
-                        ].map((sh) => (
-                          <button
-                            key={sh.id}
-                            type="button"
-                            onClick={() => setLogoShape(sh.id)}
-                            className={`rounded-lg px-2 py-1 text-[11px] font-semibold ${logoShape === sh.id ? 'bg-ink-900 text-white' : 'border border-ink-200 bg-white text-ink-600'
-                              }`}
-                          >
-                            {sh.label}
-                          </button>
-                        ))}
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2 border-t border-ink-100 pt-2">
-                        <div className="grid grid-cols-3 gap-1">
-                          <span />
-                          <button type="button" onClick={() => setLogoCoords((p) => ({ ...p, y: Number((p.y - logoNudgeStep).toFixed(1)) }))} className="rounded border bg-white p-1 hover:bg-ink-100"><ArrowUp className="h-3 w-3" /></button>
-                          <span />
-                          <button type="button" onClick={() => setLogoCoords((p) => ({ ...p, x: Number((p.x - logoNudgeStep).toFixed(1)) }))} className="rounded border bg-white p-1 hover:bg-ink-100"><ArrowLeft className="h-3 w-3" /></button>
-                          <button type="button" onClick={() => setLogoCoords({ x: 50, y: 14 })} className="rounded border bg-white p-1 text-[9px] font-bold hover:bg-ink-100">C</button>
-                          <button type="button" onClick={() => setLogoCoords((p) => ({ ...p, x: Number((p.x + logoNudgeStep).toFixed(1)) }))} className="rounded border bg-white p-1 hover:bg-ink-100"><ArrowRight className="h-3 w-3" /></button>
-                          <span />
-                          <button type="button" onClick={() => setLogoCoords((p) => ({ ...p, y: Number((p.y + logoNudgeStep).toFixed(1)) }))} className="rounded border bg-white p-1 hover:bg-ink-100"><ArrowDown className="h-3 w-3" /></button>
-                          <span />
-                        </div>
-                        <div className="space-y-1 text-[11px]">
-                          <div className="flex gap-1">
-                            {[64, 84, 104].map((px) => (
-                              <button
-                                key={px}
-                                type="button"
-                                onClick={() => setLogoSize(px)}
-                                className={`rounded px-1.5 py-0.5 font-mono font-bold ${logoSize === px ? 'bg-ink-900 text-white' : 'bg-white border border-ink-200'}`}
-                              >
-                                {px}px
-                              </button>
-                            ))}
-                          </div>
-                          <p className="font-mono text-[10px] text-ink-500">X: {logoCoords.x}% · Y: {logoCoords.y}%</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </Panel>
-              </>
             )}
+
+            {/* 6. Live Editable Business Details (Synced to Prompt & Structured Cards) */}
+            <Panel>
+              <PanelHeader
+                icon={Palette}
+                title="6. Live Business Details & Accent Colors"
+                description="Changes sync live into Structured Templates & Master AI Prompt"
+                actions={
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setCustomAiPrompt(buildFullCardPrompt())}
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" /> Sync Prompt
+                  </Button>
+                }
+              />
+              <div className="space-y-3 p-5">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="text-xs font-semibold text-ink-700">
+                    Headline Business Name
+                    <input className={`${inputClass} mt-1`} value={customBizName} onChange={(e) => setCustomBizName(e.target.value)} />
+                  </label>
+                  <label className="text-xs font-semibold text-ink-700">
+                    Subtitle Tagline
+                    <input className={`${inputClass} mt-1`} value={customTagline} onChange={(e) => setCustomTagline(e.target.value)} />
+                  </label>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="text-xs font-semibold text-ink-700">
+                    Cursive Accent Quote
+                    <input className={`${inputClass} mt-1`} value={customQuote} onChange={(e) => setCustomQuote(e.target.value)} />
+                  </label>
+                  <label className="text-xs font-semibold text-ink-700">
+                    3-Point Highlights Strip
+                    <input className={`${inputClass} mt-1`} value={customHighlights} onChange={(e) => setCustomHighlights(e.target.value)} />
+                  </label>
+                </div>
+                <label className="block text-xs font-semibold text-ink-700">
+                  Physical Address
+                  <input className={`${inputClass} mt-1`} value={customAddress} onChange={(e) => setCustomAddress(e.target.value)} />
+                </label>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="text-xs font-semibold text-ink-700">
+                    Phone
+                    <input className={`${inputClass} mt-1`} value={customPhone} onChange={(e) => setCustomPhone(e.target.value)} />
+                  </label>
+                  <label className="text-xs font-semibold text-ink-700">
+                    Visiting Hours
+                    <input className={`${inputClass} mt-1`} value={customHours} onChange={(e) => setCustomHours(e.target.value)} />
+                  </label>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <span className="text-xs font-semibold text-ink-700">Accent Swatch:</span>
+                  {ACCENT_SWATCHES.map((hex) => (
+                    <button
+                      key={hex}
+                      type="button"
+                      onClick={() => setCustomAccentColor(hex)}
+                      className={`h-6 w-6 rounded-full border-2 ${customAccentColor === hex ? 'border-ink-900 scale-110' : 'border-white'
+                        }`}
+                      style={{ background: hex }}
+                    />
+                  ))}
+                  <input
+                    type="color"
+                    value={customAccentColor}
+                    onChange={(e) => setCustomAccentColor(e.target.value)}
+                    className="h-7 w-8 cursor-pointer rounded border border-ink-200 bg-white p-0.5"
+                  />
+                </div>
+              </div>
+            </Panel>
           </div>
 
           {/* RIGHT WORKBENCH: Live Print Canvas Preview */}
           <div className="space-y-4">
             <Panel className="sticky top-20 p-5">
+              {/* Top QR Status & Quick Controls Bar */}
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink-200 bg-ink-50 px-3 py-2 text-[11px]">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold ${showQrOverlay
+                      ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+                      : 'border border-amber-200 bg-amber-50 text-amber-800'
+                      }`}
+                  >
+                    <QrCode className="h-3 w-3" />
+                    {showQrOverlay
+                      ? businessData?.qrPermanentId
+                        ? `QR Active · ${businessData.qrPermanentId}`
+                        : 'QR Active'
+                      : 'Design First · QR Hidden'}
+                  </span>
+                  {businessData?.qrPermanentId && (
+                    <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink-700 border border-ink-200">
+                      ID: {businessData.qrPermanentId}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setShowQrOverlay((v) => !v)}
+                    className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${showQrOverlay
+                      ? 'bg-ink-900 text-white hover:bg-ink-800'
+                      : 'border border-brand-300 bg-white text-brand-700 hover:bg-brand-50'
+                      }`}
+                  >
+                    {showQrOverlay ? 'Hide QR' : '+ Show QR'}
+                  </button>
+                  {canvasMode === 'ai_full' && heroImageUrl && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={detectAndSnapAll}
+                        disabled={autoSnapStatus === 'detecting'}
+                        className="rounded-lg border border-ink-200 bg-white px-2.5 py-1 text-[11px] font-bold text-ink-800 hover:bg-ink-100"
+                      >
+                        {autoSnapStatus === 'detecting' ? 'Scanning...' : 'Auto-Fit Both'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleBakeArtwork}
+                        disabled={isBaking}
+                        className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                      >
+                        {isBaking ? 'Baking...' : 'Bake QR & Logo'}
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
               {canvasMode === 'structured' && !isPvc && (
                 <div className="mb-3 flex items-center justify-between rounded-xl border border-ink-100 bg-ink-50 px-3 py-2 text-xs">
                   <button
@@ -1597,7 +1945,7 @@ MANDATORY SPECIFICATIONS:
                   )}
 
                   {canvasMode === 'ai_full' ? (
-                    <div className="relative h-full w-full bg-slate-100">
+                    <div className="relative h-full w-full bg-slate-50">
                       {heroImageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -1607,14 +1955,37 @@ MANDATORY SPECIFICATIONS:
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-full flex-col items-center justify-center p-6 text-center text-xs text-ink-500">
-                          <Sparkles className="mb-2 h-8 w-8 text-brand-500" />
-                          <p className="font-semibold text-ink-800">Click &ldquo;Generate Stand Card&rdquo; or upload artwork</p>
-                          <p className="mt-1">Drag your live Google QR code & logo directly on top.</p>
+                        <div className="flex h-full flex-col justify-between bg-gradient-to-b from-slate-50 via-white to-slate-100 p-5 text-center">
+                          <div className="h-1.5 w-full rounded-full" style={{ background: customAccentColor }} />
+                          <div className="my-auto flex flex-col items-center px-3">
+                            <span
+                              className="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                              style={{ borderColor: `${customAccentColor}33`, color: customAccentColor, backgroundColor: `${customAccentColor}10` }}
+                            >
+                              <Sparkles className="h-3 w-3" /> Custom Stand &amp; Logo Canvas
+                            </span>
+                            <h3 className="mt-3 text-base font-black uppercase tracking-tight text-ink-900">
+                              {customBizName || 'YOUR BUSINESS NAME'}
+                            </h3>
+                            <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+                              {customTagline || 'CUSTOM BRANDED ARTWORK'}
+                            </p>
+                            {customQuote && (
+                              <p className="mt-2 font-['Caveat',cursive] text-base font-bold" style={{ color: customAccentColor }}>
+                                {customQuote}
+                              </p>
+                            )}
+                            <p className="mt-4 max-w-[240px] text-[11px] leading-relaxed text-ink-500">
+                              Upload your business logo &amp; generate with the AI prompt (or upload your designer artwork) — then assign the QR code when ready.
+                            </p>
+                          </div>
+                          <div className="rounded-lg border border-dashed border-ink-200 bg-white/80 py-1.5 text-[10px] font-semibold text-ink-400">
+                            {showQrOverlay ? 'QR Overlay Enabled' : 'No QR shown until assigned or toggled'}
+                          </div>
                         </div>
                       )}
 
-                      {/* Draggable & Resizable QR Overlay */}
+                      {/* Draggable & Resizable QR Code Overlay (Only when enabled!) */}
                       {showQrOverlay && qrPngUrl && (
                         <div
                           onMouseDown={handleOverlayDragStart(setQrCoords)}
@@ -1741,15 +2112,24 @@ MANDATORY SPECIFICATIONS:
                             <span className="truncate">{customHours}</span>
                           </div>
                         </div>
-                        <div className="relative h-[88px] w-[88px] shrink-0 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs">
-                          {qrPngUrl && (
-                            // eslint-disable-next-line @next/next/no-img-element
+                        {showQrOverlay && qrPngUrl ? (
+                          <div className="relative h-[88px] w-[88px] shrink-0 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={qrPngUrl} alt="QR" className="h-full w-full object-contain" />
-                          )}
-                          <div className="absolute inset-0 m-auto flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white">
-                            <GoogleGLogo size={11} />
+                            <div className="absolute inset-0 m-auto flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white">
+                              <GoogleGLogo size={11} />
+                            </div>
                           </div>
-                        </div>
+                        ) : (
+                          <div className="flex h-[88px] w-[88px] shrink-0 flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-2 text-center text-slate-400">
+                            {!(isExporting300Dpi || isPrintingDirect) && (
+                              <>
+                                <span className="text-[8.5px] font-extrabold uppercase">QR Slot</span>
+                                <span className="mt-0.5 text-[7.5px] leading-tight">Assign later</span>
+                              </>
+                            )}
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex items-center justify-between border-t border-slate-200 pt-1.5 text-[8px] font-bold text-slate-500">
@@ -1765,6 +2145,7 @@ MANDATORY SPECIFICATIONS:
                     /* Vertical 4x6 Stand Structured Pattern (1..20) */
                     <StandPatternRenderer
                       patternId={patternId}
+                      showQr={showQrOverlay && Boolean(qrPngUrl)}
                       data={{
                         name: customBizName,
                         tagline: customTagline,
@@ -1780,6 +2161,7 @@ MANDATORY SPECIFICATIONS:
                         accentColor: customAccentColor,
                         logoUrl: customLogoUrl,
                         qrPngUrl,
+                        qrPrintSlotOnly: isExporting300Dpi || isPrintingDirect,
                       }}
                     />
                   )}
@@ -1790,7 +2172,9 @@ MANDATORY SPECIFICATIONS:
               <div className="mt-4 space-y-2.5">
                 {qrMeta && (
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink-100 bg-ink-50 px-3 py-2 text-[11px]">
-                    <span className="font-mono font-semibold text-ink-700">/p/{qrMeta.slug}</span>
+                    <span className="font-mono font-semibold text-ink-700">
+                      {businessData?.qrPermanentId ? `QR ID: ${businessData.qrPermanentId} · ` : ''}/p/{qrMeta.slug}
+                    </span>
                     <Link href={`/p/${qrMeta.slug}`} target="_blank" className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline">
                       Test Live Link <ExternalLink className="h-3 w-3" />
                     </Link>
@@ -1806,6 +2190,15 @@ MANDATORY SPECIFICATIONS:
                   </Button>
                 </div>
 
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="secondary" onClick={() => setIsMockup3DOpen(true)} className="w-full justify-center">
+                    <Box className="h-4 w-4 text-brand-600" /> 3D Client Mockup
+                  </Button>
+                  <Button variant="secondary" onClick={() => setIsBulkPrintOpen(true)} className="w-full justify-center">
+                    <Grid className="h-4 w-4 text-ink-700" /> A4 Sheet PDF
+                  </Button>
+                </div>
+
                 <p className="text-center text-[10px] font-medium text-ink-400">
                   Mode: <strong className="uppercase">{colorMode}</strong> · Exact {widthMm} × {heightMm} mm physical scale
                 </p>
@@ -1814,6 +2207,22 @@ MANDATORY SPECIFICATIONS:
           </div>
         </div>
       )}
+
+      <Mockup3DPreviewModal
+        open={isMockup3DOpen}
+        onClose={() => setIsMockup3DOpen(false)}
+        captureArtwork={() => captureCanvasPngDataUrl(3)}
+        businessName={customBizName || businessData?.name || 'Business'}
+        isPvc={isPvc}
+      />
+
+      <BulkPrintSheetModal
+        open={isBulkPrintOpen}
+        onClose={() => setIsBulkPrintOpen(false)}
+        captureArtwork={() => captureCanvasPngDataUrl(4)}
+        businessName={customBizName || businessData?.name || 'OutPresence'}
+        isPvc={isPvc}
+      />
 
       {/* Master AI Prompts Modal */}
       {isPromptModalOpen && (

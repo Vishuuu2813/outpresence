@@ -1,8 +1,9 @@
 import Link from 'next/link';
 
 export const metadata = {
-  title: 'Get access · OutPresence',
-  description: 'OutPresence accounts are created by the OutPresence team. There is no public signup.',
+  title: 'Workspace Access',
+  description: 'OutPresence accounts are provisioned by your workspace administrator.',
+  robots: { index: false, follow: false },
 };
 
 export default function RegisterPage() {

@@ -128,6 +128,7 @@ export const api = {
   put: (path, body, options) => request(path, { ...options, method: 'PUT', body }),
   patch: (path, body, options) => request(path, { ...options, method: 'PATCH', body }),
   del: (path, options) => request(path, { ...options, method: 'DELETE' }),
+  delete: (path, options) => request(path, { ...options, method: 'DELETE' }),
 
   /** Full envelope - pagination, stats, counts, message. */
   raw: (path, options) => send(path, options),

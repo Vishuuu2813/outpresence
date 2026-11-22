@@ -5,6 +5,19 @@ import { FontLoader } from '@/components/ui/FontLoader.jsx';
 export const metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
   manifest: '/manifest.webmanifest',
+  applicationName: 'OutPresence',
+  authors: [{ name: 'OutPresence' }],
+  creator: 'OutPresence',
+  publisher: 'OutPresence',
+  category: 'Business Software',
+  alternates: {
+    canonical: '/',
+  },
+  formatDetection: {
+    email: false,
+    address: false,
+    telephone: false,
+  },
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: '16x16 32x32 48x48' },
@@ -21,34 +34,60 @@ export const metadata = {
     ],
   },
   title: {
-    default: 'OutPresence - Turn footfall into reputation',
+    default: 'OutPresence — AI Google Review Software, Smart QR Stands & NFC Tap Cards',
     template: '%s | OutPresence',
   },
   description:
-    'OutPresence is the reputation layer for local businesses: a dynamic public profile, an AI review assistant, and QR/NFC assets that turn every visitor into a 5-star review.',
+    'Turn walk-in customers into verified 5-star Google reviews in under 30 seconds. OutPresence offers custom QR acrylic stands, Web NFC tap cards, AI review drafting, Google Places live sync, and local reputation analytics.',
   keywords: [
     'OutPresence',
-    'review assistant',
-    'google reviews',
-    'local business reputation',
-    'QR code reviews',
-    'NFC review card',
+    'Google review management software',
+    'AI Google review assistant',
+    'QR code review stand',
+    'NFC Google review cards',
+    'acrylic table standee QR print',
+    'CR80 PVC NFC tap card',
+    'local business reputation platform',
+    'AI Google review reply generator',
+    'Google Places live rating feed',
+    'local SEO profile builder',
+    'customer feedback QR system',
   ],
   openGraph: {
     type: 'website',
+    locale: 'en_US',
+    url: '/',
     siteName: 'OutPresence',
-    title: 'OutPresence - Turn footfall into reputation',
+    title: 'OutPresence — AI Google Review Software, Smart QR Stands & NFC Tap Cards',
     description:
-      'Dynamic public profiles, an AI review assistant, and printable QR/NFC assets for local businesses.',
-    images: [{ url: '/icons/og-logo.png', width: 1200, height: 630, alt: 'OutPresence' }],
+      'Turn walk-in visitors into 5-star Google reviews in under 30 seconds with custom QR stands, NFC tap cards, AI review drafts, and live Google Places analytics.',
+    images: [
+      {
+        url: '/icons/og-logo.png',
+        width: 1200,
+        height: 630,
+        alt: 'OutPresence — AI Google Review Software, QR Stands & NFC Tap Cards',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'OutPresence',
-    description: 'Turn footfall into reputation.',
+    title: 'OutPresence — AI Google Review Software, Smart QR Stands & NFC Tap Cards',
+    description:
+      'Custom QR acrylic stands, NFC tap cards, AI review drafting, and local SEO profiles for modern businesses.',
     images: ['/icons/og-logo.png'],
   },
-  robots: { index: true, follow: true },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
 };
 
 export const viewport = {

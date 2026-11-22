@@ -551,11 +551,13 @@ export async function scrapeGoogleProfile(rawInput) {
         logoUrl = resolvedLogos[0];
       }
 
-      // Clearbit logo API as high-quality fallback
+      // Google high-res favicon fallback when website has a valid hostname
       if (!logoUrl) {
         try {
           const u = new URL(websiteUrl);
-          logoUrl = 'https://logo.clearbit.com/' + u.hostname;
+          if (u.hostname) {
+            logoUrl = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(u.hostname) + '&sz=256';
+          }
         } catch (_) {}
       }
 
@@ -601,17 +603,14 @@ export async function scrapeGoogleProfile(rawInput) {
     }
   }
 
-  // Clearbit fallback if website found but no logo
+  // Final logo fallback: Google Favicon on valid website hostname
   if (websiteUrl && !logoUrl) {
     try {
       const u = new URL(websiteUrl);
-      logoUrl = 'https://logo.clearbit.com/' + u.hostname;
+      if (u.hostname) {
+        logoUrl = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(u.hostname) + '&sz=256';
+      }
     } catch (_) {}
-  }
-
-  // Final logo fallback: Google favicon
-  if (!logoUrl && businessName) {
-    logoUrl = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(businessName) + '&sz=256';
   }
 
   // =========================================================================

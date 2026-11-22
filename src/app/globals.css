@@ -9,9 +9,11 @@
     --border: #e6e9ef;
     --ink: #12161f;
     --ink-soft: #4f5c74;
-    --font-sans: 'Inter', 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
-    --font-display: 'Instrument Serif', 'Playfair Display', ui-serif, Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-display: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --ease-out-ui: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out-ui: cubic-bezier(0.77, 0, 0.175, 1);
     --font-caveat: 'Caveat', cursive;
     --font-playfair: 'Playfair Display', Georgia, serif;
     --font-cormorant: 'Cormorant Garamond', Georgia, serif;
@@ -102,4 +104,112 @@
 
 .font-outfit {
   font-family: var(--font-outfit), var(--font-sans), sans-serif;
+}
+
+@keyframes opFadeUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes opFloatSlow {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes opPulseRing {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.96);
+  }
+  70% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.22);
+  }
+}
+
+@keyframes opShakeX {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(-5px, 0, 0);
+  }
+  40% {
+    transform: translate3d(5px, 0, 0);
+  }
+  60% {
+    transform: translate3d(-3px, 0, 0);
+  }
+  80% {
+    transform: translate3d(3px, 0, 0);
+  }
+}
+
+.op-animate-in {
+  opacity: 0;
+  animation: opFadeUp 520ms var(--ease-out-ui, cubic-bezier(0.23, 1, 0.32, 1)) forwards;
+  will-change: transform, opacity;
+}
+
+.op-float-slow {
+  animation: opFloatSlow 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.op-pulse-ring {
+  animation: opPulseRing 2.6s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+
+.op-shake {
+  animation: opShakeX 360ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .op-hover-lift {
+    transition: transform 220ms var(--ease-out-ui, cubic-bezier(0.23, 1, 0.32, 1)),
+      box-shadow 220ms var(--ease-out-ui, cubic-bezier(0.23, 1, 0.32, 1)),
+      border-color 220ms ease;
+  }
+  .op-hover-lift:hover {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .op-animate-in {
+    animation-name: opFadeOnly;
+    animation-duration: 240ms;
+    transform: none !important;
+  }
+  .op-float-slow,
+  .op-pulse-ring,
+  .op-shake {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+@keyframes opFadeOnly {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ExternalLink, Save } from 'lucide-react';
+import { ExternalLink, RefreshCw, Save, Star } from 'lucide-react';
 import { api } from '@/lib/client/api.js';
 import { useAuth } from '@/components/auth/AuthProvider.jsx';
 import { Button } from '@/components/ui/Button.jsx';
@@ -12,8 +12,11 @@ export default function DashboardProfilePage() {
   const { activeBusiness, refresh } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [syncingPlaces, setSyncingPlaces] = useState(false);
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [placeId, setPlaceId] = useState('');
+  const [googlePlaces, setGooglePlaces] = useState(null);
 
   const [bizForm, setBizForm] = useState({
     name: '',
@@ -67,6 +70,8 @@ export default function DashboardProfilePage() {
           aboutTitle: prof?.sectionsConfig?.about?.title || 'Our Story',
           buttonText: prof?.sectionsConfig?.reviewAssistant?.buttonText || 'Write a Review',
         });
+        setPlaceId(biz.googlePlaces?.placeId || '');
+        setGooglePlaces(biz.googlePlaces || null);
       })
       .catch((err) => {
         if (!cancelled) setError(err.message || 'Could not load profile details.');
@@ -119,6 +124,28 @@ export default function DashboardProfilePage() {
       setError(err.message || 'Unable to save profile.');
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function syncGoogleFeed() {
+    if (!activeBusiness?._id) return;
+    setSyncingPlaces(true);
+    setNotice('');
+    setError('');
+    try {
+      const payload = await api.rawPost(`/api/businesses/${activeBusiness._id}/google-sync`, {
+        placeId: placeId.trim(),
+      });
+      if (payload?.data?.googlePlaces) {
+        setGooglePlaces(payload.data.googlePlaces);
+        setPlaceId(payload.data.googlePlaces.placeId || placeId);
+      }
+      setNotice(payload?.message || 'Google rating & reviews synced!');
+      await refresh();
+    } catch (err) {
+      setError(err.message || 'Unable to sync Google Places feed.');
+    } finally {
+      setSyncingPlaces(false);
     }
   }
 
@@ -188,6 +215,40 @@ export default function DashboardProfilePage() {
                 <Save className="h-4 w-4" /> Save Profile Changes
               </Button>
             </div>
+          </div>
+
+          <div className="op-card space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="flex items-center gap-1.5 text-sm font-semibold text-ink-900">
+                  <Star className="h-4 w-4 text-amber-500" /> Direct Google Places Sync (Live Rating &amp; Reviews Feed)
+                </h2>
+                <p className="mt-0.5 text-xs text-ink-500">
+                  Pull live Google rating and latest top reviews onto <code className="font-mono">/p/{activeBusiness.slug}</code>.
+                </p>
+              </div>
+              {googlePlaces?.rating && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800 ring-1 ring-amber-200">
+                  ★ {Number(googlePlaces.rating).toFixed(1)} · {Number(googlePlaces.userRatingCount || 0).toLocaleString()} reviews
+                </span>
+              )}
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                className="op-input flex-1 font-mono text-xs"
+                value={placeId}
+                onChange={(e) => setPlaceId(e.target.value)}
+                placeholder="Paste Google Place ID (ChIJ...) or leave blank to auto-detect from Business Name"
+              />
+              <Button type="button" variant="brand" onClick={syncGoogleFeed} loading={syncingPlaces}>
+                <RefreshCw className="h-4 w-4" /> Sync Google Rating &amp; Reviews
+              </Button>
+            </div>
+            {Array.isArray(googlePlaces?.reviews) && googlePlaces.reviews.length > 0 && (
+              <p className="text-xs font-medium text-emerald-700">
+                Showing {googlePlaces.reviews.length} synced Google review(s) live on your public mini-site.
+              </p>
+            )}
           </div>
         </form>
       )}

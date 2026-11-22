@@ -86,8 +86,8 @@ export function AuthProvider({ children }) {
       writeSnapshot(data.user, data.businesses);
       return data.user;
     } catch (error) {
-      // Only a real 401 ends the session; a flaky network keeps the cached shell.
-      if (error?.status === 401) {
+      // Clear cached session if rejected by server (invalid token, banned, or expired).
+      if (error?.status === 401 || error?.status === 403) {
         authToken.clear();
         writeSnapshot(null);
         setUser(null);

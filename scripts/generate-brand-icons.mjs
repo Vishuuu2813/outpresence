@@ -2,7 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import sharp from 'sharp';
 
-const SRC_PATH = path.join(process.cwd(), 'Logo 4k.jpg.jpeg');
+const SRC_PATH = process.argv[2]
+  ? path.resolve(process.cwd(), process.argv[2])
+  : path.join(process.cwd(), 'public', 'logo-transparent.png');
 const PUB_DIR = path.join(process.cwd(), 'public');
 const ICONS_DIR = path.join(PUB_DIR, 'icons');
 
@@ -104,8 +106,6 @@ async function generateBrandIcons() {
   await Promise.all([
     fs.promises.writeFile(path.join(PUB_DIR, 'logo-transparent.png'), masterTransparent),
     fs.promises.writeFile(path.join(ICONS_DIR, 'icon-1024x1024.png'), masterTransparent),
-    sharp(masterTransparent).resize(512, 512).png().toFile(path.join(PUB_DIR, 'logo.png')),
-    sharp(masterTransparent).resize(32, 32).png().toFile(path.join(PUB_DIR, 'favicon.png')),
     sharp(masterSolid).resize(180, 180).png().toFile(path.join(ICONS_DIR, 'apple-touch-icon.png')),
     sharp(masterTransparent)
       .resize(1200, 630, { fit: 'contain', background: { r: 255, g: 255, b: 255, alpha: 1 } })

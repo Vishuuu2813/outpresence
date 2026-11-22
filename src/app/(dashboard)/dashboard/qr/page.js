@@ -6,6 +6,7 @@ import { Check, Copy, Download, ExternalLink, QrCode } from 'lucide-react';
 import { api } from '@/lib/client/api.js';
 import { useAuth } from '@/components/auth/AuthProvider.jsx';
 import { Button } from '@/components/ui/Button.jsx';
+import { NfcWebWriterCard } from '@/components/qr/NfcWebWriterCard.jsx';
 
 const MODES = [
   { id: 'smart_review', label: 'Smart Mini-Site + AI', desc: 'Opens your mini-site & 1-click AI Google review helper' },
@@ -177,6 +178,8 @@ export default function DashboardQrPage() {
               </Button>
             </div>
           </div>
+
+          <NfcWebWriterCard business={activeBusiness} redirectMode={mode} />
         </div>
       </div>
     </div>

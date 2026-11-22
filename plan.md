@@ -91,6 +91,7 @@ uploads/                      runtime files (git-ignored)
 | `Plan`           | Subscription catalogue (`starter` auto-created).                   |
 | `Subscription`   | Business ↔ plan, period, status.                                   |
 | `ReviewDraft`    | AI-generated drafts + `copied` / `openedGoogle` funnel flags.       |
+| `ReviewReply`    | AI-drafted owner replies + auto-reply queue for customer reviews.  |
 | `QrCodeAsset`    | Bulk QR/NFC registry, `code` is what appears in `/p/<code>`.        |
 | `AnalyticsEvent` | Raw telemetry (view, scan, click, review funnel).                   |
 | `AuditLog`       | Admin/owner mutations.                                             |
@@ -183,6 +184,7 @@ Rules for working with them:
 - [x] Design-system primitives for the new brand tokens: `Button`, `Input`/`Textarea`,
       `Card`/`StatCard`, `Badge`.
 - [x] Remaining dashboard pages: businesses switcher, profile editor, QR assets, review drafts, analytics, billing.
+- [x] Growth Suite: 3D Acrylic/PVC Mockup previewer, Bulk A4 Print Sheet PDF with cut-marks & bleed, Web NFC direct tap writer, Direct Google Places sync (`/p/[slug]` live ratings & reviews), and Owner 1-click AI Reply Assistant + auto-reply queue.
 - [ ] Server components read directly from services where possible; keep `'use client'`
       only for interactive islands.
 

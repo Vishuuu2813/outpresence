@@ -388,7 +388,7 @@ const THEME_PALETTES = {
   },
 };
 
-export function StandPatternRenderer({ patternId = 'theme_01_bistro_gold', data = {} }) {
+export function StandPatternRenderer({ patternId = 'theme_01_bistro_gold', data = {}, showQr = true }) {
   const palette = THEME_PALETTES[patternId] || THEME_PALETTES.theme_01_bistro_gold;
 
   // Never let empty strings ("") erase visible layout preview
@@ -521,7 +521,20 @@ export function StandPatternRenderer({ patternId = 'theme_01_bistro_gold', data 
               </span>
             </div>
 
-            <ScannableQr qrPngUrl={data.qrPngUrl} size={128} frameColor={effectiveAccent} />
+            {showQr ? (
+              <ScannableQr qrPngUrl={data.qrPngUrl} size={128} frameColor={effectiveAccent} />
+            ) : data.qrPrintSlotOnly ? (
+              <div className="h-[128px] w-[128px] shrink-0 rounded-2xl border border-slate-200 bg-white shadow-2xs" />
+            ) : (
+              <div
+                className={`flex h-[128px] w-[128px] shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-dashed p-3 text-center ${
+                  isDark ? 'border-white/25 bg-white/5 text-slate-300' : 'border-slate-300 bg-slate-50/90 text-slate-500'
+                }`}
+              >
+                <span className="text-[10px] font-extrabold uppercase tracking-wider">QR Slot</span>
+                <span className="mt-1 text-[8.5px] leading-tight opacity-85">Assign QR after design</span>
+              </div>
+            )}
           </div>
 
           <div

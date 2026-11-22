@@ -25,6 +25,7 @@ const PUBLIC_BUSINESS_FIELDS = [
   'openingHours',
   'socialLinks',
   'googleReviewUrl',
+  'googlePlaces',
 ].join(' ');
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

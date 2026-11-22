@@ -13,18 +13,10 @@ export async function getReadyReview(req, res, next) {
       });
     }
 
-    // â”€â”€ Fetch business + recent drafts in parallel â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-    const rotationDaysHint = 14; // we'll override after business fetch
-    const cooldownHint = new Date(Date.now() - rotationDaysHint * 24 * 60 * 60 * 1000);
-
-    const [business, recentDraftsRaw] = await Promise.all([
-      Business.findById(businessId).select(
-        'name category address googleReviewUrl reviewKeywords reviewSettings isActive tagline description'
-      ),
-      ReviewDraft.find({ businessId, createdAt: { $gte: cooldownHint } })
-        .select('generatedDraft')
-        .lean(),
-    ]);
+    // Fetch business first so we honor its exact rotationDays cooldown + strict dedup window
+    const business = await Business.findById(businessId).select(
+      'name category address googleReviewUrl reviewKeywords reviewSettings isActive tagline description'
+    );
 
     if (!business || !business.isActive) {
       return res.status(404).json({
@@ -36,21 +28,37 @@ export async function getReadyReview(req, res, next) {
     const reviewSettings = business.reviewSettings || {
       languages: ['hinglish', 'english', 'hindi'],
       rotationDays: 14,
-      maxWords: 50,
+      maxWords: 55,
       defaultLanguage: 'hinglish',
     };
 
-    const rotationDays = reviewSettings.rotationDays || 14;
-    const maxWords = reviewSettings.maxWords || 50;
+    const rotationDays = Math.max(Number(reviewSettings.rotationDays) || 14, 30);
+    const maxWords = reviewSettings.maxWords || 55;
     const allowedLanguages = Array.isArray(reviewSettings.languages) && reviewSettings.languages.length > 0
       ? reviewSettings.languages
       : ['hinglish', 'english', 'hindi'];
 
     const requestedLanguage = req.body?.language || req.query?.language || reviewSettings.defaultLanguage || allowedLanguages[0] || 'hinglish';
 
-    const recentDraftsList = recentDraftsRaw.map((d) => d.generatedDraft);
+    const cooldownSince = new Date(Date.now() - rotationDays * 24 * 60 * 60 * 1000);
+    const recentDraftsRaw = await ReviewDraft.find({
+      businessId,
+      createdAt: { $gte: cooldownSince },
+    })
+      .sort({ createdAt: -1 })
+      .limit(250)
+      .select('generatedDraft')
+      .lean();
 
-    // â”€â”€ Generate AI review â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    const clientExcluded = Array.isArray(req.body?.excludeDrafts)
+      ? req.body.excludeDrafts.filter((s) => typeof s === 'string' && s.trim().length > 10)
+      : [];
+
+    const recentDraftsList = [
+      ...new Set([...recentDraftsRaw.map((d) => d.generatedDraft), ...clientExcluded].filter(Boolean)),
+    ];
+
+    // Generate guaranteed unique AI / combinatorial review
     const result = await generateReadyReviewForBusiness({
       business,
       recentDraftsList,
@@ -68,11 +76,22 @@ export async function getReadyReview(req, res, next) {
       )}`;
     }
 
-    // â”€â”€ Respond immediately, save draft in background â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Persist draft synchronously so back-to-back requests immediately see it & telemetry works
+    const savedDraft = await ReviewDraft.create({
+      businessId,
+      originalFeedback: `Auto-suggested 5-Star SEO Review (${requestedLanguage})`,
+      generatedDraft: result.reviewText,
+      characterCount: result.characterCount,
+      fingerprintHash: computeHash(result.reviewText),
+      visitorIpHash: req.ip ? computeHash(req.ip) : '',
+      ratingHint: 5,
+      isAutoSuggested: true,
+    }).catch(() => null);
+
     res.json({
       success: true,
       data: {
-        draftId: null, // will be updated client-side if needed; draft saves async
+        draftId: savedDraft?._id || null,
         reviewText: result.reviewText,
         characterCount: result.characterCount,
         rating: 5,
@@ -84,18 +103,6 @@ export async function getReadyReview(req, res, next) {
         maxWords,
       },
     });
-
-    // Fire-and-forget: persist the draft for rotation/dedup logic â€” doesn't block response
-    ReviewDraft.create({
-      businessId,
-      originalFeedback: `Auto-suggested 5-Star SEO Review (${requestedLanguage})`,
-      generatedDraft: result.reviewText,
-      characterCount: result.characterCount,
-      fingerprintHash: req.body.visitorFingerprint ? computeHash(req.body.visitorFingerprint) : '',
-      visitorIpHash: req.ip ? computeHash(req.ip) : '',
-      ratingHint: 5,
-      isAutoSuggested: true,
-    }).catch(() => {});
 
   } catch (error) {
     next(error);
@@ -130,6 +137,7 @@ export async function generateDraft(req, res, next) {
       userFeedback,
       visitorIp: req.ip || '',
       ratingHint: ratingHint || 5,
+      excludeDrafts: Array.isArray(req.body?.excludeDrafts) ? req.body.excludeDrafts : [],
     });
 
     // Record review draft telemetry
