@@ -183,6 +183,10 @@ GET              /api/auth/me
 POST             /api/auth/change-password
 GET  POST        /api/businesses
 GET  PUT DELETE  /api/businesses/:id
+GET  POST        /api/businesses/:id/google-sync
+GET  PUT         /api/reviews/replies/:businessId
+POST             /api/reviews/replies/:businessId/generate
+PATCH            /api/reviews/replies/:businessId/:replyId
 POST             /api/uploads
 POST             /api/uploads/base64
 POST             /api/uploads/proxy

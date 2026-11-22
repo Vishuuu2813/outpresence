@@ -591,3 +591,60 @@ export async function generateAiReviewWithFallback({
     modelUsed,
   };
 }
+
+/**
+ * Shared text generation across configured AI providers (ZLM, OpenAI, Gemini, Grok)
+ * with automatic key/provider racing and graceful null return when unconfigured.
+ */
+export async function generateTextWithConfiguredAi({
+  systemPrompt,
+  userPrompt,
+  temperature = 0.72,
+  minLength = 15,
+}) {
+  const config = await getAiConfig();
+  const providerOrder =
+    Array.isArray(config.reviewProviderPriority) && config.reviewProviderPriority.length > 0
+      ? config.reviewProviderPriority
+      : ['zlm', 'openai', 'gemini', 'grok'];
+
+  const candidates = [];
+  for (const provKey of providerOrder) {
+    const provConfig = config.providers[provKey];
+    if (!provConfig || !provConfig.enabledForReviews) continue;
+    const keys = provConfig.apiKeys || [];
+    if (!keys.length) continue;
+    candidates.push({ provKey, apiKey: keys[0], provConfig });
+  }
+
+  if (!candidates.length) return { text: '', providerUsed: '', modelUsed: '' };
+
+  try {
+    const winner = await Promise.any(
+      candidates.map(async ({ provKey, apiKey, provConfig }) => {
+        const text =
+          provKey === 'gemini'
+            ? await callGeminiGenerateContent({
+                model: provConfig.model,
+                apiKey,
+                systemPrompt,
+                userPrompt,
+                temperature,
+              })
+            : await callOpenAiCompatible({
+                baseUrl: provConfig.baseUrl,
+                model: provConfig.model,
+                apiKey,
+                systemPrompt,
+                userPrompt,
+                temperature,
+              });
+        if (!text || text.trim().length < minLength) throw new Error('Too short');
+        return { text: text.trim(), providerUsed: provKey, modelUsed: provConfig.model };
+      })
+    );
+    return winner;
+  } catch {
+    return { text: '', providerUsed: '', modelUsed: '' };
+  }
+}

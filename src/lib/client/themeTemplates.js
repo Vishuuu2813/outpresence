@@ -506,6 +506,10 @@ export function compileThemeHtml({
     '{{email}}': email,
     '{{email_link}}': emailLink,
     '{{accent_color}}': accentColor,
+    '{{google_rating}}': business.googlePlaces?.rating ? String(business.googlePlaces.rating) : '5.0',
+    '{{google_review_count}}': business.googlePlaces?.userRatingCount
+      ? String(business.googlePlaces.userRatingCount)
+      : '',
     '{{outpresence_logo}}': outpresenceLogo,
     '{{review_assistant_button}}': reviewBtnHtml,
   };

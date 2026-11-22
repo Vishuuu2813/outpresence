@@ -141,6 +141,32 @@ const businessSchema = new mongoose.Schema(
         default: 'hinglish',
       },
     },
+    googlePlaces: {
+      placeId: { type: String, default: '', trim: true },
+      rating: { type: Number, default: null },
+      userRatingCount: { type: Number, default: 0 },
+      mapsUri: { type: String, default: '', trim: true },
+      lastSyncedAt: { type: Date, default: null },
+      syncSource: { type: String, default: '' },
+      reviews: [
+        {
+          authorName: { type: String, default: 'Guest' },
+          authorPhotoUrl: { type: String, default: '' },
+          rating: { type: Number, default: 5 },
+          text: { type: String, default: '' },
+          relativeTime: { type: String, default: '' },
+          publishTime: { type: String, default: '' },
+          googleReviewName: { type: String, default: '' },
+        },
+      ],
+    },
+    replySettings: {
+      autoReplyEnabled: { type: Boolean, default: false },
+      autoReplyMinStars: { type: Number, default: 4 },
+      defaultTone: { type: String, default: 'warm' },
+      defaultLanguage: { type: String, default: 'english' },
+      brandSignature: { type: String, default: '', trim: true },
+    },
     ownerId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

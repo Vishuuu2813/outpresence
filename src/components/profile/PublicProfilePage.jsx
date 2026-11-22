@@ -125,10 +125,22 @@ export function PublicProfilePage({ business, profile }) {
             >
               <Star className="h-4 w-4" /> {sections.hero.ctaText || 'Share Your Experience'}
             </a>
-            {business.googleReviewUrl && (
-              <span className="text-[11px] font-medium uppercase tracking-wider text-white/50">
-                Reviews open on Google
+            {business.googlePlaces?.rating ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur-xs">
+                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
+                <span>{Number(business.googlePlaces.rating).toFixed(1)}</span>
+                {business.googlePlaces.userRatingCount > 0 && (
+                  <span className="text-white/75">
+                    ({Number(business.googlePlaces.userRatingCount).toLocaleString()} Google reviews)
+                  </span>
+                )}
               </span>
+            ) : (
+              business.googleReviewUrl && (
+                <span className="text-[11px] font-medium uppercase tracking-wider text-white/50">
+                  Reviews open on Google
+                </span>
+              )
             )}
           </div>
         </div>
@@ -154,6 +166,40 @@ export function PublicProfilePage({ business, profile }) {
               <ReviewAssistantModal business={business} config={sections.reviewAssistant} />
             </div>
           </section>
+        )}
+
+        {Array.isArray(business.googlePlaces?.reviews) && business.googlePlaces.reviews.length > 0 && (
+          <SectionCard title="Verified Google Reviews">
+            {business.googlePlaces?.rating && (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200/80 bg-amber-50/70 px-3.5 py-2.5 text-xs">
+                <div className="flex items-center gap-2 font-semibold text-ink-900">
+                  <span className="text-base text-amber-500">★★★★★</span>
+                  <span>{Number(business.googlePlaces.rating).toFixed(1)} / 5.0 Average Rating</span>
+                </div>
+                <span className="font-medium text-ink-600">
+                  {Number(business.googlePlaces.userRatingCount || 0).toLocaleString()} total Google reviews
+                </span>
+              </div>
+            )}
+            <ul className="space-y-3">
+              {business.googlePlaces.reviews.slice(0, 5).map((rev, idx) => (
+                <li key={`${rev.authorName}-${idx}`} className="rounded-xl border border-ink-100 bg-ink-50/50 p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-ink-900">{rev.authorName || 'Google Customer'}</span>
+                    <span className="text-[11px] text-amber-500">
+                      {'★'.repeat(Math.max(1, Math.min(5, Number(rev.rating) || 5)))}
+                    </span>
+                  </div>
+                  {rev.text && (
+                    <p className="mt-1.5 text-xs leading-relaxed text-ink-600">&ldquo;{rev.text}&rdquo;</p>
+                  )}
+                  {rev.relativeTime && (
+                    <p className="mt-1 text-[10px] font-medium text-ink-400">{rev.relativeTime} · Verified on Google</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </SectionCard>
         )}
 
         {sections.about.enabled &&

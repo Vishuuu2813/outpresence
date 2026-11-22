@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  Box,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -20,6 +21,7 @@ import {
   Download,
   Eraser,
   ExternalLink,
+  Grid,
   KeyRound,
   Layers,
   Lock,
@@ -43,6 +45,8 @@ import {
 import { api } from '@/lib/client/api.js';
 import { useAuth } from '@/components/auth/AuthProvider.jsx';
 import { Button } from '@/components/ui/Button.jsx';
+import { Mockup3DPreviewModal } from '@/components/card-studio/Mockup3DPreviewModal.jsx';
+import { BulkPrintSheetModal } from '@/components/card-studio/BulkPrintSheetModal.jsx';
 import { Alert, PageHeader, Panel, PanelHeader, Spinner, inputClass } from '@/components/admin/AdminUI.jsx';
 import { formatImageUrl, removeImageBackground, toBase64DataUrl } from '@/lib/client/imageUtils.js';
 import { GoogleGLogo, STAND_PATTERNS, StandPatternRenderer } from '@/components/card-studio/StandPatterns.jsx';
@@ -153,8 +157,10 @@ export function StudioPage() {
   const [isExporting300Dpi, setIsExporting300Dpi] = useState(false);
   const [isPrintingDirect, setIsPrintingDirect] = useState(false);
 
-  // Prompt Modal
+  // Prompt, 3D Mockup & A4 Bulk Print Sheet Modals
   const [isPromptModalOpen, setIsPromptModalOpen] = useState(false);
+  const [isMockup3DOpen, setIsMockup3DOpen] = useState(false);
+  const [isBulkPrintOpen, setIsBulkPrintOpen] = useState(false);
   const [loadingPrompt, setLoadingPrompt] = useState(false);
   const [promptsData, setPromptsData] = useState(null);
   const [copiedKey, setCopiedKey] = useState('');
@@ -865,10 +871,9 @@ MANDATORY SPECIFICATIONS:
     };
   }
 
-  async function handleDownload300Dpi() {
-    if (!canvasRef.current) return;
+  async function captureCanvasPngDataUrl(scale = 3) {
+    if (!canvasRef.current) return '';
     let restoreImages = () => { };
-    setIsExporting300Dpi(true);
     try {
       await new Promise((r) => setTimeout(r, 120));
       const element = canvasRef.current;
@@ -876,23 +881,33 @@ MANDATORY SPECIFICATIONS:
       if (document.fonts?.ready) await document.fonts.ready;
 
       const canvas = await html2canvas(element, {
-        scale: 4,
+        scale,
         useCORS: true,
         allowTaint: false,
         backgroundColor: '#FFFFFF',
         logging: false,
       });
+      return canvas.toDataURL('image/png', 1.0);
+    } finally {
+      restoreImages();
+    }
+  }
 
+  async function handleDownload300Dpi() {
+    if (!canvasRef.current) return;
+    setIsExporting300Dpi(true);
+    try {
+      const dataUrl = await captureCanvasPngDataUrl(4);
+      if (!dataUrl) return;
       const link = document.createElement('a');
       link.download = `${businessData?.slug || 'outpresence'}-${preset}-300dpi.png`;
-      link.href = canvas.toDataURL('image/png', 1.0);
+      link.href = dataUrl;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
     } catch (err) {
       setFeedback({ type: 'error', message: err.message || '300 DPI export failed.' });
     } finally {
-      restoreImages();
       setIsExporting300Dpi(false);
     }
   }
@@ -1806,6 +1821,15 @@ MANDATORY SPECIFICATIONS:
                   </Button>
                 </div>
 
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="secondary" onClick={() => setIsMockup3DOpen(true)} className="w-full justify-center">
+                    <Box className="h-4 w-4 text-brand-600" /> 3D Client Mockup
+                  </Button>
+                  <Button variant="secondary" onClick={() => setIsBulkPrintOpen(true)} className="w-full justify-center">
+                    <Grid className="h-4 w-4 text-ink-700" /> A4 Sheet PDF
+                  </Button>
+                </div>
+
                 <p className="text-center text-[10px] font-medium text-ink-400">
                   Mode: <strong className="uppercase">{colorMode}</strong> · Exact {widthMm} × {heightMm} mm physical scale
                 </p>
@@ -1814,6 +1838,22 @@ MANDATORY SPECIFICATIONS:
           </div>
         </div>
       )}
+
+      <Mockup3DPreviewModal
+        open={isMockup3DOpen}
+        onClose={() => setIsMockup3DOpen(false)}
+        captureArtwork={() => captureCanvasPngDataUrl(3)}
+        businessName={customBizName || businessData?.name || 'Business'}
+        isPvc={isPvc}
+      />
+
+      <BulkPrintSheetModal
+        open={isBulkPrintOpen}
+        onClose={() => setIsBulkPrintOpen(false)}
+        captureArtwork={() => captureCanvasPngDataUrl(4)}
+        businessName={customBizName || businessData?.name || 'OutPresence'}
+        isPvc={isPvc}
+      />
 
       {/* Master AI Prompts Modal */}
       {isPromptModalOpen && (

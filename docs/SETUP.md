@@ -66,6 +66,7 @@ Full reference - everything else has a sane default:
 | `OPENAI_API_KEY`          | no       | -                                    | Enables real AI review drafts                                |
 | `OPENAI_MODEL`            | no       | `gpt-4o-mini`                        |                                                              |
 | `GEMINI_API_KEY`          | no       | -                                    | Used when `AI_PROVIDER=gemini`                               |
+| `GOOGLE_PLACES_API_KEY`   | no       | -                                    | Enables live Google Place rating & reviews sync              |
 | `RAZORPAY_KEY_ID`         | no       | -                                    | Billing screens render but checkout stays disabled           |
 | `RAZORPAY_KEY_SECRET`     | no       | -                                    |                                                              |
 | `RAZORPAY_WEBHOOK_SECRET` | no       | -                                    |                                                              |
