@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { useAuth } from '@/components/auth/AuthProvider.jsx';
 import { BrandLogo } from '@/components/ui/BrandLogo.jsx';
 import { Button } from '@/components/ui/Button.jsx';
@@ -212,15 +212,6 @@ export default function LoginPage() {
                 </Button>
               </div>
             </form>
-
-            {/* Minimal trust strip */}
-            <div
-              className="op-animate-in mt-6 flex items-center justify-center gap-1.5 border-t border-ink-100 pt-4 text-[11px] font-medium text-ink-400"
-              style={{ animationDelay: '320ms' }}
-            >
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-              <span>Encrypted workspace session · Role-aware redirect</span>
-            </div>
           </div>
         </div>
       </main>
