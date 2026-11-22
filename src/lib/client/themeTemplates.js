@@ -382,45 +382,49 @@ export function generateAiPrompt(businessData = {}) {
   const email = businessData.email?.trim() || '';
   const instagram = businessData.instagram?.trim() || '';
 
-  return `Build a crisp, modern, mobile-first public business profile mini-site for "${name}" (${category}).
-Return 3 SEPARATE raw code blocks ready to paste directly into OutPresence Studio:
-1) HTML (inner body markup ONLY — do NOT include <html>, <head>, <body>, or <style> tags)
-2) CSS (pure CSS rules ONLY — do NOT wrap in <style>...</style> tags or use @import url(...); Google Fonts Plus Jakarta Sans & Inter are already pre-loaded in <head>)
-3) JAVASCRIPT (optional vanilla JS ONLY — do NOT wrap in <script>...</script> tags)
+  return `Act as a Senior Product Designer & Frontend Engineer. Create a clean, high-converting, mobile-first public business profile mini-site for "${name}" (${category}).
 
-### Business Details & Required Dynamic Tokens
-Keep these EXACT {{double_brace}} tokens wherever data belongs:
+Return 3 SEPARATE raw code blocks ready to paste directly into OutPresence Studio tabs:
+1) HTML: inner <body> markup ONLY (do NOT include <html>, <head>, <body>, or <style> tags)
+2) CSS: pure CSS rules ONLY (do NOT wrap in <style>...</style> tags and do NOT use @import url(...); Google Fonts 'Plus Jakarta Sans' & 'Inter' are already loaded)
+3) JAVASCRIPT: vanilla JS ONLY (do NOT wrap in <script>...</script> tags)
+
+### Live Business Brief & Exact Dynamic Tokens
+Always use these exact {{double_brace}} tokens verbatim wherever dynamic data belongs:
 - Brand Name: "${name}" -> {{business_name}}
 - Category: "${category}" -> {{category}}
 - Tagline: "${tagline}" -> {{tagline}}
 - About / Story: "${description}" -> {{description}}
-- Brand Logo URL: {{logo}} (always hide gracefully with onerror="this.style.display='none'" if empty)
+- Brand Logo URL: {{logo}} (always add onerror="this.style.display='none'" so broken/empty logos hide silently)
 - Cover Banner URL: {{cover_image}}
-- Accent Color Hex: {{accent_color}}
-- Phone: ${phone || '{{phone}}'} -> link href="{{phone_link}}"
-- WhatsApp: ${whatsapp || '{{whatsapp}}'} -> link href="{{whatsapp_link}}"
+- Brand Accent Hex: {{accent_color}}
+- Phone: ${phone || '{{phone}}'} -> href="{{phone_link}}"
+- WhatsApp: ${whatsapp || '{{whatsapp}}'} -> href="{{whatsapp_link}}"
 - Address: ${address || '{{address}}'} -> Directions href="{{maps_link}}"
 - Google Rating: {{google_rating}} · Review Count: {{google_review_count}} -> Google Review href="{{google_review_url}}"
-${website ? `- Website: ${website} -> {{website}}\n` : ''}${email ? `- Email: ${email} -> {{email_link}}\n` : ''}${instagram ? `- Instagram: ${instagram} -> {{instagram}}\n` : ''}- Powered By Logo: {{outpresence_logo}}
-- Primary AI Review CTA: MUST render {{review_assistant_button}} inside the featured review section!
+${website ? `- Website: ${website} -> {{website}}\n` : ''}${email ? `- Email: ${email} -> {{email_link}}\n` : ''}${instagram ? `- Instagram: ${instagram} -> {{instagram}}\n` : ''}- OutPresence Footer Mark: {{outpresence_logo}}
+- Primary Review CTA: MUST render {{review_assistant_button}} verbatim (do NOT replace it with a custom anchor tag)
 
-### Typography & Clean Visual System (Strictly Normal Sans Fonts)
-1. Fonts: Use 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif ONLY. NEVER use Instrument Serif, cursive fonts, or heavy display serifs. Headings bold (700/800) with -0.02em letter spacing; body 14-15px #334155 with 1.6 line-height.
-2. Clean Light Design: Crisp #FFFFFF cards on #F8FAFC light canvas with subtle 1px solid #E2E8F0 borders, dark slate text #0F172A, and restrained accent highlights using {{accent_color}}. No neon glows, no heavy dark gradients, no emojis.
-3. Bulletproof Mobile-First CSS (Must Never Break):
-   - Always start CSS with: *, *::before, *::after { box-sizing: border-box; }
-   - Use responsive container: max-width: 640px; width: 100%; margin: 0 auto; padding: 16px;
-   - Never use fixed widths wider than 100%; constrain images with: max-width: 100%; height: auto; display: block;
-   - Ensure all action buttons (WhatsApp, Call, Directions, Review CTA) have at least 46px tap height and wrap cleanly (flex-wrap: wrap or responsive CSS Grid repeat(auto-fit, minmax(140px, 1fr))) down to 320px screens.
+### Visual Quality & Typography Rules (Strictly Required)
+1. Font Family: ONLY use 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif. NEVER use Instrument Serif, cursive fonts, or Georgia serif. Headlines bold (700/800) with -0.025em letter spacing; body 14-15px #334155 with 1.6 line-height.
+2. Clean High-Trust Palette: Light #F8FAFC page background, crisp #FFFFFF cards with 1px solid #E2E8F0 hairline borders, subtle shadows (0 4px 18px rgba(15, 23, 42, 0.05)), deep slate text #0F172A, and cohesive accents using {{accent_color}}. No neon glow, no dark mud, no gradients overload.
+3. Icons (IMPORTANT): NEVER use single-letter text placeholders (like "W" inside a green box) and NEVER use emojis. Draw crisp inline SVGs (width="18" height="18", stroke="currentColor" or official multi-color Google G SVG) for WhatsApp chat bubble, Phone handset, Map Pin, Globe, Copy icon, and 5 amber (#F59E0B) star SVGs.
+4. Style the Primary Review Button Explicitly:
+   Target .outpresence-review-btn, .fuserank-review-btn, button[data-action="review-assistant"] in CSS with:
+   width: 100%; min-height: 50px; padding: 14px 20px; border-radius: 12px; border: none; background: {{accent_color}}; color: #FFFFFF; font-size: 15px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; box-shadow: 0 8px 20px -6px rgba(27, 102, 240, 0.45); transition: transform 150ms ease, opacity 150ms ease;
+5. Crash-Proof Mobile Layout:
+   - Container max-width: 600px; width: 100%; margin: 0 auto; padding: 16px 16px 48px;
+   - All grids must collapse cleanly on 320px-390px screens (grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))).
+   - All buttons >= 46px height, clean active press scale(0.985), zero horizontal overflow.
 
-### Sections to Include
-1. Header card with clean logo ({{logo}}), {{category}} badge, {{business_name}}, {{tagline}}, live Google rating pill ({{google_rating}}), and 16:9 {{cover_image}} frame.
-2. Featured Review Card highlighting verified Google Reviews and rendering {{review_assistant_button}}.
-3. 1-Tap Action Buttons Grid (WhatsApp, Call, Directions, Website/Instagram).
-4. About Us ({{description}}) + Address card ({{address}}) with a working 1-click Copy Address JS button.
-5. Minimal Footer featuring {{business_name}} and <img src="{{outpresence_logo}}" alt="OutPresence" /> Powered by OutPresence.
+### Sections to Design
+1. Hero Card: Logo ({{logo}}), Category pill ({{category}}), Business Name ({{business_name}}), Tagline ({{tagline}}), Live Open/Closed JS status pill + {{google_rating}} badge, and 16:9 {{cover_image}} banner.
+2. 5-Star Review Portal Card: 5 gold SVG stars + Google 'G' mark + inviting copy + {{review_assistant_button}} + subtle secondary link "Read Customer Reviews" ({{google_review_url}}).
+3. Direct Connect Grid: 2x2 crisp tap cards for WhatsApp, Call {{phone}}, Get Directions ({{maps_link}}), and Website ({{website}} / hidden via JS if blank).
+4. About & Location Card: Story ({{description}}), formatted {{address}} with a working "Copy Address" button that flips to "Copied!" for 2 seconds.
+5. Minimal Footer: {{business_name}} + small OutPresence mark (<img src="{{outpresence_logo}}" alt="OutPresence" width="16" height="16" /> Powered by OutPresence).
 
-Output ONLY the 3 clean sections (HTML, CSS, JAVASCRIPT) without extra commentary.`;
+Output ONLY the 3 clean code blocks (HTML, CSS, JAVASCRIPT).`;
 }
 
 function stripCodeFencesAndTagWrappers(raw = '', tagName = '') {
@@ -440,9 +444,39 @@ const GOOGLE_FONTS_LINK_HTML = `<link rel="preconnect" href="https://fonts.googl
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />`;
 
-const BASE_SAFETY_CSS = `*, *::before, *::after { box-sizing: border-box; }
+function buildBaseSafetyCss(accentColor = '#1b66f0') {
+  return `*, *::before, *::after { box-sizing: border-box; }
 html, body { max-width: 100%; overflow-x: hidden; font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
-img, svg, video { max-width: 100%; }`;
+img, svg, video { max-width: 100%; }
+button, input, textarea, select { font-family: inherit; }
+.outpresence-review-btn, .fuserank-review-btn, .fuseone-review-btn, #fuseRankReviewBtn, button[data-action="review-assistant"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 13px 20px;
+  border: none;
+  border-radius: 12px;
+  background-color: ${accentColor || '#1b66f0'};
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.28);
+  transition: transform 150ms ease, opacity 150ms ease, box-shadow 150ms ease;
+}
+.outpresence-review-btn:hover, .fuserank-review-btn:hover, .fuseone-review-btn:hover, #fuseRankReviewBtn:hover, button[data-action="review-assistant"]:hover {
+  opacity: 0.94;
+  transform: translateY(-1px);
+}
+.outpresence-review-btn:active, .fuserank-review-btn:active, .fuseone-review-btn:active, #fuseRankReviewBtn:active, button[data-action="review-assistant"]:active {
+  transform: scale(0.985);
+}`;
+}
 
 export function compileThemeHtml({
   htmlTemplate = '',
@@ -488,7 +522,7 @@ export function compileThemeHtml({
       : `https://maps.google.com/?q=${encodeURIComponent(name)}`);
   const emailLink = email ? `mailto:${email}` : '#';
 
-  const reviewBtnHtml = `<button type="button" data-action="review-assistant" class="fuserank-review-btn fuseone-review-btn outpresence-review-btn" id="fuseRankReviewBtn">Write a Genuine Review with AI</button>`;
+  const reviewBtnHtml = `<button type="button" data-action="review-assistant" class="fuserank-review-btn fuseone-review-btn outpresence-review-btn" id="fuseRankReviewBtn"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 2l2.6 5.9 6.4.6-4.8 4.2 1.4 6.3L12 15.8 6.4 19l1.4-6.3L3 8.5l6.4-.6L12 2z"/></svg><span>Write a Genuine Review with AI</span></button>`;
 
   let compiledHtml = stripCodeFencesAndTagWrappers(htmlTemplate || DEFAULT_THEME_TEMPLATES[0].html);
   let compiledCss = stripCodeFencesAndTagWrappers(cssStyles || DEFAULT_THEME_TEMPLATES[0].css, 'style');
@@ -537,8 +571,8 @@ export function compileThemeHtml({
     compiledJs = compiledJs.split(token).join(value || '');
   }
 
-  // Build resilient final CSS block: hoisted @imports -> base safe box/font defaults -> theme CSS
-  const finalCss = [importRules.join('\n'), BASE_SAFETY_CSS, compiledCss]
+  // Build resilient final CSS block: hoisted @imports -> base safe defaults (incl. CTA fallback) -> theme CSS
+  const finalCss = [importRules.join('\n'), buildBaseSafetyCss(accentColor), compiledCss]
     .filter(Boolean)
     .join('\n');
 
