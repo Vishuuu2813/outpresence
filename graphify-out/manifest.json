@@ -450,9 +450,9 @@
     "semantic_hash": ""
   },
   "src/app/page.js": {
-    "mtime": 1795463509.1438215,
-    "seen": 1795463855.2963147,
-    "ast_hash": "de663413f1a54fc6511d4db4a8502cf8",
+    "mtime": 1795465160.1853402,
+    "seen": 1795466719.79706,
+    "ast_hash": "09a2d2cf5534a7725d000af36a0fa144",
     "semantic_hash": ""
   },
   "src/app/r/[slug]/route.js": {
@@ -1259,12 +1259,6 @@
     "ast_hash": "65b3644d492199121cd7c65a1db418fa",
     "semantic_hash": ""
   },
-  "public/landing/cta.jpg": {
-    "mtime": 1795372697.5601332,
-    "seen": 1795434944.4599907,
-    "ast_hash": "4c5dea6241d135982010542142981b6b",
-    "semantic_hash": ""
-  },
   "public/landing/industry-barber.jpg": {
     "mtime": 1795372522.499121,
     "seen": 1795434944.4599907,
@@ -1323,6 +1317,12 @@
     "mtime": 1795462796.529858,
     "seen": 1795463394.391387,
     "ast_hash": "76af332dd3b32bc0f06c375dcc49b1ab",
+    "semantic_hash": ""
+  },
+  "src/components/landing/CtaArrowOverlay.jsx": {
+    "mtime": 1795466554.245092,
+    "seen": 1795466719.79706,
+    "ast_hash": "40b67469f51474dade5de5c84cb0227f",
     "semantic_hash": ""
   },
   "package-lock.json": {

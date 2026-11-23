@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Star } from "lucide-react";
+import { Star } from "lucide-react";
 import { ENV } from "@/lib/env.js";
 import { BrandLogo } from "@/components/ui/BrandLogo.jsx";
 import { ArrowButton } from "@/components/landing/ArrowButton.jsx";
@@ -8,6 +8,7 @@ import { StoryOwnerPanel, StoryPagePanel, StoryReviewPanel } from "@/components/
 import { BusinessPageVisual, PrintStudioVisual, ReportingVisual, ReviewFlowVisual } from "@/components/landing/BentoVisuals.jsx";
 import { TestimonialsSection } from "@/components/landing/TestimonialsMarquee.jsx";
 import { FaqAccordion } from "@/components/landing/FaqAccordion.jsx";
+import { CtaArrowOverlay } from "@/components/landing/CtaArrowOverlay.jsx";
 import "./landing.css";
 
 export const metadata = {
@@ -306,15 +307,19 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="lp-photo lp-photo--cta" id="demo">
-          <img src="/landing/cta.jpg" alt="A barista and customer at a cafe counter" loading="lazy" decoding="async" />
-          <div className="lp-photo__shade" aria-hidden="true" />
-          <div className="lp-container lp-cta__content">
-            <h2>Make every counter visit count.</h2>
-            <p>Open the page, print the stand, and give customers an easy way to leave a review.</p>
-            <div className="lp-actions">
-              <Link href="/register" className="lp-btn lp-btn--light">Book a demo <ArrowUpRight aria-hidden="true" /></Link>
-              <Link href="/login" className="lp-btn lp-btn--ghost-light">Sign in</Link>
+        <section id="demo" className="lp-arrow-cta" data-arrow-cta aria-labelledby="lp-arrow-cta-title">
+          <CtaArrowOverlay />
+          <div className="lp-container lp-arrow-cta__layout">
+            <div className="lp-arrow-cta__copy">
+              <h2 id="lp-arrow-cta-title" className="lp-arrow-cta__title">
+                <span>Make every</span>
+                <span>counter visit</span>
+                <span className="lp-arrow-cta__accent">count.</span>
+              </h2>
+              <p className="lp-arrow-cta__lede">Open the page, print the stand, and give customers an easy way to leave a review.</p>
+            </div>
+            <div className="lp-arrow-cta__action" data-arrow-cta-target>
+              <ArrowButton href="/register">Book a demo</ArrowButton>
             </div>
           </div>
         </section>
