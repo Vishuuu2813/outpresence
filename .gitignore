@@ -14,11 +14,8 @@ next-env.d.ts
 dist/
 
 # env
-.env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env*
+!.env.example
 
 # runtime uploads (root only - keep src/app/uploads tracked)
 /public/uploads/
@@ -41,3 +38,14 @@ Thumbs.db
 # misc
 *.tsbuildinfo
 .vercel
+.eslintcache
+coverage/
+playwright-report/
+test-results/
+
+# local agent and generated tooling state
+.scratch/
+.taste-skill/
+.codex/
+.impeccable/config.local.json
+graphify-out/cache/
