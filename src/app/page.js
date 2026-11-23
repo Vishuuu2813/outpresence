@@ -7,6 +7,7 @@ import { LandingHeader, ManifestoReveal, StackingCards } from "@/components/land
 import { StoryOwnerPanel, StoryPagePanel, StoryReviewPanel } from "@/components/landing/StoryCardScenes.jsx";
 import { BusinessPageVisual, PrintStudioVisual, ReportingVisual, ReviewFlowVisual } from "@/components/landing/BentoVisuals.jsx";
 import { TestimonialsSection } from "@/components/landing/TestimonialsMarquee.jsx";
+import { FaqAccordion } from "@/components/landing/FaqAccordion.jsx";
 import "./landing.css";
 
 export const metadata = {
@@ -34,19 +35,27 @@ export const metadata = {
 const FAQS = [
   {
     q: "Do customers need an app?",
-    a: "No. The stand or tap card opens the business page in the browser they already have.",
+    a: "No. They scan the stand or tap the card. Your page opens in the browser on their phone.",
   },
   {
-    q: "What happens when details change?",
-    a: "The page updates live. The QR and tap card stay the same.",
+    q: "How does the review helper work?",
+    a: "They pick what they liked. We prepare a short draft they can edit in their own words and copy into Google.",
+  },
+  {
+    q: "Can I change my page after it is printed?",
+    a: "Yes. Change your hours, offers, photos, and links anytime. The printed stand and tap card keep working.",
   },
   {
     q: "Can I use my own logo?",
-    a: "Yes. Upload a logo, choose a layout, and preview the stand before printing.",
+    a: "Yes. Upload your logo, choose a layout, and preview the stand before you print.",
   },
   {
-    q: "Does it work with Google?",
-    a: "Yes. Customers post to Google, and the dashboard shows the review and the scan.",
+    q: "What do I need for tap cards?",
+    a: "You only need a phone that supports NFC. There is no extra reader and no app.",
+  },
+  {
+    q: "How do I know what is working?",
+    a: "Your dashboard shows scans, copied reviews, and the stand or card that brought each review in.",
   },
 ];
 
@@ -284,22 +293,15 @@ export default function LandingPage() {
 
         <TestimonialsSection />
 
-        <section id="faq" className="lp-section lp-faq">
-          <div className="lp-container lp-faq__grid">
-            <div className="lp-faq__copy">
-              <h2>Good to know.</h2>
-              <p>Short answers about the page, the print file, and the review flow.</p>
-              <div className="lp-faq__list">
-                {FAQS.map((item) => (
-                  <details className="lp-faq__item" key={item.q}>
-                    <summary><span>{item.q}</span><span className="lp-faq__mark" aria-hidden="true">+</span></summary>
-                    <p>{item.a}</p>
-                  </details>
-                ))}
+        <section id="faq" className="lp-section lp-faq" aria-labelledby="lp-faq-title">
+          <div className="lp-container">
+            <div className="lp-faq__layout">
+              <div className="lp-faq__intro">
+                <h2 id="lp-faq-title">FAQs</h2>
+                <p className="lp-faq__subtitle">Your questions answered.</p>
+                <p className="lp-faq__support">Still need help? <Link href="/register">Talk to our team</Link>.</p>
               </div>
-            </div>
-            <div className="lp-faq__photo">
-              <img src="/landing/accordion.jpg" alt="A barista serving a customer at a cafe counter" loading="lazy" decoding="async" />
+              <div className="lp-faq__accordion-wrap"><FaqAccordion items={FAQS} /></div>
             </div>
           </div>
         </section>

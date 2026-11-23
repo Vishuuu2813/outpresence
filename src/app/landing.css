@@ -409,17 +409,25 @@
   .lp-testimonials__marquee:hover .lp-testimonials__track { animation-play-state: paused; }
 }
 
-.lp-faq__grid { display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); gap: 64px; align-items: center; }
-.lp-faq__copy h2 { max-width: 12ch; }
-.lp-faq__copy > p { max-width: 46ch; margin-top: 16px; }
-.lp-faq__list { margin-top: 32px; border-top: 1px solid var(--lp-border); }
-.lp-faq__item { border-bottom: 1px solid var(--lp-border); }
-.lp-faq__item summary { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 0; list-style: none; cursor: pointer; font-size: 1rem; font-weight: 600; letter-spacing: -0.01em; }
-.lp-faq__item summary::-webkit-details-marker { display: none; }
-.lp-faq__mark { flex-shrink: 0; color: var(--lp-blue); transition: transform 160ms var(--lp-ease); }
-.lp-faq__item[open] .lp-faq__mark { transform: rotate(45deg); }
-.lp-faq__item p { padding: 0 32px 18px 0; font-size: 0.9375rem; line-height: 1.65; }
-.lp-faq__photo img { width: 100%; height: 560px; object-fit: cover; border-radius: var(--lp-radius); }
+.lp-faq { background: #fbfaf7; }
+.lp-faq__layout { display: grid; width: 100%; max-width: 1024px; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); column-gap: 48px; align-items: start; margin: 0 auto; }
+.lp-faq__intro { grid-column: 1; }
+.lp-faq__intro h2 { font-size: 2.25rem; line-height: 1; }
+.lp-faq__intro .lp-faq__subtitle { max-width: 34ch; margin-top: 16px; color: var(--lp-muted); font-size: 1.125rem; line-height: 1.5; }
+.lp-faq__accordion-wrap { grid-column: 2; min-width: 0; }
+.lp-faq__intro .lp-faq__support { max-width: 31ch; margin-top: 24px; color: var(--lp-muted); font-size: 0.9375rem; line-height: 1.55; }
+.lp-faq__support a { color: var(--lp-ink); font-weight: 500; text-underline-offset: 3px; }
+
+.lp-faq__accordion { width: 100%; }
+.lp-faq-item { border-bottom: 1px solid var(--lp-border); }
+.lp-faq-item h3 { margin: 0; font-size: inherit; line-height: inherit; }
+.lp-faq-item__trigger { display: flex; width: 100%; min-height: 56px; align-items: center; justify-content: space-between; gap: 20px; border: 0; background: transparent; padding: 16px 0; color: var(--lp-ink); font: inherit; font-size: 1rem; font-weight: 500; line-height: 1.5; text-align: left; cursor: pointer; }
+.lp-faq-item__trigger:focus-visible { outline: 2px solid var(--lp-blue); outline-offset: 3px; }
+.lp-faq-item__icon { width: 16px; height: 16px; flex: 0 0 16px; color: var(--lp-muted); transition: transform 200ms var(--lp-ease); }
+.lp-faq-item.is-open .lp-faq-item__icon { transform: rotate(180deg); }
+.lp-faq-item__answer { height: 0; overflow: hidden; transition: height 200ms var(--lp-ease); }
+.lp-faq-item__answer-inner { overflow: hidden; }
+.lp-faq-item__answer-inner p { padding: 0 40px 16px 0; color: #30333a; font-size: 1rem; line-height: 1.5; }
 
 .lp-footer { background: var(--lp-ink); padding: 64px 0 24px; color: #fff; }
 .lp-footer .lp-nav__wordmark { color: #fff; }
@@ -470,8 +478,6 @@
   .lp-bento-print__stand { left: 15%; width: 175px; }
   .lp-bento-print__card { right: 5%; width: 145px; }
   .lp-bento-report { height: 340px; }
-  .lp-faq__grid { grid-template-columns: 1fr; gap: 32px; }
-  .lp-faq__photo img { height: 420px; }
   .lp-footer__top { gap: 40px; }
 }
 
@@ -547,7 +553,6 @@
   .lp-cta__content { padding-bottom: 44px; }
   .lp-cta__content h2 { font-size: clamp(2.25rem, 10vw, 3.5rem); }
   .lp-cta__content p { font-size: 0.9375rem; }
-  .lp-faq__photo img { height: 320px; }
   .lp-footer { padding-top: 48px; }
   .lp-footer__cols { gap: 32px; }
   .lp-footer__bottom { flex-direction: column; gap: 8px; }
@@ -724,6 +729,17 @@
   .lp-testimonials__pause { min-height: 44px; }
 }
 
+@media (max-width: 767px) {
+  .lp-faq__layout { display: flex; flex-direction: column; gap: 0; }
+  .lp-faq__intro { display: contents; }
+  .lp-faq__intro h2 { font-size: 2rem; }
+  .lp-faq__intro h2 { order: 1; }
+  .lp-faq__intro .lp-faq__subtitle { order: 2; margin-top: 12px; font-size: 1rem; }
+  .lp-faq__accordion-wrap { order: 3; margin-top: 30px; }
+  .lp-faq__intro .lp-faq__support { order: 4; max-width: none; margin-top: 24px; }
+  .lp-faq-item__answer-inner p { padding-right: 28px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lp-testimonials__track { animation: none !important; }
   .lp-testimonials__group[aria-hidden="true"] { display: none; }
@@ -733,4 +749,5 @@
   .lp-testimonials__row::-webkit-scrollbar { display: none; }
   .lp-testimonial-card { scroll-snap-align: start; }
   .lp-testimonials__pause { display: none; }
+  .lp-faq-item__answer, .lp-faq-item__icon { transition: none; }
 }
