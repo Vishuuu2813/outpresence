@@ -450,9 +450,9 @@
     "semantic_hash": ""
   },
   "src/app/page.js": {
-    "mtime": 1795511299.2233677,
-    "seen": 1795512257.134169,
-    "ast_hash": "efd8c247cfe9b34a98124ea678c36b67",
+    "mtime": 1795529397.490692,
+    "seen": 1795529998.8571548,
+    "ast_hash": "3ae1b8c6d8c0b7a56b0edc3bb92db40f",
     "semantic_hash": ""
   },
   "src/app/r/[slug]/route.js": {
@@ -1296,9 +1296,9 @@
     "semantic_hash": ""
   },
   "src/components/landing/TestimonialsMarquee.jsx": {
-    "mtime": 1795459024.010856,
-    "seen": 1795459892.5053554,
-    "ast_hash": "2bd0beda0b71cc29257e15471656a7d4",
+    "mtime": 1795528659.5217547,
+    "seen": 1795529228.5742228,
+    "ast_hash": "8cf4c72af12595c400c7fc8f697338eb",
     "semantic_hash": ""
   },
   "src/components/landing/FaqAccordion.jsx": {
@@ -1317,6 +1317,12 @@
     "mtime": 1795511299.222386,
     "seen": 1795512257.134169,
     "ast_hash": "75f4f7bfef4989d4b03d97920a43e961",
+    "semantic_hash": ""
+  },
+  "src/components/landing/TestimonialProfiles.jsx": {
+    "mtime": 1795528577.1144927,
+    "seen": 1795529228.5742228,
+    "ast_hash": "8323f0a0a9bf9a214bca8ac24c199b27",
     "semantic_hash": ""
   },
   "package-lock.json": {

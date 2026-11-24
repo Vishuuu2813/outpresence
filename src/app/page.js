@@ -5,6 +5,7 @@ import { ArrowButton } from "@/components/landing/ArrowButton.jsx";
 import { LandingHeader, ManifestoReveal, StackingCards } from "@/components/landing/LandingInteractive.jsx";
 import { StoryOwnerPanel, StoryPagePanel, StoryReviewPanel } from "@/components/landing/StoryCardScenes.jsx";
 import { BusinessPageVisual, PrintStudioVisual, ReportingVisual, ReviewFlowVisual } from "@/components/landing/BentoVisuals.jsx";
+import { PROFILE_PORTRAITS, ProfileArt } from "@/components/landing/TestimonialProfiles.jsx";
 import { TestimonialsSection } from "@/components/landing/TestimonialsMarquee.jsx";
 import { FaqAccordion } from "@/components/landing/FaqAccordion.jsx";
 import { CtaArrowOverlay } from "@/components/landing/CtaArrowOverlay.jsx";
@@ -58,13 +59,6 @@ const FAQS = [
     q: "How do I know what is working?",
     a: "Your dashboard shows scans, copied reviews, and the stand or card that brought each review in.",
   },
-];
-
-const DEMO_AVATARS = [
-  { src: "/landing/avatars/avatar-1.jpg", alt: "Demo cafe team member" },
-  { src: "/landing/avatars/avatar-2.jpg", alt: "Demo cafe team member" },
-  { src: "/landing/avatars/avatar-3.jpg", alt: "Demo cafe team member" },
-  { src: "/landing/avatars/avatar-4.jpg", alt: "Demo cafe team member" },
 ];
 
 const DEMO_BRANDS = [
@@ -136,16 +130,23 @@ export default function LandingPage() {
           <div className="lp-container lp-hero__inner">
             <div className="lp-hero__content">
               <h1 id="lp-hero-title" className="lp-hero__title">
-                <span className="lp-hero__line">Growing local brands</span>
-                <span className="lp-hero__line">with <em className="lp-hero__serif">lasting presence</em></span>
+                Growing
+                <br className="lp-hero__break lp-hero__break--mobile" />
+                {" "}local brands
+                <br className="lp-hero__break lp-hero__break--desktop" />
+                {" "}with
+                <br className="lp-hero__break lp-hero__break--mobile" />
+                {" "}<em className="lp-hero__serif">lasting presence</em>
               </h1>
               <p className="lp-hero__lede">At OutPresence, we help local businesses build a lasting presence with honest reviews, simple tools, and one live page.</p>
               <div className="lp-hero__actions">
                 <ArrowButton href="/register">Book a demo</ArrowButton>
                 <div className="lp-trust">
-                  <ul className="lp-avatars" aria-label="Demo customer portraits">
-                    {DEMO_AVATARS.map((avatar) => (
-                      <li key={avatar.src}><img src={avatar.src} alt={avatar.alt} width="40" height="40" /></li>
+                  <ul className="lp-avatars" aria-label="Customer portraits">
+                    {PROFILE_PORTRAITS.slice(0, 4).map((avatar, index) => (
+                      <li key={`${avatar.style}-${index}`}>
+                        <ProfileArt avatar={avatar} index={index} idPrefix="hero-trust" className="lp-avatar-art" />
+                      </li>
                     ))}
                   </ul>
                   <div className="lp-trust__copy">

@@ -96,7 +96,7 @@
 .lp-hero__inner { position: relative; z-index: 1; max-width: 1024px; margin: 0 auto; text-align: center; }
 .lp-hero__content { display: flex; flex-direction: column; align-items: center; gap: 26px; }
 .lp-landing .lp-hero__title { color: var(--lp-ink); font-family: "Schibsted Grotesk", sans-serif; font-size: 48px; font-weight: 500; line-height: 56px; letter-spacing: -0.03em; animation: lp-hero-rise 1000ms var(--lp-ease-in-out) both; }
-.lp-hero__line { display: block; }
+.lp-hero__break--mobile { display: none; }
 .lp-hero__serif { font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400; letter-spacing: -0.02em; }
 .lp-hero__lede { max-width: 672px; color: var(--lp-muted); font-size: 16px; line-height: 1.6; animation: lp-hero-rise 1000ms var(--lp-ease-in-out) 100ms both; }
 .lp-hero__actions { display: flex; align-items: center; justify-content: center; gap: 32px; animation: lp-hero-rise 1000ms var(--lp-ease-in-out) 200ms both; }
@@ -104,7 +104,7 @@
 .lp-avatars { display: flex; margin: 0; padding: 0; list-style: none; }
 .lp-avatars li { width: 40px; height: 40px; margin-left: -8px; overflow: hidden; border: 2px solid #fff; border-radius: 50%; transition: margin-left 300ms var(--lp-ease); }
 .lp-avatars li:first-child { margin-left: 0; }
-.lp-avatars img { width: 100%; height: 100%; object-fit: cover; }
+.lp-avatars svg { display: block; width: 100%; height: 100%; }
 .lp-trust__copy { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .lp-trust__stars { display: flex; gap: 2px; color: var(--lp-yellow); }
 .lp-trust__stars svg { width: 16px; height: 16px; fill: currentColor; }
@@ -470,8 +470,13 @@
   .lp-container { padding-left: 20px; padding-right: 20px; }
   .lp-landing { font-size: 16px; }
   .lp-hero { padding: 48px 0 32px; }
+  .lp-landing .lp-hero__title { font-size: clamp(2.375rem, 11.8vw, 3rem); line-height: 1.17; text-wrap: wrap; }
+  .lp-hero__break--desktop { display: none; }
+  .lp-hero__break--mobile { display: inline; }
   .lp-hero__actions { flex-direction: column; gap: 24px; }
   .lp-trust { gap: 18px; }
+  .lp-trust__copy { align-items: flex-start; text-align: left; }
+  .lp-trust__copy p { text-align: left; }
   .lp-brands { padding: 20px 0 24px; }
   .lp-marquee__group { gap: 40px; padding-right: 40px; }
   .lp-marquee__logo { width: 120px; }
@@ -524,6 +529,10 @@
   .lp-footer__bottom { font-size: 12px; }
   .lp-landing .lp-footer__wordmark { margin-top: 20px; }
   .lp-nav { padding: 0 12px; }
+}
+
+@media (max-width: 360px) {
+  .lp-landing .lp-hero__title { font-size: 2.25rem; line-height: 1.2; }
 }
 
 @media (max-width: 420px) {
