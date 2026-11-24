@@ -1,4 +1,4 @@
-﻿import * as cheerio from 'cheerio';
+import * as cheerio from 'cheerio';
 import { generateProfileKeywords } from './reviewKeywordsDatabase.js';
 
 export const CATEGORY_BANNERS = {
