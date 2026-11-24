@@ -75,12 +75,6 @@ const DEMO_BRANDS = [
   { src: "/landing/brands/demo-brand-5.svg", name: "Demo brand 5" },
 ];
 
-const INDUSTRIES = [
-  { image: "/landing/industry-cafe.jpg", label: "Cafes", body: "Fast counter service, regulars, and a review ask that fits." },
-  { image: "/landing/industry-barber.jpg", label: "Barbers", body: "A quick tap at the chair, before the next appointment." },
-  { image: "/landing/industry-salon.jpg", label: "Salons", body: "A simple page and a stand that matches the room." },
-];
-
 const MANIFESTO = "Local trust is earned at the counter. OutPresence makes the ask easy, keeps the page current, and turns the printed stand into a path to Google.";
 
 function homeJsonLd() {
@@ -273,20 +267,6 @@ export default function LandingPage() {
                   <p>See scans, copied reviews, and which stand or card is being used.</p>
                 </div>
                 <div className="lp-bento__visual"><ReportingVisual /></div>
-              </article>
-              <article className="lp-bento__card lp-bento__card--industries">
-                <div className="lp-bento__copy">
-                  <h3>Built for the counter you already have.</h3>
-                  <p>Cafes, salons, barbers, clinics, studios, and shops use the same simple flow.</p>
-                </div>
-                <div className="lp-industries">
-                  {INDUSTRIES.map((item) => (
-                    <div className="lp-industry" key={item.label}>
-                      <img src={item.image} alt={item.label + " demo photo"} loading="lazy" decoding="async" />
-                      <div><strong>{item.label}</strong><p>{item.body}</p></div>
-                    </div>
-                  ))}
-                </div>
               </article>
             </div>
           </div>

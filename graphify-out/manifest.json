@@ -450,9 +450,9 @@
     "semantic_hash": ""
   },
   "src/app/page.js": {
-    "mtime": 1795465160.1853402,
-    "seen": 1795466719.79706,
-    "ast_hash": "09a2d2cf5534a7725d000af36a0fa144",
+    "mtime": 1795508874.2167628,
+    "seen": 1795509285.3223732,
+    "ast_hash": "c4cc7ce404ca16fc51786a36103ab339",
     "semantic_hash": ""
   },
   "src/app/r/[slug]/route.js": {
@@ -1259,22 +1259,10 @@
     "ast_hash": "65b3644d492199121cd7c65a1db418fa",
     "semantic_hash": ""
   },
-  "public/landing/industry-barber.jpg": {
-    "mtime": 1795372522.499121,
-    "seen": 1795434944.4599907,
-    "ast_hash": "d65e9cac5270111690c417416bb411b2",
-    "semantic_hash": ""
-  },
   "public/landing/industry-cafe.jpg": {
     "mtime": 1795372692.761142,
     "seen": 1795434944.4599907,
     "ast_hash": "111666403a45423f2ac012308122d7ef",
-    "semantic_hash": ""
-  },
-  "public/landing/industry-salon.jpg": {
-    "mtime": 1795372523.215653,
-    "seen": 1795434944.4599907,
-    "ast_hash": "ec2556d18ee201cf0be64176c42ab56f",
     "semantic_hash": ""
   },
   "src/components/landing/StoryCardScenes.jsx": {
