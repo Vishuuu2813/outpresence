@@ -1,50 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import Link from "next/link";
-import { Menu, X } from "lucide-react";
+import { ArrowUpRight, CircleHelp, House, LayoutGrid, Route, Users } from "lucide-react";
 import { BrandLogo } from "@/components/ui/BrandLogo.jsx";
 import { ArrowButton } from "@/components/landing/ArrowButton.jsx";
 
 const NAV_ITEMS = [
-  { href: "#top", label: "Home" },
-  { href: "#how", label: "How it works" },
-  { href: "#features", label: "Features" },
-  { href: "#customers", label: "Customers" },
-  { href: "#faq", label: "FAQ" },
+  { href: "#top", label: "Home", icon: House },
+  { href: "#how", label: "How it works", icon: Route },
+  { href: "#features", label: "Features", icon: LayoutGrid },
+  { href: "#customers", label: "Customers", icon: Users },
+  { href: "#faq", label: "FAQ", icon: CircleHelp },
 ];
 
-function MobileSheet({ close, closeRef }) {
-  return createPortal(
-    <div className="lp-sheet" onClick={close} role="presentation">
-      <aside className="lp-sheet__panel" id="lp-mobile-menu" role="dialog" aria-modal="true" aria-label="Navigation" onClick={(event) => event.stopPropagation()}>
-        <div className="lp-sheet__top">
-          <BrandLogo size={28} textClassName="lp-nav__wordmark" />
-          <button ref={closeRef} type="button" className="lp-sheet__close" onClick={close} aria-label="Close navigation">
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-        <nav className="lp-sheet__nav" aria-label="Mobile navigation">
-          {NAV_ITEMS.map((item) => (
-            <a key={item.href} href={item.href} className={item.href === "#top" ? "is-active" : ""} aria-current={item.href === "#top" ? "page" : undefined} onClick={close}>{item.label}</a>
-          ))}
-        </nav>
-        <div className="lp-sheet__actions">
-          <ArrowButton href="/register" size="md" onClick={close}>Book a demo</ArrowButton>
-          <Link href="/login" className="lp-sheet__signin" onClick={close}>Sign in</Link>
-        </div>
-        <p className="lp-sheet__copyright">© 2026 OutPresence</p>
-      </aside>
-    </div>,
-    document.body
-  );
-}
 export function LandingHeader() {
-  const [open, setOpen] = useState(false);
+  const [activeHref, setActiveHref] = useState("#top");
   const [stuck, setStuck] = useState(false);
-  const toggleRef = useRef(null);
-  const closeRef = useRef(null);
 
   useEffect(() => {
     const onScroll = () => setStuck(window.scrollY >= 50);
@@ -54,30 +26,17 @@ export function LandingHeader() {
   }, []);
 
   useEffect(() => {
-    if (!open) return undefined;
-    const previousOverflow = document.body.style.overflow;
-    const onKey = (event) => {
-      if (event.key === "Escape") setOpen(false);
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const resetActive = () => {
+      if (desktop.matches) setActiveHref("#top");
     };
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKey);
-    requestAnimationFrame(() => closeRef.current?.focus());
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKey);
-      if (window.innerWidth < 1024) toggleRef.current?.focus();
-    };
-  }, [open]);
-
-  useEffect(() => {
-    const onResize = () => {
-      if (window.innerWidth >= 1024) setOpen(false);
-    };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    desktop.addEventListener("change", resetActive);
+    return () => desktop.removeEventListener("change", resetActive);
   }, []);
 
-  const close = () => setOpen(false);
+  const selectMobileItem = (href) => {
+    if (window.matchMedia("(max-width: 1023px)").matches) setActiveHref(href);
+  };
 
   return (
     <header className={`lp-nav ${stuck ? "is-stuck" : ""}`}>
@@ -86,18 +45,20 @@ export function LandingHeader() {
           <BrandLogo size={30} textClassName="lp-nav__wordmark" />
         </Link>
         <nav className="lp-nav__pill" aria-label="Main navigation">
-          {NAV_ITEMS.map((item) => (
-            <a key={item.href} href={item.href} className={item.href === "#top" ? "is-active" : ""} aria-current={item.href === "#top" ? "page" : undefined}>{item.label}</a>
+          {NAV_ITEMS.map(({ href, label, icon: Icon }) => (
+            <a key={href} href={href} className={`${href === "#top" ? "is-active" : ""} ${activeHref === href ? "is-mobile-active" : ""}`.trim()} aria-current={activeHref === href ? "page" : undefined} aria-label={label} onClick={() => selectMobileItem(href)}>
+              <Icon className="lp-nav__icon" size={18} strokeWidth={1.9} aria-hidden="true" />
+              <span className="lp-nav__label">{label}</span>
+            </a>
           ))}
         </nav>
         <div className="lp-nav__actions">
           <ArrowButton href="/register" size="sm">Book a demo</ArrowButton>
+          <Link href="/register" className="lp-nav__demo-icon" aria-label="Book a demo">
+            <ArrowUpRight size={18} aria-hidden="true" />
+          </Link>
         </div>
-        <button ref={toggleRef} type="button" className="lp-nav__toggle" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls="lp-mobile-menu" aria-label={open ? "Close navigation" : "Open navigation"}>
-          {open ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
-        </button>
       </div>
-      {open && <MobileSheet close={close} closeRef={closeRef} />}
     </header>
   );
 }
