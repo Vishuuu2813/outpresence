@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "next.config.mjs": {
-    "mtime": 1795277966.8275707,
-    "seen": 1795320333.7582667,
-    "ast_hash": "d29130ca0fb9ced52c234fb876b8169c",
+    "mtime": 1795540588.624449,
+    "seen": 1795540841.4109044,
+    "ast_hash": "ea290279c10a9fab58e3e9ef0aa86acd",
     "semantic_hash": ""
   },
   "opencode.json": {
@@ -18,9 +18,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1795278124.6046927,
-    "seen": 1795320333.7582922,
-    "ast_hash": "88e82be25c540c013b77b379c0b92ce3",
+    "mtime": 1795540588.6274471,
+    "seen": 1795540841.4109154,
+    "ast_hash": "cc4cce4ca0e31270e0c63b4995c73515",
     "semantic_hash": ""
   },
   "postcss.config.js": {
@@ -450,9 +450,9 @@
     "semantic_hash": ""
   },
   "src/app/page.js": {
-    "mtime": 1795325904.630066,
-    "seen": 1795326159.067211,
-    "ast_hash": "f3997321c6af3e44c02dd313a10ee92c",
+    "mtime": 1795540588.6887636,
+    "seen": 1795540841.4110968,
+    "ast_hash": "8920369fdeff46c9f1b3d7a768b09c75",
     "semantic_hash": ""
   },
   "src/app/r/[slug]/route.js": {
@@ -546,8 +546,8 @@
     "semantic_hash": ""
   },
   "src/components/admin/pages/StudioPage.jsx": {
-    "mtime": 1795497708.2097952,
-    "seen": 1795497783.707891,
+    "mtime": 1795498623.3075447,
+    "seen": 1795540841.4111333,
     "ast_hash": "fea1ee6661c9854e043d1948be1341a7",
     "semantic_hash": ""
   },
@@ -558,8 +558,8 @@
     "semantic_hash": ""
   },
   "src/components/card-studio/StandPatterns.jsx": {
-    "mtime": 1795497687.919432,
-    "seen": 1795497783.7079017,
+    "mtime": 1795498623.5680285,
+    "seen": 1795540841.4111423,
     "ast_hash": "3a257a4744ac47ab811a6e6f381e04b5",
     "semantic_hash": ""
   },
@@ -612,9 +612,9 @@
     "semantic_hash": ""
   },
   "src/components/ui/BrandLogo.jsx": {
-    "mtime": 1795276159.1367035,
-    "seen": 1795320333.7588894,
-    "ast_hash": "207bea0ae7d28012fc91017f22916e6d",
+    "mtime": 1795540588.6967597,
+    "seen": 1795540841.411186,
+    "ast_hash": "eae9620916d1a7604c4b2f02c6ff9fe0",
     "semantic_hash": ""
   },
   "src/components/ui/Button.jsx": {
@@ -630,9 +630,9 @@
     "semantic_hash": ""
   },
   "src/components/ui/FontLoader.jsx": {
-    "mtime": 1795277958.5444,
-    "seen": 1795320333.7589042,
-    "ast_hash": "7cacb3b4cb9a55c6640fe7dc960c2395",
+    "mtime": 1795540588.6977634,
+    "seen": 1795540841.4111927,
+    "ast_hash": "b2304553e7498ffa600b34871f268ca1",
     "semantic_hash": ""
   },
   "src/components/ui/ImageUpload.jsx": {
@@ -780,9 +780,9 @@
     "semantic_hash": ""
   },
   "src/lib/utils/cardCompositor.js": {
-    "mtime": 1795497720.260499,
-    "seen": 1795497783.7079928,
-    "ast_hash": "7029d1f8064a7537418119dfb2eefcc2",
+    "mtime": 1795540790.9436076,
+    "seen": 1795540841.411249,
+    "ast_hash": "1c12376a81d838ef7dba00f77c2769b2",
     "semantic_hash": ""
   },
   "src/lib/utils/googleProfileScraper.js": {
@@ -906,9 +906,9 @@
     "semantic_hash": ""
   },
   "src/services/qrService.js": {
-    "mtime": 1795497680.1560018,
-    "seen": 1795497783.7080472,
-    "ast_hash": "a481ad14186e6b07da22ab96b41284dc",
+    "mtime": 1795540790.945266,
+    "seen": 1795540841.4113019,
+    "ast_hash": "be455575f8a7bc2d1fee1b49286d8934",
     "semantic_hash": ""
   },
   "tailwind.config.js": {
@@ -1182,9 +1182,9 @@
     "semantic_hash": ""
   },
   "src/components/landing/LandingInteractive.jsx": {
-    "mtime": 1795323392.0499048,
-    "seen": 1795323504.3718874,
-    "ast_hash": "1598347cc65662be656c354e92edcf10",
+    "mtime": 1795540811.0169291,
+    "seen": 1795540841.4111583,
+    "ast_hash": "e78621a6c6fe0feb2956fa3c2e27a286",
     "semantic_hash": ""
   },
   "src/app/login/layout.js": {
@@ -1193,10 +1193,160 @@
     "ast_hash": "857a00e6471f767f7ea7e4808fdb3c5c",
     "semantic_hash": ""
   },
+  "src/components/landing/ArrowButton.jsx": {
+    "mtime": 1795540588.6897595,
+    "seen": 1795540841.4111474,
+    "ast_hash": "36f537ebbebfedd1997dcfd3f2df426d",
+    "semantic_hash": ""
+  },
+  "src/components/landing/BentoVisuals.jsx": {
+    "mtime": 1795540588.69076,
+    "seen": 1795540841.4111497,
+    "ast_hash": "aa8135f815899bdc6e4ec8e120204c56",
+    "semantic_hash": ""
+  },
+  "src/components/landing/CtaArrowOverlay.jsx": {
+    "mtime": 1795540588.6917634,
+    "seen": 1795540841.4111516,
+    "ast_hash": "41042e075091161a09741e92c73616b7",
+    "semantic_hash": ""
+  },
+  "src/components/landing/FaqAccordion.jsx": {
+    "mtime": 1795540588.6917634,
+    "seen": 1795540841.411154,
+    "ast_hash": "dd726e541f3cb17a034a38497d164835",
+    "semantic_hash": ""
+  },
+  "src/components/landing/LandingFooter.jsx": {
+    "mtime": 1795540588.692759,
+    "seen": 1795540841.4111557,
+    "ast_hash": "c68cdec7ae68ff1f18ef8d08d0932030",
+    "semantic_hash": ""
+  },
+  "src/components/landing/StoryCardScenes.jsx": {
+    "mtime": 1795540588.6947637,
+    "seen": 1795540841.4111602,
+    "ast_hash": "fc75f702f111830628716bd5b4f64923",
+    "semantic_hash": ""
+  },
+  "src/components/landing/TestimonialProfiles.jsx": {
+    "mtime": 1795540588.6947637,
+    "seen": 1795540841.4111626,
+    "ast_hash": "ff5717a650c3ac4f17ac3ae25f62fae1",
+    "semantic_hash": ""
+  },
+  "src/components/landing/TestimonialsMarquee.jsx": {
+    "mtime": 1795540588.6957586,
+    "seen": 1795540841.4111648,
+    "ast_hash": "f9d4fb7fca04d390b63f577e2dcdd4d7",
+    "semantic_hash": ""
+  },
+  "public/fonts/OFL-InstrumentSerif.txt": {
+    "mtime": 1795540588.6284502,
+    "seen": 1795540841.4113417,
+    "ast_hash": "9c690b84b5ea3a2d0eabec4610c38458",
+    "semantic_hash": ""
+  },
+  "public/fonts/OFL-JetBrainsMono.txt": {
+    "mtime": 1795540588.6284502,
+    "seen": 1795540841.4113436,
+    "ast_hash": "15544966a0fc8f3b14cee7bccbbd71e0",
+    "semantic_hash": ""
+  },
+  "public/fonts/OFL-SchibstedGrotesk.txt": {
+    "mtime": 1795540588.6294456,
+    "seen": 1795540841.4113455,
+    "ast_hash": "f8d916f9fcdd31e0c7d7a717a3e548ab",
+    "semantic_hash": ""
+  },
+  "public/landing/avatars/avatar-1.jpg": {
+    "mtime": 1795540588.6334507,
+    "seen": 1795540841.4113853,
+    "ast_hash": "3214d6d12755762dbcf3a9542d691e42",
+    "semantic_hash": ""
+  },
+  "public/landing/avatars/avatar-2.jpg": {
+    "mtime": 1795540588.6334507,
+    "seen": 1795540841.4113874,
+    "ast_hash": "89429bf2a577412a2ded999450f27f0e",
+    "semantic_hash": ""
+  },
+  "public/landing/avatars/avatar-3.jpg": {
+    "mtime": 1795540588.6344502,
+    "seen": 1795540841.411389,
+    "ast_hash": "b4e897534af81dc9f057fc832da1e86f",
+    "semantic_hash": ""
+  },
+  "public/landing/avatars/avatar-4.jpg": {
+    "mtime": 1795540588.635446,
+    "seen": 1795540841.4113913,
+    "ast_hash": "017ed706019d224a937f24b68dec65aa",
+    "semantic_hash": ""
+  },
+  "public/landing/brands/demo-brand-1.svg": {
+    "mtime": 1795540588.635446,
+    "seen": 1795540841.411393,
+    "ast_hash": "6f6132898deb29af9e3cb7b34a01810f",
+    "semantic_hash": ""
+  },
+  "public/landing/brands/demo-brand-2.svg": {
+    "mtime": 1795540588.6364486,
+    "seen": 1795540841.411395,
+    "ast_hash": "305b74cde3ce3beb08845b33de97005b",
+    "semantic_hash": ""
+  },
+  "public/landing/brands/demo-brand-3.svg": {
+    "mtime": 1795540588.6374488,
+    "seen": 1795540841.4113972,
+    "ast_hash": "10ec0f056c4f56ac8cb493e196443496",
+    "semantic_hash": ""
+  },
+  "public/landing/brands/demo-brand-4.svg": {
+    "mtime": 1795540588.6374488,
+    "seen": 1795540841.411399,
+    "ast_hash": "74050a7e10666c8cd7c8e321e5737aa9",
+    "semantic_hash": ""
+  },
+  "public/landing/brands/demo-brand-5.svg": {
+    "mtime": 1795540588.6384487,
+    "seen": 1795540841.411401,
+    "ast_hash": "12df4c642514d96a3fa17d5f5b2c8fdc",
+    "semantic_hash": ""
+  },
+  "public/landing/counter.jpg": {
+    "mtime": 1795540588.6404488,
+    "seen": 1795540841.411403,
+    "ast_hash": "65b3644d492199121cd7c65a1db418fa",
+    "semantic_hash": ""
+  },
+  "public/landing/industry-cafe.jpg": {
+    "mtime": 1795540588.6424441,
+    "seen": 1795540841.4114048,
+    "ast_hash": "111666403a45423f2ac012308122d7ef",
+    "semantic_hash": ""
+  },
+  "public/stacked-card-images/card1.jpg": {
+    "mtime": 1795540588.648692,
+    "seen": 1795540841.411409,
+    "ast_hash": "b7c7e945eb2c4b3df29c9072164d7c67",
+    "semantic_hash": ""
+  },
+  "public/stacked-card-images/card2.jpg": {
+    "mtime": 1795540588.667238,
+    "seen": 1795540841.4114106,
+    "ast_hash": "abd00315ccb81435e1bb686aa9bedf1f",
+    "semantic_hash": ""
+  },
+  "public/stacked-card-images/card3.jpg": {
+    "mtime": 1795540588.6847565,
+    "seen": 1795540841.4114125,
+    "ast_hash": "60c38b7a7510ef82ce6422deb73c2291",
+    "semantic_hash": ""
+  },
   "package-lock.json": {
-    "mtime": 1794907630.7827039,
-    "seen": 1795320333.7593575,
-    "ast_hash": "2d3091d79bc3ef83047583cd6d115de0",
+    "mtime": 1795540606.061335,
+    "seen": 1795540841.4114168,
+    "ast_hash": "3a5e10f431af3a1d530fcfed9f1342b5",
     "semantic_hash": ""
   }
 }
