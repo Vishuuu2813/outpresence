@@ -1,7 +1,7 @@
 # Graph Report - OutPresence  (2026-11-24)
 
 ## Corpus Check
-- 186 files · ~119,492 words
+- 186 files · ~119,613 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 6 file(s) not represented in the graph (top: (none) 2, .css 2, .ico 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `677c2ef7`
+- Built from commit: `9d788601`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -280,16 +280,16 @@ Nodes (26): dynamic, POST, dynamic, GET, dynamic, POST, dynamic, PUT (+18 more)
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `next` connect `app/page.js` to `businessService.js`, `Button`, `profileService.js`, `AdminUI.jsx`, `Button`, `expressBridge.js`, `Button`, `OnboardingPage.jsx`, `package.json`, `dependencies`?**
-  _High betweenness centrality (0.300) - this node is a cross-community bridge._
+  _High betweenness centrality (0.274) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `expressRoute()` (e.g. with `7. The Express bridge (important, temporary)` and `8. Endpoint map`) actually correct?**
   _`expressRoute()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `businessService.js` be split into smaller, more focused modules?**
   _Cohesion score 0.05338338025231988 - nodes in this community are weakly interconnected._
 - **Why does `react` connect `Button` to `Button`, `profileService.js`, `AdminUI.jsx`, `PublicProfilePage.jsx`, `Button`, `StudioPage.jsx`, `OnboardingPage.jsx`, `package.json`, `app/page.js`, `dependencies`, `SettingsPage.jsx`, `CreateBusinessModal.jsx`?**
-  _High betweenness centrality (0.076) - this node is a cross-community bridge._
+  _High betweenness centrality (0.085) - this node is a cross-community bridge._
 - **Should `PublicProfilePage.jsx` be split into smaller, more focused modules?**
   _Cohesion score 0.11586452762923351 - nodes in this community are weakly interconnected._
-- **Why does `lucide-react` connect `Button` to `Button`, `profileService.js`, `AdminUI.jsx`, `PublicProfilePage.jsx`, `Button`, `StudioPage.jsx`, `OnboardingPage.jsx`, `package.json`, `app/page.js`, `dependencies`, `SettingsPage.jsx`, `CreateBusinessModal.jsx`?**
-  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+- **Why does `expressRoute()` connect `expressBridge.js` to `delete/route.js`, `businessService.js`, `profileService.js`, `rename/route.js`, `bulkQrController.js`, `reviews/business/[businessId]/route.js`, `qrController.js`, `billingController.js`, `aiProviderService.js`, `profiles/business/[businessId]/route.js`, `bulk-download/route.js`, `copied/route.js`, `7. Roadmap`, `scrape-google-profile/route.js`, `Architecture`, `OutPresence - Master Plan`, `bake-stand-artwork/route.js`?**
+  _High betweenness centrality (0.064) - this node is a cross-community bridge._
 - **Should `profileService.js` be split into smaller, more focused modules?**
   _Cohesion score 0.09725158562367865 - nodes in this community are weakly interconnected._

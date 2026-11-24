@@ -137,7 +137,8 @@ export function StackingCards({ children }) {
       if (cancelled) return;
       gsap.registerPlugin(ScrollTrigger);
       mm = gsap.matchMedia();
-      mm.add("(min-width: 1025px) and (prefers-reduced-motion: no-preference)", () => {
+
+      const setupDesktopStack = () => {
         const stage = stageRef.current;
         if (!stage) return undefined;
         const cards = gsap.utils.toArray(".lp-stack__card", stage);
@@ -168,7 +169,39 @@ export function StackingCards({ children }) {
           stage.dataset.motion = "";
           gsap.set(cards, { clearProps: "all" });
         };
-      });
+      };
+
+      const setupResponsiveStack = () => {
+        const stage = stageRef.current;
+        if (!stage) return undefined;
+        const cards = gsap.utils.toArray(".lp-stack__card", stage);
+        if (cards.length < 2) return undefined;
+        stage.dataset.motion = "ready";
+        const getScrollDistance = () => Math.max(1, stage.getBoundingClientRect().height - cards[cards.length - 1].getBoundingClientRect().height);
+        const timeline = gsap.timeline({
+          scrollTrigger: {
+            trigger: stage,
+            start: "top 88px",
+            end: () => "+=" + getScrollDistance(),
+            scrub: 0.7,
+            invalidateOnRefresh: true,
+          },
+        });
+        cards.forEach((card, index) => {
+          if (index === 0) return;
+          timeline.to(cards[index - 1], { scale: 0.94, yPercent: -2, opacity: 0.45, duration: 1, ease: "none" }, index - 1);
+        });
+        document.fonts?.ready.then(() => {
+          if (!cancelled) ScrollTrigger.refresh();
+        });
+        return () => {
+          stage.dataset.motion = "";
+          gsap.set(cards, { clearProps: "all" });
+        };
+      };
+
+      mm.add("(min-width: 1025px) and (prefers-reduced-motion: no-preference)", setupDesktopStack);
+      mm.add("(max-width: 1024px) and (prefers-reduced-motion: no-preference)", setupResponsiveStack);
     };
 
     init();

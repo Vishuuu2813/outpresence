@@ -758,3 +758,7 @@
 @media (hover: none), (pointer: coarse) {
   .lp-arrow-cta__canvas { display: none; }
 }
+
+@media (max-width: 1024px) {
+  .lp-stack__stage[data-motion="ready"] .lp-stack__card { position: sticky; inset: auto; top: calc(88px / var(--story-scale, 1)); }
+}
