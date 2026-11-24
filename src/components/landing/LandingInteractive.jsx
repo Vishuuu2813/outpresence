@@ -42,7 +42,7 @@ export function LandingHeader() {
     <header className={`lp-nav ${stuck ? "is-stuck" : ""}`}>
       <div className="lp-nav__shell">
         <Link href="/#top" className="lp-nav__brand" aria-label="OutPresence home">
-          <BrandLogo size={30} textClassName="lp-nav__wordmark" />
+          <BrandLogo size={30} textClassName="lp-nav__wordmark" priority />
         </Link>
         <nav className="lp-nav__pill" aria-label="Main navigation">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => (
@@ -62,6 +62,46 @@ export function LandingHeader() {
     </header>
   );
 }
+
+export function BentoRevealGrid({ children }) {
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return undefined;
+
+    const nodes = Array.from(root.querySelectorAll(".lp-bento-reveal"));
+    if (!nodes.length) return undefined;
+
+    const canAnimate = typeof IntersectionObserver !== "undefined";
+    if (!canAnimate) {
+      nodes.forEach((node) => {
+        node.dataset.motion = "ready";
+        node.dataset.visible = "true";
+      });
+      return undefined;
+    }
+
+    nodes.forEach((node) => {
+      node.dataset.motion = "ready";
+      node.removeAttribute("data-visible");
+    });
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.dataset.visible = "true";
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.35, rootMargin: "0px 0px -10% 0px" });
+
+    nodes.forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
+
+  return <div ref={ref} className="lp-bento__grid">{children}</div>;
+}
+
 export function StackingCards({ children }) {
   const stageRef = useRef(null);
   const stackRef = useRef(null);
@@ -161,8 +201,8 @@ export function StackingCards({ children }) {
         };
       };
 
-      mm.add("(min-width: 1025px) and (prefers-reduced-motion: no-preference)", setupDesktopStack);
-      mm.add("(max-width: 1024px) and (prefers-reduced-motion: no-preference)", setupResponsiveStack);
+      mm.add("(min-width: 1025px)", setupDesktopStack);
+      mm.add("(max-width: 1024px)", setupResponsiveStack);
     };
 
     init();
@@ -195,13 +235,13 @@ export function ManifestoReveal({ text }) {
       gsap.registerPlugin(ScrollTrigger);
       mm = gsap.matchMedia();
       mm.add({
-        desktop: "(min-width: 1025px) and (prefers-reduced-motion: no-preference)",
-        mobile: "(max-width: 1024px) and (prefers-reduced-motion: no-preference)",
+        desktop: "(min-width: 1025px)",
+        mobile: "(max-width: 1024px)",
       }, (context) => {
         const isDesktop = Boolean(context.conditions.desktop);
         const nodes = gsap.utils.toArray(".lp-manifesto__word", ref.current);
-        if (isDesktop) gsap.set(nodes, { color: "#b8bdc6" });
-        gsap.fromTo(nodes, { color: "#b8bdc6" }, {
+        if (isDesktop) gsap.set(nodes, { color: "#7d838e" });
+        gsap.fromTo(nodes, { color: "#7d838e" }, {
           color: "#0e1726",
           stagger: 0.08,
           ease: "none",
@@ -225,9 +265,9 @@ export function ManifestoReveal({ text }) {
   }, []);
 
   return (
-    <p className="lp-manifesto__text" ref={ref} aria-label={text}>
+    <p className="lp-manifesto__text" ref={ref}>
       {words.map((word, index) => (
-        <span key={word + "-" + index} className="lp-manifesto__word" aria-hidden="true">
+        <span key={word + "-" + index} className="lp-manifesto__word">
           {word}{index < words.length - 1 ? " " : ""}
         </span>
       ))}

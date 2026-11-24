@@ -1,3 +1,11 @@
+@font-face { font-family: "Schibsted Grotesk"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/schibsted-grotesk-latin.woff2") format("woff2"); }
+@font-face { font-family: "Schibsted Grotesk"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/schibsted-grotesk-latin.woff2") format("woff2"); }
+@font-face { font-family: "Schibsted Grotesk"; font-style: normal; font-weight: 600; font-display: swap; src: url("/fonts/schibsted-grotesk-latin.woff2") format("woff2"); }
+@font-face { font-family: "Schibsted Grotesk"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/schibsted-grotesk-latin.woff2") format("woff2"); }
+@font-face { font-family: "Instrument Serif"; font-style: italic; font-weight: 400; font-display: swap; src: url("/fonts/instrument-serif-italic-latin.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 500; font-display: swap; src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2"); }
+
 .lp-landing {
   --lp-ink: #111318;
   --lp-paper: #f5f4f0;
@@ -245,7 +253,8 @@
 .lp-bento-page__url svg { width: 12px; height: 12px; flex: 0 0 auto; color: var(--lp-ink); }
 .lp-bento-live-dot, .lp-bento-report__live i { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: #1d9566; box-shadow: 0 0 0 3px rgba(29, 149, 102, 0.12); }
 .lp-bento-page__sheet { min-height: 350px; overflow: hidden; border: 1px solid rgba(17, 19, 24, 0.1); border-radius: 20px; background: #f8f5ef; box-shadow: 0 24px 50px -35px rgba(17, 19, 24, 0.42); }
-.lp-bento-page__cover { position: relative; height: 145px; overflow: hidden; background-position: center 35%; background-size: cover; transform-origin: center; }
+.lp-bento-page__cover { position: relative; height: 145px; overflow: hidden; transform-origin: center; }
+.lp-bento-page__image { object-fit: cover; object-position: center 35%; }
 .lp-bento-page__cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(17, 19, 24, 0.45), transparent 60%); }
 .lp-bento-page__live { position: absolute; z-index: 1; top: 12px; left: 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.86); padding: 5px 8px; color: #1b7a54; font-size: 0.625rem; font-weight: 700; }
 .lp-bento-page__body { padding: 16px; }
@@ -348,7 +357,8 @@
 .lp-testimonials__viewport::before { left: 0; background: linear-gradient(to right, #fbfaf7, rgba(251, 250, 247, 0)); }
 .lp-testimonials__viewport::after { right: 0; background: linear-gradient(to left, #fbfaf7, rgba(251, 250, 247, 0)); }
 .lp-testimonials__row { overflow: hidden; }
-.lp-testimonials__track { display: flex; width: max-content; animation: lp-testimonial-loop 20s linear infinite; will-change: transform; }
+.lp-testimonials__track { display: flex; width: max-content; animation: lp-testimonial-loop 20s linear infinite; }
+.lp-testimonials__marquee[data-visible="true"] .lp-testimonials__track { will-change: transform; }
 .lp-testimonials__row.is-reverse .lp-testimonials__track { animation-direction: reverse; }
 .lp-testimonials__marquee[data-paused="true"] .lp-testimonials__track { animation-play-state: paused; }
 .lp-testimonials__group { display: flex; gap: 16px; padding-right: 16px; }
@@ -400,10 +410,10 @@
 .lp-footer__brand > p { max-width: 340px; margin-top: 16px; color: var(--lp-muted); font-size: 14px; line-height: 22px; }
 .lp-footer__team { display: inline-flex; align-items: center; min-height: 32px; margin-top: 18px; color: var(--lp-ink); font-size: 13px; font-weight: 500; text-decoration: underline; text-decoration-color: rgba(17, 19, 24, 0.28); text-underline-offset: 4px; transition: color 180ms ease, text-decoration-color 180ms ease; }
 .lp-footer__nav { display: grid; grid-column: 7 / span 6; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
-.lp-landing .lp-footer__group-title { font-family: "JetBrains Mono", monospace; font-size: 11px; line-height: 1.4; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(17, 19, 24, 0.48); }
+.lp-landing .lp-footer__group-title { font-family: "JetBrains Mono", monospace; font-size: 11px; line-height: 1.4; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(17, 19, 24, 0.62); }
 .lp-footer__links { display: grid; gap: 10px; margin-top: 16px; padding: 0; list-style: none; }
 .lp-footer__links a { display: inline-flex; align-items: center; min-height: 28px; color: var(--lp-muted); font-size: 14px; text-decoration: none; transition: color 180ms ease; }
-.lp-footer__bottom { padding-top: 0; color: rgba(17, 19, 24, 0.58); font-family: "JetBrains Mono", monospace; font-size: 13px; line-height: 1.5; }
+.lp-footer__bottom { padding-top: 0; color: rgba(17, 19, 24, 0.62); font-family: "JetBrains Mono", monospace; font-size: 13px; line-height: 1.5; }
 .lp-footer__bottom p { color: inherit; }
 .lp-landing .lp-footer__wordmark { max-width: none; margin: 24px 0 -0.18em; padding: 0; overflow: visible; color: transparent; font-family: "Schibsted Grotesk", sans-serif; font-size: clamp(56px, 17vw, 300px); font-weight: 400; line-height: 0.82; letter-spacing: -0.055em; text-align: center; white-space: nowrap; user-select: none; pointer-events: none; background-image: linear-gradient(to bottom, rgba(17, 19, 24, 0.3), rgba(17, 19, 24, 0) 88%); -webkit-background-clip: text; background-clip: text; }
 .lp-footer__mobile-nav { display: none; }
@@ -416,15 +426,6 @@
 
 @keyframes lp-header-in { from { opacity: 0; transform: translateY(-32px); } to { opacity: 1; transform: none; } }
 @keyframes lp-hero-rise { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) {
-  .lp-landing *, .lp-landing *::before, .lp-landing *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-  .lp-nav, .lp-hero__title, .lp-hero__lede, .lp-hero__actions, .lp-brands__label { animation: none !important; transform: none !important; opacity: 1 !important; }
-  .lp-marquee__track { animation: none !important; width: 100%; }
-  .lp-marquee__group { flex-wrap: wrap; justify-content: center; padding-right: 0; }
-  .lp-marquee__group:nth-child(2) { display: none; }
-  .lp-bento__card--beam::before { animation: none !important; }
-}
-
 @media (max-width: 1024px) {
   .lp-stack__stage[data-motion="ready"] { display: grid; height: auto; min-height: 0; }
   .lp-stack__stage[data-motion="ready"] .lp-stack__card { position: relative; inset: auto; }
@@ -730,19 +731,6 @@
   .lp-faq__accordion-wrap { order: 3; margin-top: 30px; }
   .lp-faq__intro .lp-faq__support { order: 4; max-width: none; margin-top: 24px; }
   .lp-faq-item__answer-inner p { padding-right: 28px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lp-arrow-cta__canvas { display: none; }
-  .lp-testimonials__track { animation: none !important; }
-  .lp-testimonials__group[aria-hidden="true"] { display: none; }
-  .lp-testimonials__viewport { overflow: visible; }
-  .lp-testimonials__viewport::before, .lp-testimonials__viewport::after { display: none; }
-  .lp-testimonials__row { overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none; scroll-snap-type: x mandatory; }
-  .lp-testimonials__row::-webkit-scrollbar { display: none; }
-  .lp-testimonial-card { scroll-snap-align: start; }
-  .lp-testimonials__pause { display: none; }
-  .lp-faq-item__answer, .lp-faq-item__icon { transition: none; }
 }
 
 @media (hover: none), (pointer: coarse) {

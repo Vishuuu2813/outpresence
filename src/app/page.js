@@ -1,8 +1,9 @@
 import Link from "next/link";
+import Image from "next/image";
 import { Star } from "lucide-react";
 import { ENV } from "@/lib/env.js";
 import { ArrowButton } from "@/components/landing/ArrowButton.jsx";
-import { LandingHeader, ManifestoReveal, StackingCards } from "@/components/landing/LandingInteractive.jsx";
+import { BentoRevealGrid, LandingHeader, ManifestoReveal, StackingCards } from "@/components/landing/LandingInteractive.jsx";
 import { StoryOwnerPanel, StoryPagePanel, StoryReviewPanel } from "@/components/landing/StoryCardScenes.jsx";
 import { BusinessPageVisual, PrintStudioVisual, ReportingVisual, ReviewFlowVisual } from "@/components/landing/BentoVisuals.jsx";
 import { PROFILE_PORTRAITS, ProfileArt } from "@/components/landing/TestimonialProfiles.jsx";
@@ -122,6 +123,8 @@ function homeJsonLd() {
 export default function LandingPage() {
   return (
     <div className="lp-landing">
+      <link rel="preload" href="/fonts/schibsted-grotesk-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+      <link rel="preload" href="/fonts/instrument-serif-italic-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd()) }} />
       <LandingHeader />
       <main>
@@ -150,7 +153,7 @@ export default function LandingPage() {
                     ))}
                   </ul>
                   <div className="lp-trust__copy">
-                    <span className="lp-trust__stars" aria-label="5 out of 5 stars">
+                    <span className="lp-trust__stars" role="img" aria-label="5 out of 5 stars">
                       {[0, 1, 2, 3, 4].map((star) => (
                         <Star key={star} aria-hidden="true" />
                       ))}
@@ -198,7 +201,7 @@ export default function LandingPage() {
                   <p>A printed stand meets the guest where they already are. One scan opens your live page, with no app and no searching.</p>
                 </div>
                 <div className="lp-stack__visual lp-stack__visual--scene">
-                  <img className="lp-story-photo" src="/stacked-card-images/card1.jpg" alt="A guest scanning a review stand while a barista and owner work behind the counter." width="1024" height="1024" loading="eager" decoding="async" />
+                  <Image className="lp-story-photo" src="/stacked-card-images/card1.jpg" alt="A guest scanning a review stand while a barista and owner work behind the counter." fill sizes="(max-width: 640px) 280px, (max-width: 1024px) 100vw, 672px" quality={80} loading="lazy" fetchPriority="low" />
                   <StoryPagePanel />
                 </div>
               </article>
@@ -209,7 +212,7 @@ export default function LandingPage() {
                   <p>They pick what stood out, shape the draft in their own words, and copy it into Google when they are ready.</p>
                 </div>
                 <div className="lp-stack__visual lp-stack__visual--scene">
-                  <img className="lp-story-photo" src="/stacked-card-images/card2.jpg" alt="A guest shaping a review on her phone while the barista and owner work nearby." width="2048" height="2048" loading="lazy" decoding="async" />
+                  <Image className="lp-story-photo" src="/stacked-card-images/card2.jpg" alt="A guest shaping a review on her phone while the barista and owner work nearby." fill sizes="(max-width: 640px) 280px, (max-width: 1024px) 100vw, 672px" quality={80} loading="lazy" fetchPriority="low" />
                   <StoryReviewPanel />
                 </div>
               </article>
@@ -220,7 +223,7 @@ export default function LandingPage() {
                   <p>The review lands in your owner view beside the stand that brought the guest in. No guessing which print is working.</p>
                 </div>
                 <div className="lp-stack__visual lp-stack__visual--scene">
-                  <img className="lp-story-photo" src="/stacked-card-images/card3.jpg" alt="An owner and barista reviewing a newly arrived review on a tablet while the guest stands at the counter." width="2048" height="2048" loading="lazy" decoding="async" />
+                  <Image className="lp-story-photo" src="/stacked-card-images/card3.jpg" alt="An owner and barista reviewing a newly arrived review on a tablet while the guest stands at the counter." fill sizes="(max-width: 640px) 280px, (max-width: 1024px) 100vw, 672px" quality={80} loading="lazy" fetchPriority="low" />
                   <StoryOwnerPanel />
                 </div>
               </article>
@@ -240,7 +243,7 @@ export default function LandingPage() {
               <h2>Everything a customer needs, in one scan.</h2>
               <p>One page, one review flow, and one printed object. The dashboard keeps the rest in view.</p>
             </div>
-            <div className="lp-bento__grid">
+            <BentoRevealGrid>
               <article className="lp-bento__card lp-bento__card--review">
                 <div className="lp-bento__copy">
                   <h3>The review flow</h3>
@@ -269,7 +272,7 @@ export default function LandingPage() {
                 </div>
                 <div className="lp-bento__visual"><ReportingVisual /></div>
               </article>
-            </div>
+            </BentoRevealGrid>
           </div>
         </section>
 

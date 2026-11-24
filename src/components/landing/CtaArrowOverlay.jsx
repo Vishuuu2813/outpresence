@@ -26,7 +26,6 @@ export function CtaArrowOverlay() {
     if (!canvas || !section || !target || !context) return undefined;
 
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const inkRgb = hexToRgbString(getComputedStyle(section).getPropertyValue("--lp-ink"));
     let frameId = 0;
     let width = 0;
@@ -41,14 +40,34 @@ export function CtaArrowOverlay() {
     const rendered = { x: 0, y: 0 };
     const lastClient = { x: 0, y: 0, valid: false };
 
-    const canDraw = () => finePointer.matches && !reducedMotion.matches && visible;
+    const canDraw = () => finePointer.matches && visible;
 
     const clear = () => {
       if (!width || !height) return;
       context.clearRect(0, 0, width, height);
     };
 
+    const releaseCanvas = () => {
+      if (frameId) cancelAnimationFrame(frameId);
+      frameId = 0;
+      width = 0;
+      height = 0;
+      canvas.width = 0;
+      canvas.height = 0;
+      canvas.style.removeProperty("width");
+      canvas.style.removeProperty("height");
+      inside = false;
+      hasPointer = false;
+      opacity = 0;
+      opacityTarget = 0;
+    };
+
     const resizeCanvas = () => {
+      if (!visible || !finePointer.matches) {
+        releaseCanvas();
+        return;
+      }
+
       const rect = section.getBoundingClientRect();
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       width = rect.width;
@@ -201,13 +220,7 @@ export function CtaArrowOverlay() {
 
     const handlePreferenceChange = () => {
       if (!canDraw()) {
-        inside = false;
-        opacity = 0;
-        opacityTarget = 0;
-        hasPointer = false;
-        if (frameId) cancelAnimationFrame(frameId);
-        frameId = 0;
-        clear();
+        releaseCanvas();
       } else {
         resizeCanvas();
         syncPointer();
@@ -215,6 +228,10 @@ export function CtaArrowOverlay() {
     };
 
     const resizeObserver = new ResizeObserver(() => {
+      if (!visible || !finePointer.matches) {
+        releaseCanvas();
+        return;
+      }
       resizeCanvas();
       syncPointer();
     });
@@ -224,13 +241,7 @@ export function CtaArrowOverlay() {
     const intersectionObserver = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       if (!visible) {
-        inside = false;
-        opacity = 0;
-        opacityTarget = 0;
-        hasPointer = false;
-        if (frameId) cancelAnimationFrame(frameId);
-        frameId = 0;
-        clear();
+        releaseCanvas();
       } else {
         resizeCanvas();
         syncPointer();
@@ -238,13 +249,12 @@ export function CtaArrowOverlay() {
     });
     intersectionObserver.observe(section);
 
-    resizeCanvas();
+    releaseCanvas();
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     window.addEventListener("scroll", syncPointer, { passive: true });
     document.addEventListener("pointerleave", handlePointerLeave);
     window.addEventListener("blur", handlePointerLeave);
     finePointer.addEventListener("change", handlePreferenceChange);
-    reducedMotion.addEventListener("change", handlePreferenceChange);
 
     return () => {
       if (frameId) cancelAnimationFrame(frameId);
@@ -255,12 +265,11 @@ export function CtaArrowOverlay() {
       document.removeEventListener("pointerleave", handlePointerLeave);
       window.removeEventListener("blur", handlePointerLeave);
       finePointer.removeEventListener("change", handlePreferenceChange);
-      reducedMotion.removeEventListener("change", handlePreferenceChange);
       clear();
     };
   }, []);
 
-  return <canvas ref={canvasRef} className="lp-arrow-cta__canvas" aria-hidden="true" />;
+  return <canvas ref={canvasRef} width={0} height={0} className="lp-arrow-cta__canvas" aria-hidden="true" />;
 }
 
 export default CtaArrowOverlay;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { PROFILE_PORTRAITS, ProfileArt } from "./TestimonialProfiles.jsx";
 
@@ -106,6 +106,21 @@ function TestimonialRow({ items, rowIndex }) {
 
 export function TestimonialsSection() {
   const [paused, setPaused] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const marqueeRef = useRef(null);
+
+  useEffect(() => {
+    const node = marqueeRef.current;
+    if (!node) return undefined;
+    if (typeof IntersectionObserver === "undefined") {
+      setVisible(true);
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "160px 0px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <section id="customers" className="lp-section lp-testimonials" aria-labelledby="lp-testimonials-title">
@@ -115,7 +130,7 @@ export function TestimonialsSection() {
           <h2 id="lp-testimonials-title"><span>Good work</span> <span className="lp-story__serif">gets noticed.</span></h2>
           <p>Cafes, salons, clinics, and shops in Jaipur use OutPresence to make the review ask simple and help more people find them.</p>
         </div>
-        <div className="lp-testimonials__marquee" data-paused={paused ? "true" : "false"}>
+        <div ref={marqueeRef} className="lp-testimonials__marquee" data-paused={paused || !visible ? "true" : "false"} data-visible={visible ? "true" : "false"}>
           <div className="lp-testimonials__viewport">
             <TestimonialRow items={TESTIMONIAL_ROWS[0]} rowIndex={0} />
             <TestimonialRow items={TESTIMONIAL_ROWS[1]} rowIndex={1} />

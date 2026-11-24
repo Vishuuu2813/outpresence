@@ -1,34 +1,8 @@
-"use client";
-
-import { useEffect, useRef } from "react";
+import Image from "next/image";
 import { ArrowUpRight, Check, Copy, Printer, ScanLine, Smartphone, Star } from "lucide-react";
 
 function BentoReveal({ className = "", children }) {
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return undefined;
-
-    const canAnimate = typeof IntersectionObserver !== "undefined" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!canAnimate) {
-      node.dataset.motion = "ready";
-      node.dataset.visible = "true";
-      return undefined;
-    }
-
-    node.dataset.motion = "ready";
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries[0]?.isIntersecting) return;
-      node.dataset.visible = "true";
-      observer.disconnect();
-    }, { threshold: 0.35, rootMargin: "0px 0px -10% 0px" });
-
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
-  return <div ref={ref} className={`lp-bento-reveal ${className}`} aria-hidden="true">{children}</div>;
+  return <div className={`lp-bento-reveal ${className}`} aria-hidden="true">{children}</div>;
 }
 
 function MiniStars() {
@@ -99,7 +73,8 @@ export function BusinessPageVisual() {
         <Copy />
       </div>
       <div className="lp-bento-page__sheet">
-        <div className="lp-bento-page__cover" style={{ backgroundImage: "url(/landing/industry-cafe.jpg)" }}>
+        <div className="lp-bento-page__cover">
+          <Image className="lp-bento-page__image" src="/landing/industry-cafe.jpg" alt="" fill sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 560px" quality={75} loading="lazy" />
           <span className="lp-bento-page__live">Live</span>
         </div>
         <div className="lp-bento-page__body">

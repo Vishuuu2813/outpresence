@@ -191,20 +191,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .op-animate-in {
-    animation-name: opFadeOnly;
-    animation-duration: 240ms;
-    transform: none !important;
-  }
-  .op-float-slow,
-  .op-pulse-ring,
-  .op-shake {
-    animation: none !important;
-    transform: none !important;
-  }
-}
-
 @keyframes opFadeOnly {
   from {
     opacity: 0;

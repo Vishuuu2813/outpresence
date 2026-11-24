@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "next.config.mjs": {
-    "mtime": 1795280851.941772,
-    "seen": 1795347153.2874913,
-    "ast_hash": "d29130ca0fb9ced52c234fb876b8169c",
+    "mtime": 1795531958.0282438,
+    "seen": 1795533959.6147394,
+    "ast_hash": "ea290279c10a9fab58e3e9ef0aa86acd",
     "semantic_hash": ""
   },
   "opencode.json": {
@@ -450,9 +450,9 @@
     "semantic_hash": ""
   },
   "src/app/page.js": {
-    "mtime": 1795529397.490692,
-    "seen": 1795529998.8571548,
-    "ast_hash": "3ae1b8c6d8c0b7a56b0edc3bb92db40f",
+    "mtime": 1795535970.9343688,
+    "seen": 1795536557.4253404,
+    "ast_hash": "de9e9bea16b7fa06aba1139fc0a9d849",
     "semantic_hash": ""
   },
   "src/app/r/[slug]/route.js": {
@@ -612,9 +612,9 @@
     "semantic_hash": ""
   },
   "src/components/ui/BrandLogo.jsx": {
-    "mtime": 1795280852.0222378,
-    "seen": 1795347153.2874913,
-    "ast_hash": "a2c6f1c090482cd76c8506a5713b24a3",
+    "mtime": 1795531958.0282438,
+    "seen": 1795533959.6147394,
+    "ast_hash": "eae9620916d1a7604c4b2f02c6ff9fe0",
     "semantic_hash": ""
   },
   "src/components/ui/Button.jsx": {
@@ -630,9 +630,9 @@
     "semantic_hash": ""
   },
   "src/components/ui/FontLoader.jsx": {
-    "mtime": 1795366142.7087648,
-    "seen": 1795366482.2292104,
-    "ast_hash": "21094a5c21108bcd8418b5380ef900d8",
+    "mtime": 1795533109.4224472,
+    "seen": 1795533959.6147394,
+    "ast_hash": "b2304553e7498ffa600b34871f268ca1",
     "semantic_hash": ""
   },
   "src/components/ui/ImageUpload.jsx": {
@@ -1182,9 +1182,9 @@
     "semantic_hash": ""
   },
   "src/components/landing/LandingInteractive.jsx": {
-    "mtime": 1795514879.395481,
-    "seen": 1795515481.6750202,
-    "ast_hash": "7d3af48b12fcb1d44801cef58ec781b3",
+    "mtime": 1795537769.5047529,
+    "seen": 1795539046.718074,
+    "ast_hash": "4e9a9112c4de828de17f702a6db679cc",
     "semantic_hash": ""
   },
   "src/app/login/layout.js": {
@@ -1290,15 +1290,15 @@
     "semantic_hash": ""
   },
   "src/components/landing/BentoVisuals.jsx": {
-    "mtime": 1795454234.4900043,
-    "seen": 1795454445.063791,
-    "ast_hash": "9cae43d965ad63639c03b6d84c3f7939",
+    "mtime": 1795532001.4801888,
+    "seen": 1795533959.6147394,
+    "ast_hash": "ee807f7926c6ec2f5c898e16e327ad83",
     "semantic_hash": ""
   },
   "src/components/landing/TestimonialsMarquee.jsx": {
-    "mtime": 1795528659.5217547,
-    "seen": 1795529228.5742228,
-    "ast_hash": "8cf4c72af12595c400c7fc8f697338eb",
+    "mtime": 1795532085.924978,
+    "seen": 1795533959.6147394,
+    "ast_hash": "5a47f8142a1a732ff31366e831dedab9",
     "semantic_hash": ""
   },
   "src/components/landing/FaqAccordion.jsx": {
@@ -1308,9 +1308,9 @@
     "semantic_hash": ""
   },
   "src/components/landing/CtaArrowOverlay.jsx": {
-    "mtime": 1795466554.245092,
-    "seen": 1795466719.79706,
-    "ast_hash": "40b67469f51474dade5de5c84cb0227f",
+    "mtime": 1795537795.7094536,
+    "seen": 1795539046.718074,
+    "ast_hash": "e43c43408835604d32a7cba052e407e4",
     "semantic_hash": ""
   },
   "src/components/landing/LandingFooter.jsx": {
@@ -1323,6 +1323,24 @@
     "mtime": 1795528577.1144927,
     "seen": 1795529228.5742228,
     "ast_hash": "8323f0a0a9bf9a214bca8ac24c199b27",
+    "semantic_hash": ""
+  },
+  "public/fonts/OFL-InstrumentSerif.txt": {
+    "mtime": 1795536470.082728,
+    "seen": 1795536557.4253404,
+    "ast_hash": "768c3f0d6166414610edb8aab3eebfb3",
+    "semantic_hash": ""
+  },
+  "public/fonts/OFL-JetBrainsMono.txt": {
+    "mtime": 1795536470.4970572,
+    "seen": 1795536557.4253404,
+    "ast_hash": "a3c0bd543d9c4224a1af07527a88e497",
+    "semantic_hash": ""
+  },
+  "public/fonts/OFL-SchibstedGrotesk.txt": {
+    "mtime": 1795536469.698578,
+    "seen": 1795536557.4253404,
+    "ast_hash": "af34da0ad4b36b268b27c81d6248a4dc",
     "semantic_hash": ""
   },
   "package-lock.json": {
