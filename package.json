@@ -4,9 +4,9 @@
   "private": true,
   "description": "OutPresence - reputation and presence platform for local businesses: dynamic profiles, review assistant, and physical QR/NFC assets.",
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "next dev --turbopack -p 5173",
     "build": "next build",
-    "start": "next start",
+    "start": "next start -p 5173",
     "lint": "next lint",
     "seed": "node --env-file-if-exists=.env.local scripts/seed.mjs"
   },

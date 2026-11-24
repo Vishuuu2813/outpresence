@@ -3,7 +3,7 @@ import { AuthProvider } from '@/components/auth/AuthProvider.jsx';
 import { FontLoader } from '@/components/ui/FontLoader.jsx';
 
 export const metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:5173'),
   manifest: '/manifest.webmanifest',
   applicationName: 'OutPresence',
   authors: [{ name: 'OutPresence' }],

@@ -85,7 +85,7 @@ cd outpresence
 npm install
 cp .env.example .env.local      # fill MONGODB_URI and JWT_SECRET
 npm run seed
-npm run dev                     # http://localhost:3000
+npm run dev                     # http://localhost:5173
 ```
 
 Smoke test: `GET /api/health` returns `{"success":true,...}`, `/` renders the landing

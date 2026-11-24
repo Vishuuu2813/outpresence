@@ -8,15 +8,15 @@ const toInt = (value, fallback) => {
 
 export const ENV = {
   NODE_ENV: process.env.NODE_ENV || 'development',
-  APP_URL: process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
+  APP_URL: process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:5173',
   // Same origin as APP_URL in a single Next.js deployment; kept as a separate
   // key because the ported controllers still reference CLIENT_URL.
   CLIENT_URL:
-    process.env.CLIENT_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000',
+    process.env.CLIENT_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:5173',
   PUBLIC_PROFILE_DOMAIN:
     process.env.PUBLIC_PROFILE_DOMAIN ||
     process.env.NEXT_PUBLIC_APP_URL ||
-    'http://localhost:3000',
+    'http://localhost:5173',
   MONGODB_URI: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/outpresence',
   JWT_SECRET: process.env.JWT_SECRET || 'outpresence_dev_secret_change_before_production',
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',

@@ -29,7 +29,7 @@ choice permanent. UI/UX Pro Max remains excluded.
 
 ```bash
 npm install          # once
-npm run dev          # http://localhost:3000
+npm run dev          # http://localhost:5173
 npm run build        # must pass before any commit is considered done
 npm start            # production server
 npm run seed         # idempotent plans (+ super admin via SEED_ADMIN_PASSWORD)

@@ -18,9 +18,9 @@
     "semantic_hash": ""
   },
   "package.json": {
-    "mtime": 1795540588.6274471,
-    "seen": 1795540841.4109154,
-    "ast_hash": "cc4cce4ca0e31270e0c63b4995c73515",
+    "mtime": 1795540870.4411826,
+    "seen": 1795541022.1488237,
+    "ast_hash": "6cd907f3fcd3d66cb524df5c1538abd6",
     "semantic_hash": ""
   },
   "postcss.config.js": {
@@ -432,9 +432,9 @@
     "semantic_hash": ""
   },
   "src/app/layout.js": {
-    "mtime": 1795325904.377853,
-    "seen": 1795326159.0671995,
-    "ast_hash": "73db345fa15387f541a4fe34332f157c",
+    "mtime": 1795540874.7219443,
+    "seen": 1795541022.1493306,
+    "ast_hash": "604f1062542577152cc8c2a5d391394c",
     "semantic_hash": ""
   },
   "src/app/not-found.js": {
@@ -654,9 +654,9 @@
     "semantic_hash": ""
   },
   "src/controllers/adminController.js": {
-    "mtime": 1795329484.0213773,
-    "seen": 1795329595.3451622,
-    "ast_hash": "5e397a85301d58a68df1f618cb5b3468",
+    "mtime": 1795540877.0395746,
+    "seen": 1795541022.1496775,
+    "ast_hash": "73f8cbeae4b20092b5c6781a989032ec",
     "semantic_hash": ""
   },
   "src/controllers/analyticsController.js": {
@@ -744,9 +744,9 @@
     "semantic_hash": ""
   },
   "src/lib/env.js": {
-    "mtime": 1795319884.8837461,
-    "seen": 1795320333.759013,
-    "ast_hash": "c9b8a500e8774077e4206fb2c61077f4",
+    "mtime": 1795540872.3946671,
+    "seen": 1795541022.1497762,
+    "ast_hash": "6ac7b24b723993c749f9bc3ac17fe953",
     "semantic_hash": ""
   },
   "src/lib/expressBridge.js": {
@@ -936,9 +936,9 @@
     "semantic_hash": ""
   },
   "AGENTS.md": {
-    "mtime": 1795287491.2467391,
-    "seen": 1795320333.7592015,
-    "ast_hash": "d7d6ea5b7d26ec2871f116822e4f3fbe",
+    "mtime": 1795540908.384804,
+    "seen": 1795541022.150033,
+    "ast_hash": "a54bad06cb3a6ef653e69891d7f0e8cf",
     "semantic_hash": ""
   },
   "CONTRIBUTING.md": {
@@ -954,9 +954,9 @@
     "semantic_hash": ""
   },
   "START.md": {
-    "mtime": 1794972394.5828931,
-    "seen": 1795320333.7592168,
-    "ast_hash": "f0941b4af5f22f630bc2fdf607d98ed8",
+    "mtime": 1795540905.845819,
+    "seen": 1795541022.1500528,
+    "ast_hash": "f4d21ef5304f76a2e2f5121855365f9e",
     "semantic_hash": ""
   },
   "docs/ARCHITECTURE.md": {
@@ -972,9 +972,9 @@
     "semantic_hash": ""
   },
   "docs/SETUP.md": {
-    "mtime": 1795319890.6363633,
-    "seen": 1795320333.7592325,
-    "ast_hash": "c6979bda55f6263fadfb8f4d50e39147",
+    "mtime": 1795540903.1476462,
+    "seen": 1795541022.1500719,
+    "ast_hash": "ac782f31172839234e58ad1d4bc725a2",
     "semantic_hash": ""
   },
   "plan.md": {

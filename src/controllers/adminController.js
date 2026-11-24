@@ -943,7 +943,7 @@ export async function generateStandImage(req, res, next) {
       const uploadsDir = path.resolve(process.cwd(), 'uploads');
       const filename = `stand_${business._id}_${Date.now()}.png`;
       const outputPath = path.join(uploadsDir, filename);
-      const qrDestinationUrl = `${ENV.APP_URL || ENV.CLIENT_URL || 'http://localhost:3000'}/p/${business.slug}`;
+      const qrDestinationUrl = `${ENV.APP_URL || ENV.CLIENT_URL || 'http://localhost:5173'}/p/${business.slug}`;
 
       const profile = await Profile.findOne(profileFilter).lean();
       const resolvedLogo = business.logoUrl || profile?.branding?.logoUrl || '';
