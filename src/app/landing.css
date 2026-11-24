@@ -419,18 +419,27 @@
 .lp-faq-item__answer-inner { overflow: hidden; }
 .lp-faq-item__answer-inner p { padding: 0 40px 16px 0; color: #30333a; font-size: 1rem; line-height: 1.5; }
 
-.lp-footer { background: var(--lp-ink); padding: 64px 0 24px; color: #fff; }
-.lp-footer .lp-nav__wordmark { color: #fff; }
-.lp-footer__top { display: flex; justify-content: space-between; gap: 64px; border-bottom: 1px solid rgba(255, 255, 255, 0.15); padding-bottom: 48px; }
-.lp-footer__brand p { max-width: 32ch; margin-top: 16px; font-size: 0.875rem; line-height: 1.6; color: rgba(255, 255, 255, 0.58); }
-.lp-footer__cols { display: grid; grid-template-columns: repeat(2, 1fr); gap: 64px; }
-.lp-footer__cols strong { display: block; margin-bottom: 12px; font-size: 0.75rem; font-weight: 500; color: rgba(255, 255, 255, 0.45); }
-.lp-footer__cols a { display: block; margin-top: 8px; font-size: 0.875rem; color: rgba(255, 255, 255, 0.8); text-decoration: none; }
-.lp-footer__bottom { display: flex; justify-content: space-between; gap: 24px; padding-top: 20px; font-size: 0.75rem; color: rgba(255, 255, 255, 0.62); }
-.lp-footer__bottom a { color: rgba(255, 255, 255, 0.74); }
+.lp-footer { position: relative; overflow: hidden; background: var(--lp-paper); color: var(--lp-ink); }
+.lp-footer__inner { width: 100%; max-width: 1200px; margin: 0 auto; padding: 64px 40px 24px; }
+.lp-footer__main { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 48px; padding-bottom: 40px; }
+.lp-footer__brand { grid-column: span 5; }
+.lp-footer__brand-link { display: inline-flex; min-height: 44px; align-items: center; color: var(--lp-ink); text-decoration: none; }
+.lp-footer .lp-footer__brand-name { font-family: "Schibsted Grotesk", sans-serif; font-size: 25px; font-weight: 500; line-height: 1; letter-spacing: -0.03em; color: var(--lp-ink); }
+.lp-footer__brand > p { max-width: 340px; margin-top: 16px; color: var(--lp-muted); font-size: 14px; line-height: 22px; }
+.lp-footer__team { display: inline-flex; align-items: center; min-height: 32px; margin-top: 18px; color: var(--lp-ink); font-size: 13px; font-weight: 500; text-decoration: underline; text-decoration-color: rgba(17, 19, 24, 0.28); text-underline-offset: 4px; transition: color 180ms ease, text-decoration-color 180ms ease; }
+.lp-footer__nav { display: grid; grid-column: 7 / span 6; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.lp-landing .lp-footer__group-title { font-family: "JetBrains Mono", monospace; font-size: 11px; line-height: 1.4; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(17, 19, 24, 0.48); }
+.lp-footer__links { display: grid; gap: 10px; margin-top: 16px; padding: 0; list-style: none; }
+.lp-footer__links a { display: inline-flex; align-items: center; min-height: 28px; color: var(--lp-muted); font-size: 14px; text-decoration: none; transition: color 180ms ease; }
+.lp-footer__bottom { padding-top: 0; color: rgba(17, 19, 24, 0.58); font-family: "JetBrains Mono", monospace; font-size: 13px; line-height: 1.5; }
+.lp-footer__bottom p { color: inherit; }
+.lp-landing .lp-footer__wordmark { max-width: none; margin: 24px 0 -0.18em; padding: 0; overflow: visible; color: transparent; font-family: "Schibsted Grotesk", sans-serif; font-size: clamp(56px, 17vw, 300px); font-weight: 400; line-height: 0.82; letter-spacing: -0.055em; text-align: center; white-space: nowrap; user-select: none; pointer-events: none; background-image: linear-gradient(to bottom, rgba(17, 19, 24, 0.3), rgba(17, 19, 24, 0) 88%); -webkit-background-clip: text; background-clip: text; }
+.lp-footer__mobile-nav { display: none; }
+.lp-footer__brand-link:focus-visible, .lp-footer__team:focus-visible, .lp-footer__links a:focus-visible, .lp-footer__mobile-group summary:focus-visible, .lp-footer__mobile-group a:focus-visible { outline: 2px solid var(--lp-blue); outline-offset: 3px; }
 
 @media (hover: hover) and (pointer: fine) {
-  .lp-footer__cols a:hover, .lp-footer__bottom a:hover { color: #fff; }
+  .lp-footer__links a:hover, .lp-footer__team:hover { color: var(--lp-ink); }
+  .lp-footer__team:hover { text-decoration-color: currentColor; }
 }
 
 @keyframes lp-header-in { from { opacity: 0; transform: translateY(-32px); } to { opacity: 1; transform: none; } }
@@ -467,7 +476,6 @@
   .lp-bento-print__stand { left: 15%; width: 175px; }
   .lp-bento-print__card { right: 5%; width: 145px; }
   .lp-bento-report { height: 340px; }
-  .lp-footer__top { gap: 40px; }
 }
 
 @media (max-width: 820px) {
@@ -475,7 +483,18 @@
   .lp-manifesto { padding: 112px 0; }
   .lp-bento__grid { grid-template-columns: 1fr; }
   .lp-bento__card--review, .lp-bento__card--page, .lp-bento__card--print, .lp-bento__card--report { grid-column: span 1; }
-  .lp-footer__top { flex-direction: column; }
+  .lp-footer__inner { padding: 48px 32px 24px; }
+  .lp-footer__main { display: block; padding-bottom: 32px; }
+  .lp-footer__nav { display: none; }
+  .lp-footer__mobile-nav { display: grid; gap: 4px; margin-top: 32px; }
+  .lp-footer__mobile-group { border-radius: 16px; }
+  .lp-footer__mobile-group[open] { background: rgba(17, 19, 24, 0.035); }
+  .lp-footer__mobile-group summary { display: flex; min-height: 56px; align-items: center; justify-content: space-between; padding: 0 16px; list-style: none; cursor: pointer; font-family: "JetBrains Mono", monospace; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lp-muted); }
+  .lp-footer__mobile-group summary::-webkit-details-marker { display: none; }
+  .lp-footer__plus { width: 16px; height: 16px; flex: 0 0 16px; color: rgba(17, 19, 24, 0.55); transition: transform 300ms var(--lp-ease); }
+  .lp-footer__mobile-group[open] .lp-footer__plus { transform: rotate(45deg); }
+  .lp-footer__mobile-group ul { padding: 0 16px 12px; list-style: none; }
+  .lp-footer__mobile-group li a { display: flex; min-height: 44px; align-items: center; color: var(--lp-muted); font-size: 15px; text-decoration: none; }
 }
 
 @media (max-width: 640px) {
@@ -532,9 +551,9 @@
   .lp-bento__grid { margin-top: 32px; gap: 16px; }
   .lp-bento__card { padding: 24px; border-radius: 20px; }
   .lp-bento__card--review, .lp-bento__card--page, .lp-bento__card--print, .lp-bento__card--report { min-height: 0; }
-  .lp-footer { padding-top: 48px; }
-  .lp-footer__cols { gap: 32px; }
-  .lp-footer__bottom { flex-direction: column; gap: 8px; }
+  .lp-footer__inner { padding: 48px 20px 20px; }
+  .lp-footer__bottom { font-size: 12px; }
+  .lp-landing .lp-footer__wordmark { margin-top: 20px; }
   .lp-nav { padding: 0 12px; }
   .lp-sheet__panel { padding: 20px; }
 }
@@ -739,6 +758,7 @@
 
 @media (hover: none), (pointer: coarse) {
   .lp-arrow-cta__canvas { display: none; }
+  .lp-footer__team, .lp-footer__links a { min-height: 44px; }
 }
 
 @media (max-width: 1024px) {

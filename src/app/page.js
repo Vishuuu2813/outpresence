@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Star } from "lucide-react";
 import { ENV } from "@/lib/env.js";
-import { BrandLogo } from "@/components/ui/BrandLogo.jsx";
 import { ArrowButton } from "@/components/landing/ArrowButton.jsx";
 import { LandingHeader, ManifestoReveal, StackingCards } from "@/components/landing/LandingInteractive.jsx";
 import { StoryOwnerPanel, StoryPagePanel, StoryReviewPanel } from "@/components/landing/StoryCardScenes.jsx";
@@ -9,6 +8,7 @@ import { BusinessPageVisual, PrintStudioVisual, ReportingVisual, ReviewFlowVisua
 import { TestimonialsSection } from "@/components/landing/TestimonialsMarquee.jsx";
 import { FaqAccordion } from "@/components/landing/FaqAccordion.jsx";
 import { CtaArrowOverlay } from "@/components/landing/CtaArrowOverlay.jsx";
+import { LandingFooter } from "@/components/landing/LandingFooter.jsx";
 import "./landing.css";
 
 export const metadata = {
@@ -305,24 +305,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="lp-footer">
-        <div className="lp-container">
-          <div className="lp-footer__top">
-            <div className="lp-footer__brand">
-              <BrandLogo size={30} textClassName="lp-nav__wordmark" />
-              <p>Google reviews for local businesses.</p>
-            </div>
-            <div className="lp-footer__cols">
-              <div><strong>Product</strong><a href="#how">How it works</a><a href="#features">Features</a><a href="#faq">FAQ</a></div>
-              <div><strong>Account</strong><Link href="/login">Sign in</Link><Link href="/register">Request access</Link></div>
-            </div>
-          </div>
-          <div className="lp-footer__bottom">
-            <span>© {new Date().getFullYear()} OutPresence</span>
-            <span>Demo photography from <a href="https://www.pexels.com" target="_blank" rel="noopener noreferrer">Pexels</a> and <a href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a>.</span>
-          </div>
-        </div>
-      </footer>
+      <LandingFooter />
     </div>
   );
 }

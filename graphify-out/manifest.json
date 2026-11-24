@@ -450,9 +450,9 @@
     "semantic_hash": ""
   },
   "src/app/page.js": {
-    "mtime": 1795508874.2167628,
-    "seen": 1795509285.3223732,
-    "ast_hash": "c4cc7ce404ca16fc51786a36103ab339",
+    "mtime": 1795511299.2233677,
+    "seen": 1795512257.134169,
+    "ast_hash": "efd8c247cfe9b34a98124ea678c36b67",
     "semantic_hash": ""
   },
   "src/app/r/[slug]/route.js": {
@@ -1311,6 +1311,12 @@
     "mtime": 1795466554.245092,
     "seen": 1795466719.79706,
     "ast_hash": "40b67469f51474dade5de5c84cb0227f",
+    "semantic_hash": ""
+  },
+  "src/components/landing/LandingFooter.jsx": {
+    "mtime": 1795511299.222386,
+    "seen": 1795512257.134169,
+    "ast_hash": "75f4f7bfef4989d4b03d97920a43e961",
     "semantic_hash": ""
   },
   "package-lock.json": {
