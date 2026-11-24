@@ -1,13 +1,45 @@
-﻿import QRCode from 'qrcode';
+﻿import fs from 'fs/promises';
+import path from 'path';
+import QRCode from 'qrcode';
 import sharp from 'sharp';
 import { ENV } from '@/lib/env.js';
 
-const GOOGLE_G_SVG = `
+const LOGO_PATH = path.resolve(process.cwd(), 'public', 'logo-transparent.png');
+const FALLBACK_ICON_PATH = path.resolve(process.cwd(), 'public', 'icons', 'icon-192x192.png');
+
+let _rawLogoPromise = null;
+let _svgLogoDataUriPromise = null;
+
+async function getRawLogoBuffer() {
+  if (!_rawLogoPromise) {
+    _rawLogoPromise = fs
+      .readFile(LOGO_PATH)
+      .catch(() => fs.readFile(FALLBACK_ICON_PATH))
+      .catch(() => null);
+  }
+  return _rawLogoPromise;
+}
+
+async function getCompactLogoDataUri() {
+  if (!_svgLogoDataUriPromise) {
+    _svgLogoDataUriPromise = (async () => {
+      const raw = await getRawLogoBuffer();
+      if (!raw) return '';
+      const compact = await sharp(raw)
+        .resize(128, 128, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+        .png()
+        .toBuffer();
+      return `data:image/png;base64,${compact.toString('base64')}`;
+    })();
+  }
+  return _svgLogoDataUriPromise;
+}
+
+// Crisp fallback vector badge if public logo files are missing on disk
+const FALLBACK_OP_SVG = `
   <circle cx="12" cy="12" r="11.5" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.8" />
-  <path fill="#4285F4" d="M17.5 12.2c0-.5-.04-1-.13-1.5H12v2.8h3.1c-.13.7-.55 1.4-1.16 1.8v1.5h1.9c1.1-1 1.7-2.6 1.7-4.6z"/>
-  <path fill="#34A853" d="M12 18c1.6 0 3-.5 4-1.4l-1.9-1.5c-.5.4-1.2.6-2.1.6-1.6 0-3-1.1-3.5-2.5H6.5v1.6C7.5 16.7 9.6 18 12 18z"/>
-  <path fill="#FBBC05" d="M8.5 13.2c-.1-.4-.2-.8-.2-1.2s.1-.8.2-1.2V9.2H6.5C6.2 9.8 6 10.9 6 12s.2 2.2.5 2.8l2-1.6z"/>
-  <path fill="#EA4335" d="M12 8.3c.9 0 1.7.3 2.3.9l1.7-1.7C15 6.6 13.6 6 12 6 9.6 6 7.5 7.3 6.5 9.2l2 1.6c.5-1.4 1.9-2.5 3.5-2.5z"/>
+  <circle cx="12" cy="12" r="6.5" fill="none" stroke="#1B66F0" stroke-width="2.4" />
+  <circle cx="12" cy="12" r="2.2" fill="#0F172A" />
 `;
 
 export class QRService {
@@ -21,7 +53,42 @@ export class QRService {
   }
 
   /**
-   * Generates a high-res PNG Buffer with a centered Google 'G' icon badge.
+   * Builds a circular white-backed OutPresence logo badge sized cleanly for QR centers.
+   */
+  static async buildCenterBrandBadge(badgeSize) {
+    const size = Math.max(24, Math.round(badgeSize));
+    const circleSvg = Buffer.from(`
+      <svg width="${size}" height="${size}" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="11.2" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="0.9" />
+      </svg>
+    `);
+
+    const rawLogo = await getRawLogoBuffer();
+    if (!rawLogo) {
+      return Buffer.from(`
+        <svg width="${size}" height="${size}" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          ${FALLBACK_OP_SVG}
+        </svg>
+      `);
+    }
+
+    const innerSize = Math.max(14, Math.round(size * 0.7));
+    const resizedLogo = await sharp(rawLogo)
+      .resize(innerSize, innerSize, {
+        fit: 'contain',
+        background: { r: 255, g: 255, b: 255, alpha: 0 },
+      })
+      .png()
+      .toBuffer();
+
+    return sharp(circleSvg)
+      .composite([{ input: resizedLogo, gravity: 'center' }])
+      .png()
+      .toBuffer();
+  }
+
+  /**
+   * Generates a high-res PNG Buffer with a centered OutPresence logo badge.
    */
   static async generatePngBuffer(slug, options = {}) {
     const url = this.getProfileUrl(slug, options.source || 'qr');
@@ -38,16 +105,12 @@ export class QRService {
       },
     });
 
-    if (options.withGoogleLogo !== false) {
-      const gSize = Math.max(24, Math.round(width * 0.22));
-      const badgeSvg = Buffer.from(`
-        <svg width="${gSize}" height="${gSize}" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-          ${GOOGLE_G_SVG}
-        </svg>
-      `);
+    if (options.withGoogleLogo !== false && options.withBrandLogo !== false) {
+      const badgeSize = Math.max(24, Math.round(width * 0.22));
+      const badgePng = await this.buildCenterBrandBadge(badgeSize);
 
       return sharp(rawQrBuffer)
-        .composite([{ input: badgeSvg, gravity: 'center' }])
+        .composite([{ input: badgePng, gravity: 'center' }])
         .png()
         .toBuffer();
     }
@@ -56,7 +119,7 @@ export class QRService {
   }
 
   /**
-   * Generates an SVG string representation with a centered Google 'G' vector badge.
+   * Generates an SVG string representation with a centered OutPresence logo badge.
    */
   static async generateSvg(slug, options = {}) {
     const url = this.getProfileUrl(slug, options.source || 'qr');
@@ -71,21 +134,36 @@ export class QRService {
       width: options.width || 400,
     });
 
-    if (options.withGoogleLogo !== false) {
+    if (options.withGoogleLogo !== false && options.withBrandLogo !== false) {
       const viewBoxMatch = svgString.match(/viewBox="0 0 ([\d.]+) ([\d.]+)"/i);
       if (viewBoxMatch) {
         const totalW = parseFloat(viewBoxMatch[1]);
         const center = totalW / 2;
         const badgeSize = totalW * 0.22;
-        const scale = badgeSize / 24;
-        const offset = center - (badgeSize / 2);
+        const offset = center - badgeSize / 2;
+        const logoDataUri = await getCompactLogoDataUri();
 
-        const badgeGroup = `
-          <g id="google-logo-badge" transform="translate(${offset.toFixed(2)}, ${offset.toFixed(2)}) scale(${scale.toFixed(4)})">
-            ${GOOGLE_G_SVG}
-          </g>
-        `;
-        svgString = svgString.replace('</svg>', `${badgeGroup}</svg>`);
+        if (logoDataUri) {
+          const innerSize = badgeSize * 0.72;
+          const innerOffset = center - innerSize / 2;
+          const r = (badgeSize / 2) * 0.94;
+          const strokeW = Math.max(0.2, badgeSize * 0.035);
+          const badgeGroup = `
+            <g id="outpresence-logo-badge">
+              <circle cx="${center.toFixed(2)}" cy="${center.toFixed(2)}" r="${r.toFixed(2)}" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="${strokeW.toFixed(2)}" />
+              <image href="${logoDataUri}" x="${innerOffset.toFixed(2)}" y="${innerOffset.toFixed(2)}" width="${innerSize.toFixed(2)}" height="${innerSize.toFixed(2)}" preserveAspectRatio="xMidYMid meet" />
+            </g>
+          `;
+          svgString = svgString.replace('</svg>', `${badgeGroup}</svg>`);
+        } else {
+          const scale = badgeSize / 24;
+          const badgeGroup = `
+            <g id="outpresence-logo-badge" transform="translate(${offset.toFixed(2)}, ${offset.toFixed(2)}) scale(${scale.toFixed(4)})">
+              ${FALLBACK_OP_SVG}
+            </g>
+          `;
+          svgString = svgString.replace('</svg>', `${badgeGroup}</svg>`);
+        }
       }
     }
 
@@ -93,7 +171,7 @@ export class QRService {
   }
 
   /**
-   * Generates a PNG Data URL with a centered Google 'G' badge for immediate preview.
+   * Generates a PNG Data URL with a centered OutPresence logo badge for immediate preview.
    */
   static async generatePngDataUrl(slug, options = {}) {
     const url = this.getProfileUrl(slug, options.source || 'qr');
@@ -104,4 +182,3 @@ export class QRService {
     };
   }
 }
-

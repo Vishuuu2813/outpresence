@@ -546,9 +546,9 @@
     "semantic_hash": ""
   },
   "src/components/admin/pages/StudioPage.jsx": {
-    "mtime": 1795323432.9901245,
-    "seen": 1795323504.3718526,
-    "ast_hash": "d5c126f09aff765c07d88c2d7ae3cf24",
+    "mtime": 1795497708.2097952,
+    "seen": 1795497783.707891,
+    "ast_hash": "fea1ee6661c9854e043d1948be1341a7",
     "semantic_hash": ""
   },
   "src/components/auth/AuthProvider.jsx": {
@@ -558,9 +558,9 @@
     "semantic_hash": ""
   },
   "src/components/card-studio/StandPatterns.jsx": {
-    "mtime": 1795323433.7778072,
-    "seen": 1795323504.3718755,
-    "ast_hash": "f04caa28178fb66e228b93d5c3b695b9",
+    "mtime": 1795497687.919432,
+    "seen": 1795497783.7079017,
+    "ast_hash": "3a257a4744ac47ab811a6e6f381e04b5",
     "semantic_hash": ""
   },
   "src/components/dashboard/Sidebar.jsx": {
@@ -780,9 +780,9 @@
     "semantic_hash": ""
   },
   "src/lib/utils/cardCompositor.js": {
-    "mtime": 1794907485.8716874,
-    "seen": 1795320333.7590442,
-    "ast_hash": "923667bed8eaa0cbcb552b18e8244ed5",
+    "mtime": 1795497720.260499,
+    "seen": 1795497783.7079928,
+    "ast_hash": "7029d1f8064a7537418119dfb2eefcc2",
     "semantic_hash": ""
   },
   "src/lib/utils/googleProfileScraper.js": {
@@ -906,9 +906,9 @@
     "semantic_hash": ""
   },
   "src/services/qrService.js": {
-    "mtime": 1794907461.5300224,
-    "seen": 1795320333.7591746,
-    "ast_hash": "94a93ad4bf2493b03f61a87649f72de1",
+    "mtime": 1795497680.1560018,
+    "seen": 1795497783.7080472,
+    "ast_hash": "a481ad14186e6b07da22ab96b41284dc",
     "semantic_hash": ""
   },
   "tailwind.config.js": {

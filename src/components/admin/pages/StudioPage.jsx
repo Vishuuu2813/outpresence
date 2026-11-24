@@ -50,7 +50,7 @@ import { Mockup3DPreviewModal } from '@/components/card-studio/Mockup3DPreviewMo
 import { BulkPrintSheetModal } from '@/components/card-studio/BulkPrintSheetModal.jsx';
 import { Alert, PageHeader, Panel, PanelHeader, Spinner, inputClass } from '@/components/admin/AdminUI.jsx';
 import { formatImageUrl, removeImageBackground, toBase64DataUrl } from '@/lib/client/imageUtils.js';
-import { GoogleGLogo, STAND_PATTERNS, StandPatternRenderer } from '@/components/card-studio/StandPatterns.jsx';
+import { STAND_PATTERNS, StandPatternRenderer } from '@/components/card-studio/StandPatterns.jsx';
 
 const PRESETS = [
   { id: 'stand_4x6', label: '4×6 Stand (101.6 × 152.4 mm)', width: 101.6, height: 152.4 },
@@ -2007,8 +2007,9 @@ MANDATORY SPECIFICATIONS:
                           <div className="relative h-full w-full">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={qrPngUrl} alt="Live QR" className="h-full w-full object-contain pointer-events-none" />
-                            <div className="pointer-events-none absolute inset-0 m-auto flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white shadow">
-                              <GoogleGLogo size={12} />
+                            <div className="pointer-events-none absolute inset-0 m-auto flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white p-0.5 shadow">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src="/logo-transparent.png" alt="OutPresence" className="h-full w-full object-contain" />
                             </div>
                           </div>
                           {!isExporting300Dpi && !isPrintingDirect && (
@@ -2116,8 +2117,9 @@ MANDATORY SPECIFICATIONS:
                           <div className="relative h-[88px] w-[88px] shrink-0 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={qrPngUrl} alt="QR" className="h-full w-full object-contain" />
-                            <div className="absolute inset-0 m-auto flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white">
-                              <GoogleGLogo size={11} />
+                            <div className="absolute inset-0 m-auto flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white p-0.5">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src="/logo-transparent.png" alt="OutPresence" className="h-full w-full object-contain" />
                             </div>
                           </div>
                         ) : (

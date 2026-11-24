@@ -2,6 +2,7 @@
 import QRCode from 'qrcode';
 import fs from 'fs';
 import path from 'path';
+import { QRService } from '@/services/qrService.js';
 
 // Uploads and generated artwork live outside /public so they can be served with
 // long-lived caching through a dedicated route handler.
@@ -227,20 +228,12 @@ export async function bakeStandArtwork({
     },
   });
 
-  // Center Google 'G' icon badge inside QR
-  const gSize = Math.max(18, Math.round(qrSize * 0.22));
-  const gSvg = Buffer.from(`
-    <svg width="${gSize}" height="${gSize}" viewBox="0 0 24 24">
-      <circle cx="12" cy="12" r="11.5" fill="white" stroke="#e2e8f0" stroke-width="0.8" />
-      <path fill="#4285F4" d="M17.5 12.2c0-.5-.04-1-.13-1.5H12v2.8h3.1c-.13.7-.55 1.4-1.16 1.8v1.5h1.9c1.1-1 1.7-2.6 1.7-4.6z"/>
-      <path fill="#34A853" d="M12 18c1.6 0 3-.5 4-1.4l-1.9-1.5c-.5.4-1.2.6-2.1.6-1.6 0-3-1.1-3.5-2.5H6.5v1.6C7.5 16.7 9.6 18 12 18z"/>
-      <path fill="#FBBC05" d="M8.5 13.2c-.1-.4-.2-.8-.2-1.2s.1-.8.2-1.2V9.2H6.5C6.2 9.8 6 10.9 6 12s.2 2.2.5 2.8l2-1.6z"/>
-      <path fill="#EA4335" d="M12 8.3c.9 0 1.7.3 2.3.9l1.7-1.7C15 6.6 13.6 6 12 6 9.6 6 7.5 7.3 6.5 9.2l2 1.6c.5-1.4 1.9-2.5 3.5-2.5z"/>
-    </svg>
-  `);
+  // Center OutPresence brand logo badge inside QR
+  const badgeSize = Math.max(18, Math.round(qrSize * 0.22));
+  const opBadgePng = await QRService.buildCenterBrandBadge(badgeSize);
 
   const qrComposite = await sharp(qrPngBuffer)
-    .composite([{ input: gSvg, gravity: 'center' }])
+    .composite([{ input: opBadgePng, gravity: 'center' }])
     .png()
     .toBuffer();
 

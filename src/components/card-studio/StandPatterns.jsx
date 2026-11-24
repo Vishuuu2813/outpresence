@@ -139,8 +139,9 @@ function ScannableQr({ qrPngUrl, size = 128, frameColor = '#0F172A' }) {
         ) : (
           <div className="grid h-full w-full place-items-center rounded bg-slate-100 text-xs font-bold text-slate-400">QR</div>
         )}
-        <div className="pointer-events-none absolute inset-0 m-auto flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white shadow-sm">
-          <GoogleGLogo size={14} />
+        <div className="pointer-events-none absolute inset-0 m-auto flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white p-0.5 shadow-sm">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo-transparent.png" alt="OutPresence" className="h-full w-full object-contain" />
         </div>
       </div>
     </div>
