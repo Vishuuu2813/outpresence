@@ -10,7 +10,7 @@ import { Subscription } from '@/models/Subscription.js';
 import { SystemSetting } from '@/models/SystemSetting.js';
 import { Profile } from '@/models/Profile.js';
 import { ENV, resolvePublicOrigin } from '@/lib/env.js';
-import { bakeStandArtwork } from '@/lib/utils/cardCompositor.js';
+import { bakeStandArtwork, loadImageBuffer, persistUploadBuffer } from '@/lib/utils/cardCompositor.js';
 import { scrapeGoogleProfile } from '@/lib/utils/googleProfileScraper.js';
 import { getAiConfig, maskKey, parseKeys, sanitizeApiKey, invalidateAiConfigCache } from '@/services/aiProviderService.js';
 
@@ -380,23 +380,23 @@ export async function generateBusinessAiPrompt(req, res, next) {
       colorPalette = 'midnight slate (#0F172A), refined gold accents, pure marble white';
     }
 
-    const logoMention = 'a completely BLANK and EMPTY white circular logo placeholder frame (clean round outline only, ABSOLUTELY NO symbols, NO fake logos, NO drawings, NO letters inside the circle — kept hollow and empty for digital logo overlay)';
+    const logoMention = 'a centered, completely BLANK pure-white circular logo medallion frame at the top with a crisp thin metallic gold/accent ring (100% solid pure white inside the circle — ZERO letters, ZERO icons, ZERO fake logos, so the real circular business logo composites seamlessly inside)';
 
     const isPvc = format === 'pvc_card' || format === 'cr80_card';
 
     const midjourneyPrompt = isPvc
-      ? `Direct-to-print 2D graphic design print artwork, horizontal CR80 PVC Card (85.6 × 53.98 mm, landscape ratio) for "${business.name}" (${business.category}). MANDATORY DESIGN RULES: (1) Balanced edge-to-edge layout with ZERO empty dead white space, NO awkward blank margins, evenly distributing elements across the card. (2) Professional accurate vector icons: official Google 'G' emblem inside QR code, accurate location pin, telephone handset, clock dial, WhatsApp green pill, and Instagram gradient pill. Clean vector contact icons only, NO smartphones, NO hands, NO NFC symbols or signal waves. (3) Crisp white background, completely flat 2D print design, NOT a 3D mockup, NO wooden table, NO desk surface. (4) DUAL PLACEHOLDER RULE: Features ${logoMention}, bold modern typography with "${business.name}", official Google Reviews badge with 5 gold stars, centered square QR code with corner scanning brackets (completely blank white inside, NO pixels). BOTH the logo circle and QR box must remain completely empty blank spaces for digital overlay. CMYK 300 DPI print-ready --ar 16:9 --v 6.1 --style raw --q 2`
-      : `Direct-to-print 2D graphic design print artwork, vertical 4×6 inch (101.6 × 152.4 mm, 2:3 aspect ratio) commercial table stand insert for "${business.name}" (${business.category}). MANDATORY DESIGN RULES: (1) Perfectly balanced full composition evenly filling the entire vertical card height with ZERO blank dead white space. No unoccupied gaps between sections. (2) Professional accurate vector icons only: official Google 'G' emblem inside center of QR code, accurate location pin, telephone handset icon, analog clock dial, WhatsApp green badge, Instagram gradient pill, and fresh green botanical leaf corners (#2E7D32). Clean vector contact icons only, NO smartphones, NO hands holding phones, NO NFC symbols or signal waves. (3) Pure white background, completely flat 2D front-facing print layout, NOT a 3D mockup, NO wooden table, NO counter, NO desk, NO acrylic stand reflections. (4) DUAL PLACEHOLDER RULE: Top header features ${logoMention}, bold uppercase business name, and cursive slogan. Mid-body contains contact details alongside a large prominent arch photograph of ${focalSubject}. Centerpiece highlights official Google Reviews branding with "REVIEW US ON Google", 5 golden stars, a large precision QR code with corner brackets (completely blank white inside, NO pixels, NO icons inside). BOTH the circular logo frame and the QR square MUST be completely empty blank placeholders for digital overlay. Bottom features an organic curved wave in ${colorPalette} with professional vector pills. Vector crispness, completely flat 2D presentation, 300 DPI print-ready --ar 2:3 --v 6.1 --style raw --q 2`;
+      ? `Award-winning direct-to-print 2D luxury graphic design artwork for a horizontal CR80 PVC NFC + QR Tap Card (85.6 × 53.98 mm, landscape) for "${business.name}" (${business.category}), ${visualTheme}, color palette ${colorPalette}. MANDATORY PRINT RULES: (1) Edge-to-edge balanced editorial layout with ZERO awkward dead space, luxury contrast, ultra-crisp 300 DPI typography. (2) Include a sleek minimal contactless NFC wave icon paired with a crisp badge "TAP PHONE OR SCAN QR" (clean vector contactless icon only — NO giant hands, NO smartphones). (3) Accurate clean vector icons for Google Reviews ("REVIEW US ON Google" + 5 bright gold stars), location pin, phone, WhatsApp, Instagram. (4) DUAL BLANK PLACEHOLDER RULE: Left side features ${logoMention}; right side features a crisp solid pure-white blank square QR placeholder container (100% empty pure white inside, ZERO QR pixels, ZERO barcodes, ZERO dots inside) for real QR compositing. (5) Pure flat front-facing 2D print file, NO 3D card mockup, NO wooden table, NO shadows, CMYK 300 DPI --ar 16:9 --v 6.1 --style raw --q 2`
+      : `Award-winning direct-to-print 2D commercial graphic design artwork for a vertical 4×6 inch (101.6 × 152.4 mm, 2:3 portrait) NFC + QR Acrylic Table Stand insert for "${business.name}" (${business.category}), ${visualTheme}, lighting ${moodLighting}, color palette ${colorPalette}. MANDATORY PRINT RULES: (1) Rich editorial full-bleed 2D composition filling the entire vertical card harmoniously with crisp hierarchy and zero wasted dead space. (2) Top-center header features ${logoMention}, followed by bold high-craft uppercase display typography for "${business.name}" and an elegant subtitle & cursive quote. (3) Include a sleek minimal contactless NFC wave icon and crisp pill badge "NFC ENABLED · TAP PHONE OR SCAN QR" cleanly placed above the QR zone (minimal vector NFC signal icon only — NO hands, NO smartphones). (4) Mid-left displays crisp contact icons (location pin, phone, hours) and official "REVIEW US ON Google" with 5 crisp gold stars; mid-right features a dedicated solid pure-white blank square QR box (100% empty solid pure white inside — ZERO fake QR pixels, ZERO barcodes, ZERO drawings inside) for real QR compositing. (5) Lower section blends rich photography of ${focalSubject} smoothly into a clean bottom brand bar with WhatsApp, Instagram, Call Us, and Directions pills plus "Powered by OutPresence". Pure flat 2D print artwork, NO 3D stand mockup, NO desk/table background, 300 DPI --ar 2:3 --v 6.1 --style raw --q 2`;
 
     const dallePrompt = isPvc
-      ? `Completely flat 2D graphic design print layout for a physical CR80 PVC Card (85.6 × 53.98 mm) for "${business.name}" (${business.category}). STRICT DESIGN RULES: (1) Zero empty dead white space; full balanced layout distributing all elements evenly. (2) Professional accurate vector icons: official Google 'G' inside QR code, accurate location pin, telephone handset, clock, WhatsApp, and Instagram. Clean vector icons only, NO smartphones, NO hands, NO NFC symbols or waves. (3) Pure white background, flat 2D vector style, NO 3D mockup, NO wooden table, NO desk, NO perspective angle. (4) DUAL PLACEHOLDER RULE: Includes ${logoMention}, bold uppercase typography, 5 gold stars, and high-contrast square QR placeholder with corner brackets (clean blank white inside). Both logo circle and QR square must be completely empty blank placeholders for digital overlay.`
-      : `Completely flat 2D graphic design print layout for a 4×6 inch vertical commercial stand insert (101.6 × 152.4 mm) for "${business.name}" (${business.category}). STRICT DESIGN RULES: (1) Zero blank dead white space; full harmonious composition filling the entire vertical card height without awkward voids. (2) Professional accurate vector icons: official Google 'G' emblem inside QR code center, accurate location pin, telephone handset, clock dial, WhatsApp green pill, Instagram gradient pill, and natural green botanical leaf corners. Clean vector icons only, NO smartphones, NO hands holding phones, NO NFC symbols or waves. (3) Pure white background, flat 2D front view, NO 3D mockup, NO wooden table, NO desk, NO acrylic reflections. (4) DUAL PLACEHOLDER RULE: Displays ${logoMention}, bold typography, large arch photo of ${focalSubject}, official Google Reviews branding with 5 gold stars, large centered QR code square with corner brackets (completely clean empty white inside). BOTH the logo circle and QR box must remain completely empty blank spaces for digital overlay. Bottom curved wave in ${colorPalette}.`;
+      ? `Award-winning 100% flat 2D direct-to-print graphic design layout for a horizontal CR80 PVC NFC + QR Smart Tap Card (85.6 × 53.98 mm) for "${business.name}" (${business.category}), ${visualTheme}, palette ${colorPalette}. STRICT RULES: (1) Balanced edge-to-edge luxury typography, crisp hierarchy, zero cluttered voids. (2) Include a sleek minimal contactless NFC wave icon with clean text "TAP PHONE OR SCAN QR" (vector NFC wave symbol only — NO hands, NO smartphones). (3) Official "REVIEW US ON Google" with 5 bright gold stars and clean contact vector icons. (4) DUAL BLANK PLACEHOLDER RULE: Left side has ${logoMention}; right side has a solid flat pure-white empty square QR box (ZERO QR pixels, ZERO barcodes inside) so the real assigned QR code and circular business logo fuse cleanly on top. (5) Completely flat front-facing 2D print design, NO 3D mockup, NO table, NO perspective angle.`
+      : `Award-winning 100% flat 2D direct-to-print graphic design layout for a vertical 4×6 inch (101.6 × 152.4 mm) NFC + QR Commercial Table Stand for "${business.name}" (${business.category}), ${visualTheme}, lighting ${moodLighting}, palette ${colorPalette}. STRICT RULES: (1) Top-center features ${logoMention}, bold uppercase brand title "${business.name}", refined subtitle, and cursive quote. (2) Include a sleek minimal contactless NFC wave icon with crisp label "NFC ENABLED · TAP PHONE OR SCAN QR" neatly styled near the QR zone (minimal NFC wave vector only — NO hands, NO phones). (3) Mid-left shows clean contact icons (location, phone, hours) and official "REVIEW US ON Google" with 5 bright gold stars; mid-right features a dedicated solid pure-white blank empty square QR container (ZERO fake QR dots, ZERO barcodes inside). (4) Lower section integrates appetizing/premium showcase imagery of ${focalSubject} above a crisp bottom accent bar with WhatsApp, Instagram, Call Us, Directions pills and "Powered by OutPresence". Pure flat 2D print-ready artwork, NO 3D acrylic stand mockup, NO wooden table.`;
 
     const imagenPrompt = isPvc
-      ? `Flat 2D print-ready CR80 PVC card design for "${business.name}". Strict rules: Zero empty dead white space, perfectly balanced edge-to-edge layout, blank circular logo placeholder frame (empty white interior, no drawings, for digital logo overlay), blank QR square placeholder with corner brackets, professional accurate vector icons (official Google G logo, authentic contact and social pills, NO smartphones, NO hands, NO NFC symbols), pure white background, ready for direct PVC printing, no 3D desk mockup, no wooden table, aspect ratio 16:9.`
-      : `Flat 2D print-ready 4×6 vertical stand insert design for "${business.name}". Strict rules: Zero blank dead white space, harmonious full-height vertical distribution, blank circular logo placeholder frame (empty white circle inside, no fake logos, for digital logo overlay), blank QR square placeholder with corner brackets, professional accurate vector icons (official Google G emblem in QR code center, accurate location and phone handset icons, green botanical corner leaves, NO smartphones, NO hands holding phones, NO NFC symbols), large arch photo of ${focalSubject}, pure white background, ready for direct print, no 3D table mockup, aspect ratio 2:3.`;
+      ? `Flat 2D print-ready CR80 PVC NFC + QR Tap Card design for "${business.name}" (${business.category}), palette ${colorPalette}. Strict rules: Luxury balanced edge-to-edge layout, sleek minimal contactless NFC wave icon with "TAP PHONE OR SCAN QR" label, blank pure-white circular logo medallion on left (empty white interior, no fake symbols), blank pure-white square QR box on right (no fake QR pixels inside), official Google 5-star review badge, clean vector icons, NO hands, NO phones, NO 3D desk mockup, 300 DPI print layout, 16:9.`
+      : `Flat 2D print-ready 4×6 vertical NFC + QR table stand design for "${business.name}" (${business.category}), ${visualTheme}, palette ${colorPalette}. Strict rules: Top-center blank pure-white circular logo medallion with thin gold rim (empty white interior, zero fake letters), bold brand typography, sleek minimal contactless NFC wave icon with "TAP PHONE OR SCAN QR" badge, mid-left contact icons and official Google 5-star review badge, mid-right blank pure-white square QR placeholder box (zero fake QR pixels inside), rich showcase visual of ${focalSubject}, bottom social action bar, NO hands, NO phones, NO 3D table mockup, 300 DPI, 2:3.`;
 
-    const negativePrompt = 'smartphone, mobile phone, cell phone, hand holding phone, phone screen, tapping phone, hand tapping, nfc, nfc waves, contactless waves, radio waves, signal arcs, tap icon, phone graphic, hand illustration, fake logo, distorted logo, text inside logo circle, drawings inside logo circle, filled logo placeholder, QR pixels inside QR placeholder, large empty white space, blank dead space, awkward vertical gap, excessive white space, calendar icon, 3D mockup, table, desk, countertop, wooden table, angled perspective, blurry, oversaturated, deformed, watermark, low quality, warped acrylic, unreadable QR code, artifacts, shadows on desk, room background';
+    const negativePrompt = 'fake qr code, drawn qr dots, barcodes inside qr box, fake logo, letters inside logo circle, drawings inside logo circle, filled logo placeholder, hands holding phone, giant smartphone covering design, 3D mockup, wooden table, desk surface, countertop, angled perspective, acrylic reflection, room background, blurry text, misspelled words, watermark, low resolution, artifacts';
 
     res.json({
       success: true,
@@ -680,22 +680,16 @@ export async function generateStandImage(req, res, next) {
     let providerUsed = '';
     let errorMessage = '';
 
-    // Prepare Direct-to-Print Flat 2D Graphic Design Prompt
+    // Prepare Direct-to-Print Flat 2D Graphic Design Prompt (NFC + QR Smart Stand / Card)
     let finalPrompt = customPrompt?.trim();
-    if (finalPrompt) {
-      // Strip any accidental NFC or phone-tapping mentions from user custom prompt
-      finalPrompt = finalPrompt
-        .replace(/\b(nfc|contactless wave|contactless waves|phone tap|tapping nfc|nfc enabled|nfc tap|tap card)\b/gi, '')
-        .trim();
-    }
 
-    const strictNegative = ` STRICT NEGATIVE INSTRUCTIONS: Absolutely DO NOT draw any QR codes, barcodes, pixel grids, or corner scanning brackets anywhere in the artwork. DO NOT write "SCAN TO EXPLORE", "SCAN TO REVIEW", "SCAN HERE", or any scan-related callouts. Absolutely DO NOT draw any smartphones, mobile phones, hands holding a phone, phone screens, tapping phone gestures, NFC icons, NFC waves, contactless signal waves, or radio arcs anywhere in the artwork. DO NOT write "NFC", "TAP", "TAP HERE", or "NFC ENABLED". The QR code area must be a completely solid, plain flat white blank rectangle with zero drawings or markings inside or around it. The brand logo circle must be an empty, hollow white circle with zero letters or drawings. Zero 3D mockup, zero table background, pure flat 2D print layout.`;
+    const strictNegative = ` STRICT COMPOSITING RULES: (1) Leave the top-center circular logo medallion 100% SOLID PURE WHITE and COMPLETELY EMPTY inside (zero fake logos, zero letters, zero icons inside the white circle) so the real circular business logo can be fused seamlessly inside. (2) Leave the dedicated square QR code box 100% SOLID PURE WHITE and COMPLETELY EMPTY inside (zero fake QR dots, zero barcodes, zero pixel grids, zero symbols inside the white square) so the real assigned scannable QR code can be fused seamlessly inside. (3) DO include a clean, sleek minimal contactless NFC wave icon and crisp callout "TAP PHONE OR SCAN QR" (or "NFC Enabled") neatly styled near the QR area, but DO NOT draw hands holding phones or bulky smartphones. (4) 100% flat edge-to-edge 2D direct-to-print graphic artwork — ZERO 3D tabletop mockup, ZERO wooden desk, ZERO acrylic reflections, ZERO room background.`;
 
     if (!finalPrompt) {
       finalPrompt = isHorizontal
-        ? `Direct-to-print 2D graphic design artwork for a physical CR80 PVC Card (85.6 × 53.98 mm, landscape). MANDATORY RULES: Full balanced composition filling the entire card with ZERO empty dead white space. Professional accurate vector contact icons (official Google 'G' emblem inside QR code center, accurate location pin, telephone handset icon, clock, WhatsApp green pill, and Instagram gradient pill. Clean vector icons only, NO smartphones, NO hands, NO NFC symbols). Pure crisp white background, completely flat 2D print layout ready for direct PVC card printing. NO 3D mockup, NO wooden table, NO desk, NO angled counter, NO depth of field, NO plastic card reflection. Features official Google Reviews branding with 5 gold stars, bold modern typography for "${business.name}" (${business.category}), designated square QR code placement zone (completely solid clean blank white surface inside), blank circular logo placeholder frame with empty white interior (NO icons, NO letters inside the logo circle so brand logo can be overlaid digitally), contact details. Both logo circle and QR square must remain completely empty blank white spaces for digital overlay. Vector precision, clean flat front view, 300 DPI print-ready.${strictNegative}`
-        : `Direct-to-print 2D graphic design artwork for a physical 4×6 inch vertical stand insert (101.6 × 152.4 mm, 2:3 ratio). MANDATORY RULES: Full harmonious composition evenly filling the entire vertical card height with ZERO empty dead white space. Professional accurate vector contact icons (official Google 'G' emblem in QR center, verified location pin, telephone handset icon, clock dial, WhatsApp icon, Instagram icon, and fresh green botanical leaf corners. Clean vector icons only, NO smartphones, NO hands, NO NFC symbols). Pure crisp white background, completely flat 2D print layout ready for direct printing. NO 3D mockup, NO wooden table, NO counter, NO desk, NO acrylic stand display, NO room shadows. Features official Google Reviews branding with "REVIEW US ON Google", 5 gold stars, bold modern typography for "${business.name}" (${business.category}), large culinary/business showcase atmosphere photo on LEFT side, designated scannable QR code zone on RIGHT side in a dedicated solid clean blank white rectangle container with ZERO overlap over food, blank circular logo badge frame with hollow empty white interior (NO fake symbols, NO drawings, NO letters inside circle for digital logo overlay). BOTH the circular logo frame and QR zone must remain completely empty blank white spaces for digital overlay. Completely flat front-facing 2D print artwork, 300 DPI print-ready.${strictNegative}`;
-    } else if (!finalPrompt.toLowerCase().includes('strictly do not draw any qr codes')) {
+        ? `Award-winning direct-to-print 2D commercial graphic design for a horizontal CR80 PVC NFC + QR Tap Card (85.6 × 53.98 mm, landscape) for "${business.name}" (${business.category}). LUXURY PRINT LAYOUT: Balanced edge-to-edge modern composition with refined contrast, rich brand typography, and zero wasted dead space. LEFT SIDE: Centered clean circular brand logo medallion frame with thin metallic ring (100% SOLID PURE WHITE EMPTY INSIDE for real circular logo compositing), bold uppercase business title "${business.name}", category subtitle, sleek minimal contactless NFC wave icon with crisp label "NFC ENABLED · TAP OR SCAN", and official "REVIEW US ON Google" with 5 crisp gold stars. RIGHT SIDE: Dedicated solid pure-white blank empty square QR container box (100% EMPTY PURE WHITE INSIDE, zero fake QR pixels) sized ~40% of card width so the real assigned QR code sits crisply inside. Clean vector contact icons, 100% flat front-facing 2D print layout, 300 DPI commercial print ready.${strictNegative}`
+        : `Award-winning direct-to-print 2D commercial graphic design for a vertical 4×6 inch (101.6 × 152.4 mm, 2:3 portrait) NFC + QR Acrylic Table Stand for "${business.name}" (${business.category}). LUXURY EDITORIAL PRINT LAYOUT: (1) TOP HEADER: Top-center clean circular brand logo medallion frame with an elegant thin metallic gold border (100% SOLID PURE WHITE EMPTY INSIDE — zero letters or drawings inside so the real circular business logo composites perfectly), followed below by bold luxury display typography for "${business.name}", crisp uppercase subtitle, cursive tagline, and a sleek horizontal highlights strip. (2) MIDDLE SECTION: Left column features crisp vector contact icons (location pin, phone handset, clock) and official "REVIEW US ON Google" with 5 glowing gold stars; Right column features a sleek minimal contactless NFC wave icon pill reading "TAP PHONE OR SCAN QR" positioned neatly above a large, crisp, 100% SOLID PURE-WHITE EMPTY SQUARE QR CONTAINER (zero fake QR dots or symbols inside so the real assigned QR code composites cleanly). (3) LOWER ATMOSPHERE & FOOTER: Rich editorial showcase photography tailored to ${business.category} blended seamlessly above a clean curved bottom accent bar with crisp WhatsApp, Instagram, Call Us, and Directions pills plus "Powered by OutPresence". 100% flat front-facing 2D print artwork, zero 3D mockup, 300 DPI print ready.${strictNegative}`;
+    } else if (!finalPrompt.toLowerCase().includes('strict compositing rules')) {
       finalPrompt += strictNegative;
     }
 
@@ -979,21 +973,37 @@ export async function generateStandImage(req, res, next) {
       ? { $or: [{ businessId: new mongoose.Types.ObjectId(businessId) }, { businessId }] }
       : { businessId };
 
-    // Automatically bake real scannable QR code and business logo into the artwork
-    let finalImageUrl = generatedImageUrl;
+    // Persist the raw unbaked AI master artwork to /uploads + MongoDB UploadedAsset
+    // so it never expires (OpenAI temp URLs expire in ~1h) and never bloats Profile with base64.
+    const timestamp = Date.now();
+    let savedMasterUrl = generatedImageUrl;
+    try {
+      const rawBuf = await loadImageBuffer(generatedImageUrl);
+      if (rawBuf) {
+        const rawFilename = `stand_raw_${business._id}_${timestamp}.png`;
+        const persistedRaw = await persistUploadBuffer(rawFilename, rawBuf, 'image/png');
+        if (persistedRaw) savedMasterUrl = persistedRaw;
+      }
+    } catch (rawSaveErr) {
+      console.warn('Raw master artwork persist notice:', rawSaveErr.message);
+    }
+
+    // Automatically bake the business's assigned QR code and circular business logo directly into the AI artwork
+    let finalImageUrl = savedMasterUrl;
     let bakedLayout = null;
 
     try {
       const uploadsDir = path.resolve(process.cwd(), 'uploads');
-      const filename = `stand_${business._id}_${Date.now()}.png`;
+      const filename = `stand_${business._id}_${timestamp}.png`;
       const outputPath = path.join(uploadsDir, filename);
-      const qrDestinationUrl = `${resolvePublicOrigin(req)}/p/${business.slug}`;
+      const qrCodeKey = business.qrPermanentId || business.slug;
+      const qrDestinationUrl = `${resolvePublicOrigin(req)}/p/${qrCodeKey}?src=qr`;
 
       const profile = await Profile.findOne(profileFilter).lean();
       const resolvedLogo = business.logoUrl || profile?.branding?.logoUrl || '';
 
       const baked = await bakeStandArtwork({
-        backgroundPath: generatedImageUrl,
+        backgroundPath: savedMasterUrl,
         outputPath,
         qrDestinationUrl,
         logoPath: resolvedLogo,
@@ -1004,18 +1014,20 @@ export async function generateStandImage(req, res, next) {
       if (baked && fs.existsSync(outputPath)) {
         finalImageUrl = `/uploads/${filename}`;
         bakedLayout = {
-          qrCoords: baked.qrCoords || { x: 73.5, y: 55.0 },
-          qrWidth: 134,
-          qrHeight: 134,
-          logoCoords: baked.logoCoords || { x: 18.5, y: 12.3 },
-          logoSize: 84,
-          heroImageUrl: generatedImageUrl,
-          masterImageUrl: generatedImageUrl,
+          qrCoords: baked.qrCoords || { x: 73.5, y: 56.0 },
+          qrWidth: baked.qrWidth || 134,
+          qrHeight: baked.qrWidth || 134,
+          logoCoords: baked.logoCoords || { x: 50.0, y: 13.0 },
+          logoSize: baked.logoSize || 84,
+          logoShape: 'circle',
+          heroImageUrl: finalImageUrl,
+          masterImageUrl: savedMasterUrl,
           bakedImageUrl: finalImageUrl,
           canvasMode: 'ai_full',
-          showQrOverlay: true,
-          showLogoOverlay: true,
-          isBaked: false,
+          // Already fused cleanly into finalImageUrl — hide duplicate floating overlays by default
+          showQrOverlay: false,
+          showLogoOverlay: false,
+          isBaked: true,
         };
       }
     } catch (bakeErr) {
@@ -1031,7 +1043,9 @@ export async function generateStandImage(req, res, next) {
       updateFields['cardDesign.qrLayout'] = bakedLayout;
     } else {
       updateFields['cardDesign.qrLayout.heroImageUrl'] = finalImageUrl;
+      updateFields['cardDesign.qrLayout.masterImageUrl'] = savedMasterUrl;
       updateFields['cardDesign.qrLayout.canvasMode'] = 'ai_full';
+      updateFields['cardDesign.qrLayout.logoShape'] = 'circle';
     }
 
     await Profile.findOneAndUpdate(
@@ -1043,8 +1057,8 @@ export async function generateStandImage(req, res, next) {
     res.json({
       success: true,
       data: {
-        imageUrl: generatedImageUrl,
-        masterImageUrl: generatedImageUrl,
+        imageUrl: finalImageUrl,
+        masterImageUrl: savedMasterUrl,
         bakedImageUrl: finalImageUrl,
         bakedLayout,
         quote: selectedVar.quote,
@@ -1094,7 +1108,8 @@ export async function bakeStandArtworkHandler(req, res, next) {
     const uploadsDir = path.resolve(process.cwd(), 'uploads');
     const filename = `stand_${business._id}_${Date.now()}.png`;
     const outputPath = path.join(uploadsDir, filename);
-    const qrDestinationUrl = `${resolvePublicOrigin(req)}/p/${business.slug}`;
+    const qrCodeKey = business.qrPermanentId || business.slug;
+    const qrDestinationUrl = `${resolvePublicOrigin(req)}/p/${qrCodeKey}?src=qr`;
 
     const baked = await bakeStandArtwork({
       backgroundPath: backgroundUrl,
@@ -1116,16 +1131,18 @@ export async function bakeStandArtworkHandler(req, res, next) {
 
     const finalImageUrl = `/uploads/${filename}`;
     const bakedLayout = {
-      qrCoords: logoCoords?.x ? qrCoords : baked.qrCoords,
+      qrCoords: qrCoords?.x ? qrCoords : baked.qrCoords,
       qrWidth: qrWidth || baked.qrWidth,
       qrHeight: qrWidth || baked.qrWidth,
       logoCoords: logoCoords?.x ? logoCoords : baked.logoCoords,
       logoSize: logoSize || baked.logoSize,
+      logoShape: 'circle',
       heroImageUrl: finalImageUrl,
       masterImageUrl: backgroundUrl, // Keep reference to clean unbaked template
+      bakedImageUrl: finalImageUrl,
       canvasMode: 'ai_full',
       showQrOverlay: false, // The image has the QR burned in, so hide the duplicate overlay
-      showLogoOverlay: false, // The image has the Logo burned in, so hide the duplicate overlay
+      showLogoOverlay: false, // The image has the circular Logo burned in, so hide the duplicate overlay
       isBaked: true,
     };
 

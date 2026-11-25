@@ -137,9 +137,9 @@ export function StudioPage() {
   const [qrNudgeStep, setQrNudgeStep] = useState(0.5);
 
   const [showLogoOverlay, setShowLogoOverlay] = useState(true);
-  const [logoCoords, setLogoCoords] = useState({ x: 18.5, y: 12.3 });
+  const [logoCoords, setLogoCoords] = useState({ x: 50.0, y: 13.0 });
   const [logoSize, setLogoSize] = useState(84);
-  const [logoShape, setLogoShape] = useState('transparent'); // 'transparent' | 'circle' | 'square'
+  const [logoShape, setLogoShape] = useState('circle'); // 'circle' | 'transparent' | 'square'
   const [logoNudgeStep, setLogoNudgeStep] = useState(0.5);
   const [bgRemovalTolerance, setBgRemovalTolerance] = useState(42);
   const [isRemovingBg, setIsRemovingBg] = useState(false);
@@ -188,24 +188,23 @@ export function StudioPage() {
     const isPvc = preset === 'pvc_card';
 
     if (isPvc) {
-      return `Direct-to-print 2D graphic design print artwork, horizontal CR80 PVC Card (85.6 × 53.98 mm) for "${name}" (${cat}).
-MANDATORY SPECIFICATIONS:
-• Logo Zone: Leave a clean circular logo placeholder frame (thin circular outline only, COMPLETELY BLANK WHITE INSIDE) for digital logo overlay, bold uppercase title "${name}", category subtitle "${tagline}".
-• Contact: Location "${address}", Phone "${phone}", Hours "${hours}".
-• Reviews: 5 bright gold stars (★★★★★), "REVIEW US ON Google".
-• Centerpiece QR Zone: Leave a pure solid flat white blank empty square (~40% card width) with ZERO QR pixels, ZERO barcodes, ZERO brackets inside.
-• Style: Flat 2D print layout, 300 DPI direct print quality, crisp white card background, no 3D table mockup.`;
+      return `Award-winning direct-to-print 2D luxury graphic design artwork, horizontal CR80 PVC NFC + QR Tap Card (85.6 × 53.98 mm) for "${name}" (${cat}).
+MANDATORY PRINT SPECIFICATIONS:
+• Left Brand & Circular Logo Zone: Crisp circular logo medallion frame with a subtle metallic ring (100% SOLID PURE WHITE EMPTY INSIDE — zero letters or symbols inside so the real circular business logo bakes seamlessly), bold uppercase brand title "${name}", refined subtitle "${tagline}".
+• NFC + Tap Callout: Sleek minimal contactless NFC wave icon paired with a crisp badge "NFC ENABLED · TAP PHONE OR SCAN QR" (clean vector NFC signal symbol only — NO hands or bulky smartphones).
+• Contact & Google Reviews: Location "${address}" • Phone "${phone}" • Hours "${hours}", plus official "REVIEW US ON Google" with 5 crisp bright gold stars (★★★★★).
+• Right QR Container Zone: Dedicated solid pure-white blank empty square box (~40% card width, subtle rounded border) with ZERO fake QR pixels, ZERO barcodes, ZERO drawings inside so the real assigned QR code bakes cleanly in.
+• Visual Craft: Editorial luxury print aesthetic tailored to ${cat} with accent ${accent}, crisp typography, balanced edge-to-edge 100% flat 2D 300 DPI print layout, NO 3D card mockup, NO wooden table.`;
     }
 
-    return `Ultra-realistic 4×6 inch (101.6 × 152.4 mm, 2:3 vertical) commercial acrylic table stand design for "${name}" (${cat}).
-MANDATORY SPECIFICATIONS:
-• Top Section & Logo Zone: Leave a clean circular brand logo placeholder frame (COMPLETELY HOLLOW BLANK WHITE INSIDE, NO letters or icons) for digital logo overlay, bold uppercase title "${name}", subtitle "${tagline}", cursive quote "${quote}".
-• Highlights Strip: "${highlights}".
-• Contact Stack: "${address}" • ${phone} • ${hours}.
-• Official Google Reviews: "REVIEW US ON Google", 5 bright gold stars (★★★★★).
-• Middle Right QR Zone: Clean solid flat white blank square box reserved for scannable QR overlay (NO QR pixels drawn inside!).
-• Bottom Curved Bar in accent ${accent}: WhatsApp, Instagram, Call Us, Directions pills + "Powered by OutPresence".
-• Style: 100% Flat 2D direct-to-print artwork, zero dead white space, NO 3D tabletop mockup.`;
+    return `Award-winning direct-to-print 2D commercial graphic design for a 4×6 inch (101.6 × 152.4 mm, 2:3 vertical) NFC + QR Acrylic Table Stand for "${name}" (${cat}).
+MANDATORY PRINT SPECIFICATIONS:
+• Top-Center Circular Logo Medallion: Prominent centered circular logo placeholder frame with an elegant thin metallic gold rim (100% SOLID PURE WHITE EMPTY INSIDE — zero fake logos, zero letters, zero icons inside so the real circular business logo bakes seamlessly), followed below by bold luxury uppercase display title "${name}", crisp subtitle "${tagline}", and warm cursive quote "${quote}".
+• Highlights Strip: Sleek horizontal divider pill reading "${highlights}".
+• Mid-Left Contact & Google Reviews: Crisp vector icons for Address ("${address}"), Phone (${phone}), Hours (${hours}), followed by official "REVIEW US ON Google" and 5 bright gold stars (★★★★★).
+• Mid-Right NFC + QR Zone: Sleek minimal contactless NFC wave icon badge reading "NFC · TAP PHONE OR SCAN QR" positioned neatly right above a large, crisp, 100% SOLID PURE-WHITE EMPTY SQUARE QR BOX (ZERO fake QR pixels, ZERO barcodes, ZERO drawings inside so the real assigned QR code bakes seamlessly inside).
+• Lower Editorial Showcase & Footer: Rich appetizing/luxury atmosphere photography tailored to ${cat} blending smoothly above a clean curved bottom bar in accent ${accent} with WhatsApp, Instagram, Call Us, Directions pills + "Powered by OutPresence".
+• Print Standard: 100% flat edge-to-edge front-facing 2D graphic print file, zero wasted dead space, razor-sharp 300 DPI typography, NO hands holding phones, NO 3D tabletop mockup, NO acrylic reflection.`;
   };
 
   // Load AI Settings summary
@@ -368,15 +367,17 @@ MANDATORY SPECIFICATIONS:
           if (layout.qrFrameStyle) setQrFrameStyle(layout.qrFrameStyle);
           if (layout.logoCoords) setLogoCoords(layout.logoCoords);
           if (layout.logoSize) setLogoSize(layout.logoSize);
-          if (layout.logoShape) setLogoShape(layout.logoShape);
-          // Only auto-show QR if this business already has an assigned permanent QR AND layout had it enabled
-          setShowQrOverlay(Boolean(biz.qrPermanentId) && Boolean(layout.showQrOverlay));
-          setShowLogoOverlay(layout.showLogoOverlay !== undefined ? layout.showLogoOverlay : true);
-          setIsBaked(Boolean(layout.isBaked));
+          setLogoShape(layout.logoShape || 'circle');
+          const layoutIsBaked = Boolean(layout.isBaked);
+          setIsBaked(layoutIsBaked);
+          // When artwork is already baked with real QR + circular logo, keep floating overlays hidden
+          setShowQrOverlay(layoutIsBaked ? false : Boolean(biz.qrPermanentId) && Boolean(layout.showQrOverlay));
+          setShowLogoOverlay(layoutIsBaked ? false : layout.showLogoOverlay !== undefined ? layout.showLogoOverlay : true);
         } else {
           setCanvasMode('ai_full');
           setHeroImageUrl('');
           setMasterImageUrl('');
+          setLogoShape('circle');
           setShowQrOverlay(false);
           setShowLogoOverlay(true);
           setIsBaked(false);
@@ -408,11 +409,12 @@ MANDATORY SPECIFICATIONS:
 
   const applyPresetPositions = (presetId) => {
     const isPvc = presetId === 'pvc_card';
-    setQrCoords(isPvc ? { x: 78, y: 52 } : { x: 73.5, y: 55.0 });
+    setQrCoords(isPvc ? { x: 78, y: 52 } : { x: 73.5, y: 56.0 });
     setQrWidth(isPvc ? 84 : 134);
     setQrHeight(isPvc ? 84 : 134);
-    setLogoCoords(isPvc ? { x: 19, y: 38 } : { x: 18.5, y: 12.3 });
+    setLogoCoords(isPvc ? { x: 19, y: 36 } : { x: 50.0, y: 13.0 });
     setLogoSize(isPvc ? 58 : 84);
+    setLogoShape('circle');
     setShowQrOverlay(true);
     setShowLogoOverlay(true);
   };
@@ -572,13 +574,14 @@ MANDATORY SPECIFICATIONS:
     window.addEventListener('touchend', onUp);
   };
 
-  // Auto-Fit Both White Boxes
+  // Auto-Fit Both White Boxes (using connected-component detection so top-center circular logos & right QR squares snap accurately)
   const detectAndSnapAll = async () => {
+    const targetSrc = isBaked && masterImageUrl ? masterImageUrl : heroImageUrl;
     if (isBaked && masterImageUrl) {
       setHeroImageUrl(masterImageUrl);
       setIsBaked(false);
     }
-    if (!heroImageUrl) {
+    if (!targetSrc) {
       applyPresetPositions(preset);
       return;
     }
@@ -587,7 +590,7 @@ MANDATORY SPECIFICATIONS:
     try {
       const img = new Image();
       img.crossOrigin = 'anonymous';
-      const srcUrl = formatImageUrl(heroImageUrl, true);
+      const srcUrl = formatImageUrl(targetSrc, true);
       await new Promise((resolve, reject) => {
         img.onload = resolve;
         img.onerror = reject;
@@ -604,53 +607,103 @@ MANDATORY SPECIFICATIONS:
       ctx.drawImage(img, 0, 0, SCAN_W, SCAN_H);
       const { data } = ctx.getImageData(0, 0, SCAN_W, SCAN_H);
 
-      const WHITE = 220;
-      const isWhite = (x, y) => {
+      const isPureWhite = (x, y) => {
         const i = (y * SCAN_W + x) * 4;
-        return data[i] > WHITE && data[i + 1] > WHITE && data[i + 2] > WHITE;
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        return r > 222 && g > 222 && b > 222 && Math.max(r, g, b) - Math.min(r, g, b) < 30;
       };
 
-      const logoPts = [];
-      for (let y = Math.round(SCAN_H * (isPvc ? 0.15 : 0.04)); y < Math.round(SCAN_H * (isPvc ? 0.65 : 0.28)); y++) {
-        for (let x = Math.round(SCAN_W * 0.04); x < Math.round(SCAN_W * 0.42); x++) {
-          if (isWhite(x, y)) logoPts.push({ x, y });
+      const findComponent = (xMinPct, xMaxPct, yMinPct, yMaxPct, minPx, maxWPct, maxHPct) => {
+        const x0 = Math.max(0, Math.round(SCAN_W * xMinPct));
+        const x1 = Math.min(SCAN_W - 1, Math.round(SCAN_W * xMaxPct));
+        const y0 = Math.max(0, Math.round(SCAN_H * yMinPct));
+        const y1 = Math.min(SCAN_H - 1, Math.round(SCAN_H * yMaxPct));
+        const visited = new Uint8Array(SCAN_W * SCAN_H);
+        let bestCompact = null;
+        let bestFallback = null;
+        const qx = [];
+        const qy = [];
+
+        for (let y = y0; y <= y1; y++) {
+          for (let x = x0; x <= x1; x++) {
+            const idx = y * SCAN_W + x;
+            if (visited[idx] || !isPureWhite(x, y)) continue;
+            qx.length = 0;
+            qy.length = 0;
+            qx.push(x);
+            qy.push(y);
+            visited[idx] = 1;
+            let head = 0, count = 0;
+            let minX = x, maxX = x, minY = y, maxY = y;
+            while (head < qx.length) {
+              const cx = qx[head], cy = qy[head];
+              head++;
+              count++;
+              if (cx < minX) minX = cx;
+              if (cx > maxX) maxX = cx;
+              if (cy < minY) minY = cy;
+              if (cy > maxY) maxY = cy;
+              const neighbors = [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]];
+              for (const [nx, ny] of neighbors) {
+                if (nx >= x0 && nx <= x1 && ny >= y0 && ny <= y1) {
+                  const ni = ny * SCAN_W + nx;
+                  if (!visited[ni] && isPureWhite(nx, ny)) {
+                    visited[ni] = 1;
+                    qx.push(nx);
+                    qy.push(ny);
+                  }
+                }
+              }
+            }
+            if (count < minPx) continue;
+            const bw = maxX - minX + 1;
+            const bh = maxY - minY + 1;
+            if (bw > SCAN_W * maxWPct || bh > SCAN_H * maxHPct) continue;
+            const aspect = Math.min(bw, bh) / Math.max(bw, bh);
+            const fill = count / (bw * bh);
+            const cand = {
+              count,
+              x: Math.round((((minX + maxX) / 2) / SCAN_W) * 1000) / 10,
+              y: Math.round((((minY + maxY) / 2) / SCAN_H) * 1000) / 10,
+              sizePx: Math.round((Math.min(bw, bh) / SCAN_W) * 380),
+            };
+            if (aspect >= 0.62 && fill >= 0.48) {
+              if (!bestCompact || cand.count > bestCompact.count) bestCompact = cand;
+            }
+            if (!bestFallback || cand.count > bestFallback.count) bestFallback = cand;
+          }
         }
-      }
-      if (logoPts.length > 40) {
-        let minX = SCAN_W, maxX = 0, minY = SCAN_H, maxY = 0;
-        for (const p of logoPts) {
-          if (p.x < minX) minX = p.x;
-          if (p.x > maxX) maxX = p.x;
-          if (p.y < minY) minY = p.y;
-          if (p.y > maxY) maxY = p.y;
-        }
-        setLogoCoords({ x: Math.round(((minX + maxX) / 2 / SCAN_W) * 100), y: Math.round(((minY + maxY) / 2 / SCAN_H) * 100) });
+        return bestCompact || bestFallback;
+      };
+
+      const logoMatch = isPvc
+        ? findComponent(0.04, 0.44, 0.08, 0.72, 120, 0.38, 0.65)
+        : findComponent(0.08, 0.92, 0.02, 0.32, 180, 0.45, 0.30);
+
+      if (logoMatch) {
+        setLogoCoords({ x: logoMatch.x, y: logoMatch.y });
+        setLogoSize(Math.max(48, Math.min(130, Math.round(logoMatch.sizePx * 0.94))));
       } else {
-        setLogoCoords(isPvc ? { x: 19, y: 38 } : { x: 18.5, y: 12.3 });
+        setLogoCoords(isPvc ? { x: 19, y: 36 } : { x: 50, y: 13 });
+        setLogoSize(isPvc ? 58 : 84);
       }
-      setLogoSize(isPvc ? 58 : 84);
+      setLogoShape('circle');
       setShowLogoOverlay(true);
 
-      const qrPts = [];
-      for (let y = Math.round(SCAN_H * (isPvc ? 0.2 : 0.35)); y < Math.round(SCAN_H * (isPvc ? 0.85 : 0.75)); y++) {
-        for (let x = Math.round(SCAN_W * (isPvc ? 0.58 : 0.52)); x < Math.round(SCAN_W * 0.96); x++) {
-          if (isWhite(x, y)) qrPts.push({ x, y });
-        }
-      }
-      if (qrPts.length > 50) {
-        let minX = SCAN_W, maxX = 0, minY = SCAN_H, maxY = 0;
-        for (const p of qrPts) {
-          if (p.x < minX) minX = p.x;
-          if (p.x > maxX) maxX = p.x;
-          if (p.y < minY) minY = p.y;
-          if (p.y > maxY) maxY = p.y;
-        }
-        setQrCoords({ x: Math.round(((minX + maxX) / 2 / SCAN_W) * 100), y: Math.round(((minY + maxY) / 2 / SCAN_H) * 100) });
+      const qrMatch = isPvc
+        ? findComponent(0.54, 0.97, 0.14, 0.88, 400, 0.48, 0.78)
+        : findComponent(0.42, 0.97, 0.30, 0.82, 500, 0.56, 0.46);
+
+      if (qrMatch) {
+        setQrCoords({ x: qrMatch.x, y: qrMatch.y });
+        const fittedQr = Math.max(72, Math.min(165, Math.round(qrMatch.sizePx * 0.90)));
+        setQrWidth(fittedQr);
+        setQrHeight(fittedQr);
       } else {
-        setQrCoords(isPvc ? { x: 78, y: 52 } : { x: 73.5, y: 55.0 });
+        setQrCoords(isPvc ? { x: 78, y: 52 } : { x: 73.5, y: 56.0 });
+        setQrWidth(isPvc ? 84 : 134);
+        setQrHeight(isPvc ? 84 : 134);
       }
-      setQrWidth(isPvc ? 84 : 134);
-      setQrHeight(isPvc ? 84 : 134);
       setShowQrOverlay(true);
       setAutoSnapStatus('found');
       setTimeout(() => setAutoSnapStatus(null), 2500);
@@ -742,11 +795,12 @@ MANDATORY SPECIFICATIONS:
         model: selectedModel,
       });
       const data = payload?.data;
-      if (data?.imageUrl) {
-        setHeroImageUrl(data.imageUrl);
+      if (data?.imageUrl || data?.bakedImageUrl) {
+        const bl = data.bakedLayout;
+        const resolvedHero = bl?.heroImageUrl || data.bakedImageUrl || data.imageUrl;
+        setHeroImageUrl(resolvedHero);
         setCanvasMode('ai_full');
-        if (data.bakedLayout) {
-          const bl = data.bakedLayout;
+        if (bl) {
           if (bl.qrCoords) setQrCoords(bl.qrCoords);
           if (bl.qrWidth) {
             setQrWidth(bl.qrWidth);
@@ -755,16 +809,29 @@ MANDATORY SPECIFICATIONS:
           if (bl.logoCoords) setLogoCoords(bl.logoCoords);
           if (bl.logoSize) setLogoSize(bl.logoSize);
           if (bl.masterImageUrl) setMasterImageUrl(bl.masterImageUrl);
-          setShowLogoOverlay(true);
-          setShowQrOverlay((prev) => prev || Boolean(businessData?.qrPermanentId));
-          setIsBaked(false);
+          setLogoShape(bl.logoShape || 'circle');
+          if (bl.isBaked) {
+            // Circular logo & assigned QR are already cleanly fused into the generated artwork
+            setShowLogoOverlay(false);
+            setShowQrOverlay(false);
+            setIsBaked(true);
+          } else {
+            setShowLogoOverlay(true);
+            setShowQrOverlay((prev) => prev || Boolean(businessData?.qrPermanentId));
+            setIsBaked(false);
+          }
         } else {
+          setLogoShape('circle');
           setIsBaked(false);
           detectAndSnapAll();
         }
         setFeedback({
-          type: data.apiError ? 'error' : 'info',
-          message: data.apiError ? `Generated with fallback: ${data.apiError}` : 'AI stand artwork generated! Fine-tune your Logo and assign QR when ready.',
+          type: data.apiError ? 'error' : 'success',
+          message: data.apiError
+            ? `Generated with fallback: ${data.apiError}`
+            : bl?.isBaked
+              ? 'AI stand generated with your circular logo & assigned QR code already fused in! Click "Adjust Logo / QR" anytime to fine-tune.'
+              : 'AI stand artwork generated! Fine-tune your circular logo and QR when ready.',
         });
       }
     } catch (err) {
@@ -1859,19 +1926,23 @@ MANDATORY SPECIFICATIONS:
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ink-200 bg-ink-50 px-3 py-2 text-[11px]">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold ${showQrOverlay
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-bold ${isBaked || showQrOverlay
                       ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
                       : 'border border-amber-200 bg-amber-50 text-amber-800'
                       }`}
                   >
                     <QrCode className="h-3 w-3" />
-                    {showQrOverlay
+                    {isBaked
                       ? businessData?.qrPermanentId
-                        ? `QR Active · ${businessData.qrPermanentId}`
-                        : 'QR Active'
-                      : 'Design First · QR Hidden'}
+                        ? `Baked · Logo + QR (${businessData.qrPermanentId})`
+                        : 'Baked · Circular Logo + QR Ready'
+                      : showQrOverlay
+                        ? businessData?.qrPermanentId
+                          ? `QR Active · ${businessData.qrPermanentId}`
+                          : 'QR Active'
+                        : 'Design First · QR Hidden'}
                   </span>
-                  {businessData?.qrPermanentId && (
+                  {businessData?.qrPermanentId && !isBaked && (
                     <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-ink-700 border border-ink-200">
                       ID: {businessData.qrPermanentId}
                     </span>
@@ -1879,16 +1950,32 @@ MANDATORY SPECIFICATIONS:
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setShowQrOverlay((v) => !v)}
-                    className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${showQrOverlay
-                      ? 'bg-ink-900 text-white hover:bg-ink-800'
-                      : 'border border-brand-300 bg-white text-brand-700 hover:bg-brand-50'
-                      }`}
-                  >
-                    {showQrOverlay ? 'Hide QR' : '+ Show QR'}
-                  </button>
+                  {isBaked && masterImageUrl ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setHeroImageUrl(masterImageUrl);
+                        setIsBaked(false);
+                        setLogoShape('circle');
+                        setShowLogoOverlay(true);
+                        setShowQrOverlay(true);
+                      }}
+                      className="rounded-lg border border-brand-300 bg-white px-2.5 py-1 text-[11px] font-bold text-brand-700 hover:bg-brand-50"
+                    >
+                      Adjust Logo / QR
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowQrOverlay((v) => !v)}
+                      className={`rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${showQrOverlay
+                        ? 'bg-ink-900 text-white hover:bg-ink-800'
+                        : 'border border-brand-300 bg-white text-brand-700 hover:bg-brand-50'
+                        }`}
+                    >
+                      {showQrOverlay ? 'Hide QR' : '+ Show QR'}
+                    </button>
+                  )}
                   {canvasMode === 'ai_full' && heroImageUrl && (
                     <>
                       <button
@@ -1905,7 +1992,7 @@ MANDATORY SPECIFICATIONS:
                         disabled={isBaking}
                         className="rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
                       >
-                        {isBaking ? 'Baking...' : 'Bake QR & Logo'}
+                        {isBaking ? 'Baking...' : isBaked ? 'Re-Bake QR & Logo' : 'Bake QR & Logo'}
                       </button>
                     </>
                   )}
@@ -2061,7 +2148,7 @@ MANDATORY SPECIFICATIONS:
                             transform: 'translate(-50%, -50%)',
                           }}
                           className={`group absolute z-20 flex cursor-move items-center justify-center overflow-hidden ${logoShape === 'circle'
-                            ? 'rounded-full border-2 border-white bg-white p-1 shadow-md'
+                            ? 'rounded-full border-2 border-white bg-white shadow-md'
                             : logoShape === 'square'
                               ? 'rounded-xl border-2 border-white bg-white p-1 shadow-md'
                               : ''
@@ -2072,7 +2159,7 @@ MANDATORY SPECIFICATIONS:
                             src={formatImageUrl(customLogoUrl, true)}
                             crossOrigin="anonymous"
                             alt="Brand Logo"
-                            className="h-full w-full object-contain pointer-events-none"
+                            className={`h-full w-full pointer-events-none ${logoShape === 'circle' ? 'object-cover' : 'object-contain'}`}
                           />
                           {!isExporting300Dpi && !isPrintingDirect && (
                             <span
@@ -2090,7 +2177,7 @@ MANDATORY SPECIFICATIONS:
                         <div className="flex items-center gap-2.5 min-w-0">
                           {customLogoUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={formatImageUrl(customLogoUrl, true)} crossOrigin="anonymous" alt="" className="h-10 w-10 shrink-0 rounded-xl border border-slate-200 object-contain p-0.5" />
+                            <img src={formatImageUrl(customLogoUrl, true)} crossOrigin="anonymous" alt="" className="h-10 w-10 shrink-0 rounded-full border border-slate-200 object-cover" />
                           ) : (
                             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-base font-black text-white" style={{ background: customAccentColor }}>
                               {(customBizName || 'B').charAt(0)}
