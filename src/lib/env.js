@@ -32,11 +32,20 @@ export const isLocalOrigin = (value) => {
 };
 
 const coolifyOrigin = (() => {
-  const rawUrl = (process.env.COOLIFY_URL || '').split(',')[0].trim();
-  if (rawUrl) return normalizeOriginWithScheme(rawUrl, 'https');
-  const rawFqdn = (process.env.COOLIFY_FQDN || '').split(',')[0].trim();
-  if (rawFqdn) return normalizeOriginWithScheme(rawFqdn, 'https');
-  return '';
+  const candidates = [
+    ...(process.env.COOLIFY_URL || '').split(','),
+    ...(process.env.COOLIFY_FQDN || '').split(','),
+  ]
+    .map((v) => normalizeOriginWithScheme(v, 'https'))
+    .filter(Boolean);
+
+  // Prefer custom HTTPS domain over Coolify's auto-generated *.sslip.io preview URL.
+  return (
+    candidates.find((c) => !c.includes('.sslip.io') && c.startsWith('https://')) ||
+    candidates.find((c) => !c.includes('.sslip.io')) ||
+    candidates[0] ||
+    ''
+  );
 })();
 
 const defaultLocalOrigin = 'http://localhost:5173';
@@ -103,7 +112,7 @@ export function getRequestOrigin(reqOrRequest) {
 /**
  * Resolves the canonical public origin for QR/NFC URLs and uploaded media.
  * Prefers an explicit non-localhost env domain, then the live request's
- * Forwarded/Host headers so production domains never fall back to localhost.
+ * Forwarded/Host headers, and only falls back to Coolify/local defaults.
  */
 export function resolvePublicOrigin(reqOrRequest) {
   const explicit = [
@@ -111,14 +120,16 @@ export function resolvePublicOrigin(reqOrRequest) {
     process.env.APP_URL,
     process.env.NEXT_PUBLIC_APP_URL,
     process.env.CLIENT_URL,
-    coolifyOrigin,
   ]
     .map((candidate) => normalizeOriginWithScheme(candidate, 'https'))
-    .find((candidate) => candidate && !isLocalOrigin(candidate));
+    .find((candidate) => candidate && !isLocalOrigin(candidate) && !candidate.includes('.sslip.io'));
 
   if (explicit) return explicit;
 
   const requestOrigin = normalizeOrigin(getRequestOrigin(reqOrRequest));
+  if (requestOrigin && !isLocalOrigin(requestOrigin)) return requestOrigin;
+
+  if (coolifyOrigin) return coolifyOrigin;
   if (requestOrigin) return requestOrigin;
 
   return normalizeOrigin(ENV.PUBLIC_PROFILE_DOMAIN || ENV.APP_URL || ENV.CLIENT_URL);
