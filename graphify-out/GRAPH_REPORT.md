@@ -1,7 +1,7 @@
 # Graph Report - OutPresence  (2026-11-25)
 
 ## Corpus Check
-- 189 files · ~122,854 words
+- 189 files · ~122,878 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: .woff2 3, (none) 2, .css 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c32e9be3`
+- Built from commit: `c00896d2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -272,16 +272,16 @@ Nodes (23): dynamic, POST, dynamic, POST, dynamic, POST, dynamic, PUT (+15 more)
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `next` connect `next` to `businessService.js`, `lucide-react`, `profileService.js`, `AdminUI.jsx`, `expressBridge.js`, `StudioPage.jsx`, `OnboardingPage.jsx`, `app/page.js`, `AccountsPage.jsx`, `package.json`, `[slug]/page.js`?**
-  _High betweenness centrality (0.280) - this node is a cross-community bridge._
+  _High betweenness centrality (0.295) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `expressRoute()` (e.g. with `7. The Express bridge (important, temporary)` and `8. Endpoint map`) actually correct?**
   _`expressRoute()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `businessService.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06157536985205918 - nodes in this community are weakly interconnected._
 - **Why does `react` connect `lucide-react` to `CreateBusinessModal.jsx`, `AdminUI.jsx`, `StudioPage.jsx`, `PublicProfilePage.jsx`, `OnboardingPage.jsx`, `app/page.js`, `next`, `AccountsPage.jsx`, `package.json`, `SettingsPage.jsx`, `[slug]/page.js`?**
-  _High betweenness centrality (0.081) - this node is a cross-community bridge._
+  _High betweenness centrality (0.065) - this node is a cross-community bridge._
 - **Should `mongoose` be split into smaller, more focused modules?**
   _Cohesion score 0.11076923076923077 - nodes in this community are weakly interconnected._
 - **Why does `lucide-react` connect `lucide-react` to `CreateBusinessModal.jsx`, `AdminUI.jsx`, `StudioPage.jsx`, `PublicProfilePage.jsx`, `OnboardingPage.jsx`, `app/page.js`, `next`, `AccountsPage.jsx`, `package.json`, `SettingsPage.jsx`, `[slug]/page.js`?**
-  _High betweenness centrality (0.065) - this node is a cross-community bridge._
+  _High betweenness centrality (0.055) - this node is a cross-community bridge._
 - **Should `AdminUI.jsx` be split into smaller, more focused modules?**
   _Cohesion score 0.13131313131313133 - nodes in this community are weakly interconnected._

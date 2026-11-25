@@ -62,7 +62,11 @@ function buildGoogleReviewTargets(business, draftGoogleUrl = '') {
     queryText || business?.name || ''
   )}`;
 
-  return { webReviewUrl, iosMapsUniversalUrl, iosMapsAppSchemeUrl };
+  const iosChromeUrl = /^https:\/\//i.test(webReviewUrl)
+    ? webReviewUrl.replace(/^https:\/\//i, 'googlechromes://')
+    : '';
+
+  return { webReviewUrl, iosMapsUniversalUrl, iosMapsAppSchemeUrl, iosChromeUrl };
 }
 
 function copyTextSynchronouslyAndAsync(text) {
@@ -267,8 +271,8 @@ export function ReviewAssistantModal({
     }
   };
 
-  const postToGoogle = async (preferDirectWeb = false) => {
-    const useDirectWeb = preferDirectWeb === true;
+  const postToGoogle = async (targetMode = 'web') => {
+    const modeChoice = typeof targetMode === 'string' ? targetMode : 'web';
     const text = reviewText.trim();
     let clipPromise = Promise.resolve(false);
     if (text) {
@@ -290,11 +294,15 @@ export function ReviewAssistantModal({
     }
 
     if (isIOS) {
-      // Wait briefly so iOS Safari completes clipboard write before navigating.
+      // Wait briefly so iOS Safari completes clipboard write before leaving the page.
       await Promise.race([clipPromise, new Promise((resolve) => setTimeout(resolve, 140))]);
-      window.location.assign(
-        useDirectWeb ? googleTargets.webReviewUrl : googleTargets.iosMapsUniversalUrl
-      );
+      const iosDest =
+        modeChoice === 'maps'
+          ? googleTargets.iosMapsUniversalUrl
+          : modeChoice === 'chrome' && googleTargets.iosChromeUrl
+            ? googleTargets.iosChromeUrl
+            : googleTargets.webReviewUrl;
+      window.location.assign(iosDest);
       return;
     }
 
@@ -460,28 +468,25 @@ export function ReviewAssistantModal({
                 {openedGoogle && (
                   <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
                     <p>
-                      <strong>Review copied!</strong>{' '}
-                      {isIOS
-                        ? 'In Google Maps, tap Reviews → 5★ → long-press Paste & submit.'
-                        : 'Just paste (Ctrl+V / long-press Paste) in Google and submit.'}
+                      <strong>Review copied!</strong> Just paste (long-press Paste / Ctrl+V) in Google and submit.
                     </p>
                     <div className="flex flex-wrap items-center gap-3 pt-0.5 text-[11px] font-semibold">
-                      {isIOS && (
-                        <a
-                          href={googleTargets.iosMapsAppSchemeUrl}
-                          className="inline-flex items-center gap-1 text-emerald-800 underline underline-offset-2"
-                        >
-                          Open Google Maps App <ExternalLink className="h-3 w-3" />
-                        </a>
-                      )}
                       <a
                         href={googleTargets.webReviewUrl}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 text-emerald-800 underline underline-offset-2"
                       >
-                        {isIOS ? 'Open Web Review instead' : 'Open Google link again'} <ExternalLink className="h-3 w-3" />
+                        Open Google link again <ExternalLink className="h-3 w-3" />
                       </a>
+                      {isIOS && (
+                        <a
+                          href={googleTargets.iosMapsUniversalUrl}
+                          className="inline-flex items-center gap-1 text-emerald-800 underline underline-offset-2"
+                        >
+                          Open Google Maps App <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
                     </div>
                   </div>
                 )}
@@ -499,29 +504,37 @@ export function ReviewAssistantModal({
                   </button>
                   <button
                     type="button"
-                    onClick={() => postToGoogle(false)}
+                    onClick={() => postToGoogle('web')}
                     disabled={!reviewText.trim()}
                     className="op-btn touch-manipulation bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
                   >
                     <Star className="h-4 w-4 fill-amber-300 text-amber-300" />
-                    {isIOS ? 'Copy & Open Google Maps' : 'Copy & Post on Google'}
+                    Copy & Post on Google
                     <ExternalLink className="h-3.5 w-3.5" />
                   </button>
                 </div>
 
                 {isIOS && (
-                  <div className="space-y-1.5 rounded-xl border border-ink-100 bg-ink-50/70 px-3 py-2 text-center">
-                    <p className="text-[11px] text-ink-600">
-                      Google Maps avoids Safari login: tap <strong>Reviews</strong> → <strong>5★</strong> → <strong>Paste</strong>.
-                    </p>
+                  <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-xl border border-ink-100 bg-ink-50/70 px-3 py-2 text-[11px] text-ink-600">
+                    <span>Not signed in on Safari?</span>
                     <button
                       type="button"
-                      onClick={() => postToGoogle(true)}
+                      onClick={() => postToGoogle('maps')}
                       disabled={!reviewText.trim()}
-                      className="touch-manipulation text-[11px] font-semibold text-brand-700 underline underline-offset-2 disabled:opacity-60"
+                      className="touch-manipulation font-semibold text-brand-700 underline underline-offset-2 disabled:opacity-60"
                     >
-                      Already signed in on Safari? Open direct 5★ review box →
+                      Open Google Maps App →
                     </button>
+                    {googleTargets.iosChromeUrl && (
+                      <button
+                        type="button"
+                        onClick={() => postToGoogle('chrome')}
+                        disabled={!reviewText.trim()}
+                        className="touch-manipulation font-semibold text-ink-700 underline underline-offset-2 disabled:opacity-60"
+                      >
+                        Open in Chrome →
+                      </button>
+                    )}
                   </div>
                 )}
 
