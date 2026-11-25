@@ -135,14 +135,20 @@ export async function getAiSettings(req, res, next) {
   try {
     const config = await getAiConfig();
     const maskKeysArray = (keys = []) => keys.map(maskKey);
+    const imageOrder = config.imageProviderPriority || ['gemini', 'openai', 'zlm', 'grok'];
+    const effectiveImagePrimary =
+      imageOrder.find((p) => config.providers?.[p]?.enabledForImages && config.providers?.[p]?.apiKeys?.length > 0) ||
+      imageOrder.find((p) => config.providers?.[p]?.enabledForImages) ||
+      config.imagePrimaryProvider ||
+      'openai';
 
     res.json({
       success: true,
       data: {
         reviewPrimaryProvider: config.reviewPrimaryProvider || 'zlm',
-        imagePrimaryProvider: config.imagePrimaryProvider || 'gemini',
+        imagePrimaryProvider: effectiveImagePrimary,
         reviewProviderPriority: config.reviewProviderPriority || ['zlm', 'openai', 'gemini', 'grok'],
-        imageProviderPriority: config.imageProviderPriority || ['gemini', 'openai', 'zlm', 'grok'],
+        imageProviderPriority: imageOrder,
         imageModel: config.imageModel || 'imagen-3.0-generate-002',
         defaultAspectRatio: config.defaultAspectRatio || '2:3',
         providers: {
@@ -189,7 +195,7 @@ export async function getAiSettings(req, res, next) {
           },
         },
         // Legacy compatibility
-        activeProvider: config.imagePrimaryProvider || 'gemini',
+        activeProvider: effectiveImagePrimary,
         geminiApiKeyMasked: maskKey(config.providers.gemini.apiKeys[0]),
         openaiApiKeyMasked: maskKey(config.providers.openai.apiKeys[0]),
         grokApiKeyMasked: maskKey(config.providers.grok.apiKeys[0]),
@@ -595,7 +601,7 @@ export async function generateStandImage(req, res, next) {
     const selectedVar = categoryList[Math.abs(parseInt(variationIndex, 10) || 0) % categoryList.length];
 
     const setting = await SystemSetting.findOne({ key: 'ai_providers' });
-    const config = setting?.value || {};
+    const rawConfig = setting?.value || {};
 
     // Auto-save API key if provided in request body (strictly sanitized)
     const { apiKey, provider, requireApiKey = false, format = 'stand_4x6', model: requestedModel } = req.body;
@@ -610,37 +616,64 @@ export async function generateStandImage(req, res, next) {
       if (detectedProvider === 'openai') {
         sett.value.openaiApiKey = cleanReqKey;
         if (!sett.value.providers.openai) sett.value.providers.openai = {};
+        sett.value.providers.openai.enabledForImages = true;
         if (!Array.isArray(sett.value.providers.openai.apiKeys)) sett.value.providers.openai.apiKeys = [];
         if (!sett.value.providers.openai.apiKeys.includes(cleanReqKey)) {
           sett.value.providers.openai.apiKeys.unshift(cleanReqKey);
         }
         sett.value.activeProvider = 'openai';
-        if (requestedModel) sett.value.openaiModel = requestedModel;
+        sett.value.imagePrimaryProvider = 'openai';
+        if (requestedModel) sett.value.providers.openai.imageModel = requestedModel;
       } else {
         sett.value.geminiApiKey = cleanReqKey;
         if (!sett.value.providers.gemini) sett.value.providers.gemini = {};
+        sett.value.providers.gemini.enabledForImages = true;
         if (!Array.isArray(sett.value.providers.gemini.apiKeys)) sett.value.providers.gemini.apiKeys = [];
         if (!sett.value.providers.gemini.apiKeys.includes(cleanReqKey)) {
           sett.value.providers.gemini.apiKeys.unshift(cleanReqKey);
         }
         sett.value.activeProvider = 'gemini';
+        sett.value.imagePrimaryProvider = 'gemini';
       }
       sett.markModified('value');
       await sett.save();
-      config.openaiApiKey = sett.value.openaiApiKey;
-      config.geminiApiKey = sett.value.geminiApiKey;
-      config.activeProvider = sett.value.activeProvider;
-      if (!config.providers) config.providers = sett.value.providers;
-      if (sett.value.openaiModel) config.openaiModel = sett.value.openaiModel;
+      invalidateAiConfigCache();
     }
 
+    const aiConfig = await getAiConfig();
+    const config = { ...rawConfig, ...aiConfig };
     const isHorizontal = format === 'pvc_card' || format === 'cr80_card' || format === 'horizontal';
-    const hasOpenAiPool = Boolean(
-      (cleanReqKey && cleanReqKey.startsWith('sk-')) ||
-      (config.openaiApiKey && config.openaiApiKey.startsWith('sk-')) ||
-      (Array.isArray(config.providers?.openai?.apiKeys) && config.providers.openai.apiKeys.length > 0)
+
+    // Respect the Images Queue waterfall and each provider's `enabledForImages` toggle.
+    // Disabled providers (e.g., Gemini Artwork OFF) are strictly skipped unless a one-off key was pasted.
+    const supportedImageProviders = ['openai', 'gemini'];
+    const baseQueue = (aiConfig.imageProviderPriority || ['openai', 'gemini']).filter((p) =>
+      supportedImageProviders.includes(p)
     );
-    const effectiveProvider = provider || config.activeProvider || (hasOpenAiPool ? 'openai' : 'gemini');
+    for (const p of supportedImageProviders) {
+      if (!baseQueue.includes(p)) baseQueue.push(p);
+    }
+
+    let providerQueue = baseQueue.filter((p) => aiConfig.providers?.[p]?.enabledForImages === true);
+
+    if (cleanReqKey) {
+      const keyProvider = provider || (cleanReqKey.startsWith('sk-') ? 'openai' : 'gemini');
+      if (supportedImageProviders.includes(keyProvider)) {
+        providerQueue = [keyProvider, ...providerQueue.filter((p) => p !== keyProvider)];
+      }
+    } else if (provider && supportedImageProviders.includes(provider) && aiConfig.providers?.[provider]?.enabledForImages === true) {
+      providerQueue = [provider, ...providerQueue.filter((p) => p !== provider)];
+    }
+
+    if (providerQueue.length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          message:
+            'No AI provider is enabled for Artwork / Image generation. Enable OpenAI or Google Gemini Artwork in Admin Settings -> AI Providers.',
+        },
+      });
+    }
 
     let generatedImageUrl = '';
     let isSample = false;
@@ -660,272 +693,283 @@ export async function generateStandImage(req, res, next) {
 
     if (!finalPrompt) {
       finalPrompt = isHorizontal
-        ? `Direct-to-print 2D graphic design artwork for a physical CR80 PVC Card (85.6 Ã— 53.98 mm, landscape). MANDATORY RULES: Full balanced composition filling the entire card with ZERO empty dead white space. Professional accurate vector contact icons (official Google 'G' emblem inside QR code center, accurate location pin, telephone handset icon, clock, WhatsApp green pill, and Instagram gradient pill. Clean vector icons only, NO smartphones, NO hands, NO NFC symbols). Pure crisp white background, completely flat 2D print layout ready for direct PVC card printing. NO 3D mockup, NO wooden table, NO desk, NO angled counter, NO depth of field, NO plastic card reflection. Features official Google Reviews branding with 5 gold stars, bold modern typography for "${business.name}" (${business.category}), designated square QR code placement zone (completely solid clean blank white surface inside), blank circular logo placeholder frame with empty white interior (NO icons, NO letters inside the logo circle so brand logo can be overlaid digitally), contact details. Both logo circle and QR square must remain completely empty blank white spaces for digital overlay. Vector precision, clean flat front view, 300 DPI print-ready.${strictNegative}`
-        : `Direct-to-print 2D graphic design artwork for a physical 4Ã—6 inch vertical stand insert (101.6 Ã— 152.4 mm, 2:3 ratio). MANDATORY RULES: Full harmonious composition evenly filling the entire vertical card height with ZERO empty dead white space. Professional accurate vector contact icons (official Google 'G' emblem in QR center, verified location pin, telephone handset icon, clock dial, WhatsApp icon, Instagram icon, and fresh green botanical leaf corners. Clean vector icons only, NO smartphones, NO hands, NO NFC symbols). Pure crisp white background, completely flat 2D print layout ready for direct printing. NO 3D mockup, NO wooden table, NO counter, NO desk, NO acrylic stand display, NO room shadows. Features official Google Reviews branding with "REVIEW US ON Google", 5 gold stars, bold modern typography for "${business.name}" (${business.category}), large culinary/business showcase atmosphere photo on LEFT side, designated scannable QR code zone on RIGHT side in a dedicated solid clean blank white rectangle container with ZERO overlap over food, blank circular logo badge frame with hollow empty white interior (NO fake symbols, NO drawings, NO letters inside circle for digital logo overlay). BOTH the circular logo frame and QR zone must remain completely empty blank white spaces for digital overlay. Completely flat front-facing 2D print artwork, 300 DPI print-ready.${strictNegative}`;
+        ? `Direct-to-print 2D graphic design artwork for a physical CR80 PVC Card (85.6 × 53.98 mm, landscape). MANDATORY RULES: Full balanced composition filling the entire card with ZERO empty dead white space. Professional accurate vector contact icons (official Google 'G' emblem inside QR code center, accurate location pin, telephone handset icon, clock, WhatsApp green pill, and Instagram gradient pill. Clean vector icons only, NO smartphones, NO hands, NO NFC symbols). Pure crisp white background, completely flat 2D print layout ready for direct PVC card printing. NO 3D mockup, NO wooden table, NO desk, NO angled counter, NO depth of field, NO plastic card reflection. Features official Google Reviews branding with 5 gold stars, bold modern typography for "${business.name}" (${business.category}), designated square QR code placement zone (completely solid clean blank white surface inside), blank circular logo placeholder frame with empty white interior (NO icons, NO letters inside the logo circle so brand logo can be overlaid digitally), contact details. Both logo circle and QR square must remain completely empty blank white spaces for digital overlay. Vector precision, clean flat front view, 300 DPI print-ready.${strictNegative}`
+        : `Direct-to-print 2D graphic design artwork for a physical 4×6 inch vertical stand insert (101.6 × 152.4 mm, 2:3 ratio). MANDATORY RULES: Full harmonious composition evenly filling the entire vertical card height with ZERO empty dead white space. Professional accurate vector contact icons (official Google 'G' emblem in QR center, verified location pin, telephone handset icon, clock dial, WhatsApp icon, Instagram icon, and fresh green botanical leaf corners. Clean vector icons only, NO smartphones, NO hands, NO NFC symbols). Pure crisp white background, completely flat 2D print layout ready for direct printing. NO 3D mockup, NO wooden table, NO counter, NO desk, NO acrylic stand display, NO room shadows. Features official Google Reviews branding with "REVIEW US ON Google", 5 gold stars, bold modern typography for "${business.name}" (${business.category}), large culinary/business showcase atmosphere photo on LEFT side, designated scannable QR code zone on RIGHT side in a dedicated solid clean blank white rectangle container with ZERO overlap over food, blank circular logo badge frame with hollow empty white interior (NO fake symbols, NO drawings, NO letters inside circle for digital logo overlay). BOTH the circular logo frame and QR zone must remain completely empty blank white spaces for digital overlay. Completely flat front-facing 2D print artwork, 300 DPI print-ready.${strictNegative}`;
     } else if (!finalPrompt.toLowerCase().includes('strictly do not draw any qr codes')) {
       finalPrompt += strictNegative;
     }
 
-    // 1. Try OpenAI / Modern Image Generation Models (gpt-image-2.5-sunburst, gpt-image-2.5-flare, gpt-image-1-mini, dall-e-3)
-    if (effectiveProvider === 'openai') {
-      const candidateKeys = [
-        cleanReqKey,
-        ...(Array.isArray(config.providers?.openai?.apiKeys) ? config.providers.openai.apiKeys : []),
-        config.openaiApiKey,
-        ENV.OPENAI_API_KEY,
-      ]
-        .map((k) => sanitizeApiKey(k))
-        .filter((k) => k && k.length > 5);
+    const isOpenAiImageModel = (m = '') => /^(gpt-image|dall-e)/i.test(String(m || '').trim());
+    const providerErrors = [];
 
-      const uniqueKeys = [...new Set(candidateKeys)];
+    for (const activeImgProvider of providerQueue) {
+      if (generatedImageUrl) break;
 
-      if (uniqueKeys.length === 0) {
-        return res.status(400).json({
-          success: false,
-          error: { message: 'OpenAI API key is not configured. Please enter your OpenAI API key in the settings above.' },
-        });
-      }
+      if (activeImgProvider === 'openai') {
+        const candidateKeys = [
+          cleanReqKey && cleanReqKey.startsWith('sk-') ? cleanReqKey : '',
+          ...(Array.isArray(aiConfig.providers?.openai?.apiKeys) ? aiConfig.providers.openai.apiKeys : []),
+          rawConfig.openaiApiKey,
+          ENV.OPENAI_API_KEY,
+        ]
+          .map((k) => sanitizeApiKey(k))
+          .filter((k) => k && k.length > 5);
 
-      const chosenModel = requestedModel || config.openaiModel || 'gpt-image-2.5-sunburst';
-      const endpoint = config.openaiBaseUrl || 'https://api.openai.com/v1/images/generations';
-
-      const getQualityForModel = (modelName) => {
-        const m = (modelName || '').toLowerCase();
-        if (m.startsWith('gpt-image')) {
-          if (m.includes('mini')) return 'auto';
-          return 'high';
+        const uniqueKeys = [...new Set(candidateKeys)];
+        if (uniqueKeys.length === 0) {
+          providerErrors.push('OpenAI API key is not configured.');
+          continue;
         }
-        if (m.includes('dall-e-3')) return 'standard';
-        return undefined; // dall-e-2 does not take quality
-      };
 
-      const getSizeForModel = (modelName, isHorizontalLayout) => {
-        const m = (modelName || '').toLowerCase();
-        if (m.startsWith('gpt-image')) {
-          return isHorizontalLayout ? '1536x1024' : '1024x1536';
-        }
-        if (m === 'dall-e-2') {
-          return '1024x1024';
-        }
-        return isHorizontalLayout ? '1792x1024' : '1024x1792';
-      };
+        const configuredOpenAiModel = aiConfig.providers?.openai?.imageModel || rawConfig.openaiModel;
+        const chosenModel = isOpenAiImageModel(requestedModel)
+          ? requestedModel.trim()
+          : isOpenAiImageModel(configuredOpenAiModel)
+            ? configuredOpenAiModel.trim()
+            : 'gpt-image-1';
 
-      const extractImageUrl = (item) => {
-        if (!item) return '';
-        if (item.url) return item.url;
-        if (item.b64_json) return `data:image/png;base64,${item.b64_json}`;
-        return '';
-      };
+        const rawBase = (aiConfig.providers?.openai?.baseUrl || rawConfig.openaiBaseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
+        const endpoint = rawBase.endsWith('/images/generations') ? rawBase : `${rawBase}/images/generations`;
 
-      for (let kIdx = 0; kIdx < uniqueKeys.length; kIdx++) {
-        const currentKey = uniqueKeys[kIdx];
-        try {
-          const modelQuality = getQualityForModel(chosenModel);
-          const reqPayload = {
-            model: chosenModel,
-            prompt: finalPrompt,
-            n: 1,
-            size: getSizeForModel(chosenModel, isHorizontal),
-            ...(modelQuality ? { quality: modelQuality } : {}),
-          };
-
-          const response = await fetch(endpoint, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${currentKey}`,
-            },
-            body: JSON.stringify(reqPayload),
-          });
-
-          const data = await response.json();
-          if (data.error) {
-            const rawError = data.error.message || 'Image generation failed';
-            console.warn(`OpenAI key #${kIdx + 1} (${chosenModel}) error:`, rawError);
-
-            // If auth/key invalid or quota exceeded and another key is available, cascade to next key
-            const isAuthOrQuotaError =
-              rawError.includes('Incorrect API key') ||
-              rawError.includes('invalid_api_key') ||
-              rawError.includes('quota') ||
-              rawError.includes('insufficient_quota') ||
-              response.status === 401 ||
-              response.status === 429;
-
-            if (isAuthOrQuotaError && kIdx < uniqueKeys.length - 1) {
-              console.log(`OpenAI key #${kIdx + 1} rejected. Cascading to next candidate key in pool...`);
-              continue;
-            }
-
-            // Fallback sequence if requested model is not enabled on this specific project/key
-            const fallbackCandidates = [
-              'gpt-image-2.5-sunburst',
-              'gpt-image-2.5-flare',
-              'gpt-image-1-mini',
-              'gpt-image-2',
-              'dall-e-3',
-              'dall-e-2',
-            ].filter((m) => m !== chosenModel);
-
-            let fallbackSuccess = false;
-            if (
-              rawError.includes('does not exist') ||
-              rawError.includes('not found') ||
-              rawError.includes('model') ||
-              rawError.includes('access') ||
-              rawError.includes('Invalid value') ||
-              rawError.includes('Invalid size')
-            ) {
-              for (const fbModel of fallbackCandidates) {
-                try {
-                  console.log(`Attempting automatic fallback to ${fbModel}...`);
-                  const isDalle2 = fbModel === 'dall-e-2';
-                  const fbQuality = getQualityForModel(fbModel);
-                  const fbResponse = await fetch(endpoint, {
-                    method: 'POST',
-                    headers: {
-                      'Content-Type': 'application/json',
-                      Authorization: `Bearer ${currentKey}`,
-                    },
-                    body: JSON.stringify({
-                      model: fbModel,
-                      prompt: isDalle2 ? finalPrompt.substring(0, 950) : finalPrompt,
-                      n: 1,
-                      size: getSizeForModel(fbModel, isHorizontal),
-                      ...(fbQuality ? { quality: fbQuality } : {}),
-                    }),
-                  });
-                  const fbData = await fbResponse.json();
-                  const fbImgUrl = extractImageUrl(fbData.data?.[0]);
-                  if (fbImgUrl) {
-                    generatedImageUrl = fbImgUrl;
-                    isSample = false;
-                    providerUsed = `OpenAI (${fbModel})`;
-                    errorMessage = '';
-                    fallbackSuccess = true;
-                    // Auto-heal active key in DB if this key succeeded
-                    SystemSetting.updateOne(
-                      { key: 'ai_providers' },
-                      { $set: { 'value.openaiApiKey': currentKey } }
-                    ).catch(() => { });
-                    break;
-                  }
-                } catch (e) {
-                  // Continue to next candidate
-                }
-              }
-            }
-
-            if (fallbackSuccess) break;
-
-            if (kIdx < uniqueKeys.length - 1) {
-              console.log(`Attempting next key in pool after model error...`);
-              continue;
-            }
-
-            errorMessage = `OpenAI Error (${chosenModel}): ${rawError}`;
-          } else {
-            const mainImgUrl = extractImageUrl(data.data?.[0]);
-            if (mainImgUrl) {
-              generatedImageUrl = mainImgUrl;
-              isSample = false;
-              providerUsed = `OpenAI (${chosenModel})`;
-              errorMessage = '';
-              // Auto-heal active key in DB
-              SystemSetting.updateOne(
-                { key: 'ai_providers' },
-                { $set: { 'value.openaiApiKey': currentKey } }
-              ).catch(() => { });
-              break;
-            } else {
-              errorMessage = `OpenAI Error: No image returned by ${chosenModel}.`;
-            }
+        const getQualityForModel = (modelName) => {
+          const m = (modelName || '').toLowerCase();
+          if (m.startsWith('gpt-image')) {
+            if (m.includes('mini')) return 'auto';
+            return 'high';
           }
-        } catch (err) {
-          console.warn(`OpenAI key #${kIdx + 1} exception:`, err.message);
-          if (kIdx < uniqueKeys.length - 1) continue;
-          errorMessage = `OpenAI Request Error: ${err.message}`;
-        }
-      }
-    } else {
-      // 2. Google Gemini Flash Image (Modern generateContent API)
-      const candidateGeminiKeys = [
-        cleanReqKey && !cleanReqKey.startsWith('sk-') ? cleanReqKey : '',
-        ...(Array.isArray(config.providers?.gemini?.apiKeys) ? config.providers.gemini.apiKeys : []),
-        config.geminiApiKey,
-        ENV.GEMINI_API_KEY,
-      ]
-        .map((k) => sanitizeApiKey(k))
-        .filter((k) => k && k.length > 5);
+          if (m.includes('dall-e-3')) return 'standard';
+          return undefined;
+        };
 
-      const uniqueGeminiKeys = [...new Set(candidateGeminiKeys)];
+        const getSizeForModel = (modelName, isHorizontalLayout) => {
+          const m = (modelName || '').toLowerCase();
+          if (m.startsWith('gpt-image')) {
+            return isHorizontalLayout ? '1536x1024' : '1024x1536';
+          }
+          if (m === 'dall-e-2') {
+            return '1024x1024';
+          }
+          return isHorizontalLayout ? '1792x1024' : '1024x1792';
+        };
 
-      if (uniqueGeminiKeys.length === 0) {
-        return res.status(400).json({
-          success: false,
-          error: { message: 'Google Gemini API key is not configured. Please enter your Gemini API key in the settings.' },
-        });
-      }
+        const extractImageUrl = (item) => {
+          if (!item) return '';
+          if (item.url) return item.url;
+          if (item.b64_json) return `data:image/png;base64,${item.b64_json}`;
+          return '';
+        };
 
-      const geminiImageModels = ['gemini-2.5-flash-image', 'gemini-3.1-flash-image'];
-
-      for (let kIdx = 0; kIdx < uniqueGeminiKeys.length; kIdx++) {
-        const currentGeminiKey = uniqueGeminiKeys[kIdx];
-        for (const gModel of geminiImageModels) {
+        for (let kIdx = 0; kIdx < uniqueKeys.length; kIdx++) {
+          const currentKey = uniqueKeys[kIdx];
           try {
-            const response = await fetch(
-              `https://generativelanguage.googleapis.com/v1beta/models/${gModel}:generateContent?key=${currentGeminiKey}`,
-              {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  contents: [
-                    {
-                      parts: [{ text: `Generate a high quality commercial photograph: ${finalPrompt}` }],
-                    },
-                  ],
-                }),
-              }
-            );
+            const modelQuality = getQualityForModel(chosenModel);
+            const reqPayload = {
+              model: chosenModel,
+              prompt: finalPrompt,
+              n: 1,
+              size: getSizeForModel(chosenModel, isHorizontal),
+              ...(modelQuality ? { quality: modelQuality } : {}),
+            };
+
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${currentKey}`,
+              },
+              body: JSON.stringify(reqPayload),
+            });
 
             const data = await response.json();
-            if (data.candidates && data.candidates[0]?.content?.parts) {
-              for (const part of data.candidates[0].content.parts) {
-                if (part.inlineData?.data) {
-                  generatedImageUrl = `data:${part.inlineData.mimeType || 'image/jpeg'};base64,${part.inlineData.data}`;
-                  isSample = false;
-                  providerUsed = `Google ${gModel}`;
-                  errorMessage = '';
-                  break;
+            if (data.error) {
+              const rawError = data.error.message || 'Image generation failed';
+              console.warn(`OpenAI key #${kIdx + 1} (${chosenModel}) error:`, rawError);
+
+              const isAuthOrQuotaError =
+                rawError.includes('Incorrect API key') ||
+                rawError.includes('invalid_api_key') ||
+                rawError.includes('quota') ||
+                rawError.includes('insufficient_quota') ||
+                response.status === 401 ||
+                response.status === 429;
+
+              if (isAuthOrQuotaError && kIdx < uniqueKeys.length - 1) {
+                continue;
+              }
+
+              const fallbackCandidates = [
+                'gpt-image-1',
+                'gpt-image-1-mini',
+                'dall-e-3',
+                'gpt-image-1.5',
+                'dall-e-2',
+              ].filter((m) => m !== chosenModel);
+
+              let fallbackSuccess = false;
+              if (
+                rawError.includes('does not exist') ||
+                rawError.includes('not found') ||
+                rawError.includes('model') ||
+                rawError.includes('access') ||
+                rawError.includes('Invalid value') ||
+                rawError.includes('Invalid size') ||
+                rawError.includes('organization must be verified')
+              ) {
+                for (const fbModel of fallbackCandidates) {
+                  try {
+                    const isDalle2 = fbModel === 'dall-e-2';
+                    const fbQuality = getQualityForModel(fbModel);
+                    const fbResponse = await fetch(endpoint, {
+                      method: 'POST',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${currentKey}`,
+                      },
+                      body: JSON.stringify({
+                        model: fbModel,
+                        prompt: isDalle2 ? finalPrompt.substring(0, 950) : finalPrompt,
+                        n: 1,
+                        size: getSizeForModel(fbModel, isHorizontal),
+                        ...(fbQuality ? { quality: fbQuality } : {}),
+                      }),
+                    });
+                    const fbData = await fbResponse.json();
+                    const fbImgUrl = extractImageUrl(fbData.data?.[0]);
+                    if (fbImgUrl) {
+                      generatedImageUrl = fbImgUrl;
+                      isSample = false;
+                      providerUsed = `OpenAI (${fbModel})`;
+                      errorMessage = '';
+                      fallbackSuccess = true;
+                      SystemSetting.updateOne(
+                        { key: 'ai_providers' },
+                        { $set: { 'value.openaiApiKey': currentKey, 'value.providers.openai.imageModel': fbModel } }
+                      ).catch(() => {});
+                      invalidateAiConfigCache();
+                      break;
+                    }
+                  } catch {
+                    // Continue to next candidate
+                  }
                 }
               }
-              if (generatedImageUrl) break;
-            } else if (data.error) {
-              const rawMsg = data.error.message || '';
-              console.warn(`Gemini key #${kIdx + 1} (${gModel}) notice:`, rawMsg);
-              if (rawMsg.includes('quota') || rawMsg.includes('limit: 0') || rawMsg.includes('free_tier')) {
-                errorMessage = 'Google Gemini Notice: Free tier has 0 quota for image models (requires Pay-as-you-go billing enabled in Google Cloud Console / AI Studio).';
+
+              if (fallbackSuccess) break;
+              if (kIdx < uniqueKeys.length - 1) continue;
+
+              const msg = `OpenAI Error (${chosenModel}): ${rawError}`;
+              errorMessage = msg;
+              providerErrors.push(msg);
+            } else {
+              const mainImgUrl = extractImageUrl(data.data?.[0]);
+              if (mainImgUrl) {
+                generatedImageUrl = mainImgUrl;
+                isSample = false;
+                providerUsed = `OpenAI (${chosenModel})`;
+                errorMessage = '';
+                SystemSetting.updateOne(
+                  { key: 'ai_providers' },
+                  { $set: { 'value.openaiApiKey': currentKey } }
+                ).catch(() => {});
+                break;
               } else {
-                errorMessage = `Google Gemini Error: ${rawMsg}`;
+                const msg = `OpenAI Error: No image returned by ${chosenModel}.`;
+                errorMessage = msg;
+                providerErrors.push(msg);
               }
             }
-          } catch (gErr) {
-            console.warn(`Gemini key #${kIdx + 1} (${gModel}) exception:`, gErr.message);
+          } catch (err) {
+            console.warn(`OpenAI key #${kIdx + 1} exception:`, err.message);
+            if (kIdx < uniqueKeys.length - 1) continue;
+            const msg = `OpenAI Request Error: ${err.message}`;
+            errorMessage = msg;
+            providerErrors.push(msg);
           }
         }
-        if (generatedImageUrl) break;
+      } else if (activeImgProvider === 'gemini') {
+        const candidateGeminiKeys = [
+          cleanReqKey && !cleanReqKey.startsWith('sk-') ? cleanReqKey : '',
+          ...(Array.isArray(aiConfig.providers?.gemini?.apiKeys) ? aiConfig.providers.gemini.apiKeys : []),
+          rawConfig.geminiApiKey,
+          ENV.GEMINI_API_KEY,
+        ]
+          .map((k) => sanitizeApiKey(k))
+          .filter((k) => k && k.length > 5);
+
+        const uniqueGeminiKeys = [...new Set(candidateGeminiKeys)];
+        if (uniqueGeminiKeys.length === 0) {
+          providerErrors.push('Google Gemini API key is not configured.');
+          continue;
+        }
+
+        const configuredGeminiModel = aiConfig.providers?.gemini?.imageModel || '';
+        const geminiImageModels = [
+          ...(configuredGeminiModel && configuredGeminiModel.startsWith('gemini-') ? [configuredGeminiModel] : []),
+          'gemini-2.5-flash-image',
+          'gemini-3.1-flash-image',
+        ].filter((m, idx, arr) => arr.indexOf(m) === idx);
+
+        for (let kIdx = 0; kIdx < uniqueGeminiKeys.length; kIdx++) {
+          const currentGeminiKey = uniqueGeminiKeys[kIdx];
+          for (const gModel of geminiImageModels) {
+            try {
+              const response = await fetch(
+                `https://generativelanguage.googleapis.com/v1beta/models/${gModel}:generateContent?key=${currentGeminiKey}`,
+                {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({
+                    contents: [
+                      {
+                        parts: [{ text: `Generate a high quality commercial photograph: ${finalPrompt}` }],
+                      },
+                    ],
+                  }),
+                }
+              );
+
+              const data = await response.json();
+              if (data.candidates && data.candidates[0]?.content?.parts) {
+                for (const part of data.candidates[0].content.parts) {
+                  if (part.inlineData?.data) {
+                    generatedImageUrl = `data:${part.inlineData.mimeType || 'image/jpeg'};base64,${part.inlineData.data}`;
+                    isSample = false;
+                    providerUsed = `Google ${gModel}`;
+                    errorMessage = '';
+                    break;
+                  }
+                }
+                if (generatedImageUrl) break;
+              } else if (data.error) {
+                const rawMsg = data.error.message || '';
+                console.warn(`Gemini key #${kIdx + 1} (${gModel}) notice:`, rawMsg);
+                if (rawMsg.includes('quota') || rawMsg.includes('limit: 0') || rawMsg.includes('free_tier')) {
+                  errorMessage = 'Google Gemini Notice: Free tier has 0 quota for image models (requires Pay-as-you-go billing enabled in Google Cloud Console / AI Studio).';
+                } else {
+                  errorMessage = `Google Gemini Error: ${rawMsg}`;
+                }
+              }
+            } catch (gErr) {
+              console.warn(`Gemini key #${kIdx + 1} (${gModel}) exception:`, gErr.message);
+            }
+          }
+          if (generatedImageUrl) break;
+        }
+        if (!generatedImageUrl && errorMessage) {
+          providerErrors.push(errorMessage);
+        }
       }
     }
 
-    // 3. If generation failed or API key not configured, return clear error (NO unsplash fallback)
+    // If generation failed across all enabled image providers, return clear error
     if (!generatedImageUrl) {
-      if (!errorMessage && !config.openaiApiKey && !config.geminiApiKey) {
-        errorMessage = 'No AI API Key configured. Please enter your OpenAI or Gemini API key in the studio settings to generate live artworks, or copy the master prompt into ChatGPT / Midjourney.';
-      }
+      const combinedError = providerErrors[0] || errorMessage;
       return res.status(400).json({
         success: false,
         error: {
-          message: errorMessage || 'Image generation could not be completed. Please check your AI API key balance/quota.',
+          message:
+            combinedError ||
+            'Image generation could not be completed. Please verify your enabled image provider key and model in Admin Settings -> AI Providers.',
         },
       });
     }

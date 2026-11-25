@@ -216,8 +216,18 @@ MANDATORY SPECIFICATIONS:
         const d = res?.data;
         if (d) {
           setHasConfiguredKey(Boolean(d.hasOpenAiKey || d.hasGeminiKey));
-          setActiveProvider(d.imagePrimaryProvider || d.activeProvider || 'openai');
-          if (d.imageModel) setSelectedModel(d.imageModel);
+          const order = Array.isArray(d.imageProviderPriority) ? d.imageProviderPriority : ['openai', 'gemini'];
+          const enabledProvider =
+            order.find((p) => d.providers?.[p]?.enabledForImages && (d.providers?.[p]?.keysCount || 0) > 0) ||
+            order.find((p) => d.providers?.[p]?.enabledForImages) ||
+            d.imagePrimaryProvider ||
+            d.activeProvider ||
+            'openai';
+          setActiveProvider(enabledProvider);
+          const providerModel = d.providers?.[enabledProvider]?.imageModel;
+          if (providerModel) setSelectedModel(providerModel);
+          else if (enabledProvider === 'openai') setSelectedModel('gpt-image-1');
+          else if (d.imageModel) setSelectedModel(d.imageModel);
         }
       })
       .catch(() => { });
@@ -721,13 +731,14 @@ MANDATORY SPECIFICATIONS:
     setVariationIndex(nextIdx);
 
     try {
+      const cleanManualKey = apiKeyInput.replace(/[\r\n\s"'`]/g, '').trim();
       const payload = await api.rawPost('/api/admin/generate-stand-image', {
         businessId: selectedBusinessId,
         customPrompt: customAiPrompt,
         variationIndex: nextIdx,
         format: preset === 'pvc_card' ? 'pvc_card' : 'stand_4x6',
-        apiKey: apiKeyInput.replace(/[\r\n\s"'`]/g, '').trim() || undefined,
-        provider: activeProvider,
+        apiKey: cleanManualKey || undefined,
+        provider: cleanManualKey ? activeProvider : undefined,
         model: selectedModel,
       });
       const data = payload?.data;

@@ -40,7 +40,7 @@ export const DEFAULT_AI_CONFIG = {
       apiKeys: [],
       baseUrl: 'https://api.openai.com/v1',
       model: 'gpt-4o-mini',
-      imageModel: 'gpt-image-2.5-sunburst',
+      imageModel: 'gpt-image-1',
     },
     gemini: {
       name: 'Google Gemini',
@@ -157,7 +157,7 @@ export async function getAiConfig() {
           apiKeys: parseKeys(raw.providers?.openai?.apiKeys || raw.openaiApiKey || (ENV.OPENAI_API_KEY ? [ENV.OPENAI_API_KEY] : [])),
           baseUrl: (raw.providers?.openai?.baseUrl || raw.openaiBaseUrl || 'https://api.openai.com/v1').trim(),
           model: (raw.providers?.openai?.model || raw.openaiModel || 'gpt-4o-mini').trim(),
-          imageModel: (raw.providers?.openai?.imageModel || 'gpt-image-2.5-sunburst').trim(),
+          imageModel: (raw.providers?.openai?.imageModel || 'gpt-image-1').trim(),
         },
         gemini: {
           name: 'Google Gemini',
