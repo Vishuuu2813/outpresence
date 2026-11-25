@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Star } from "lucide-react";
-import { ENV } from "@/lib/env.js";
+import { resolvePublicOrigin } from "@/lib/env.js";
 import { ArrowButton } from "@/components/landing/ArrowButton.jsx";
 import { BentoRevealGrid, LandingHeader, ManifestoReveal, StackingCards } from "@/components/landing/LandingInteractive.jsx";
 import { StoryOwnerPanel, StoryPagePanel, StoryReviewPanel } from "@/components/landing/StoryCardScenes.jsx";
@@ -15,22 +15,43 @@ import "./landing.css";
 
 export const metadata = {
   title: {
-    absolute: "OutPresence — Google review software for local businesses",
+    absolute: "OutPresence - AI Google Review Software, QR Stands & NFC Cards",
   },
-  description: "Turn a counter visit into a Google review. OutPresence gives local businesses a live business page, review help, printed QR stands, and tap cards.",
+  description:
+    "Get more 5-star Google reviews from every visit. OutPresence combines custom QR stands, NFC tap cards, AI review drafting, and live local business pages.",
+  keywords: [
+    "OutPresence",
+    "Google review software",
+    "AI Google review assistant",
+    "QR review stand",
+    "NFC Google review card",
+    "local SEO software",
+    "Google Business Profile reviews",
+    "reputation management for local businesses",
+  ],
   alternates: { canonical: "/" },
   openGraph: {
     type: "website",
+    locale: "en_US",
     url: "/",
     siteName: "OutPresence",
-    title: "OutPresence — Google review software for local businesses",
-    description: "A stand or tap card opens your business page. Customers copy a short review and post it to Google.",
-    images: [{ url: "/icons/og-logo.png", width: 1200, height: 630, alt: "OutPresence" }],
+    title: "OutPresence - AI Google Review Software, QR Stands & NFC Cards",
+    description:
+      "Turn walk-in visits into 5-star Google reviews in seconds with custom QR stands, NFC tap cards, AI review drafts, and live business pages.",
+    images: [
+      {
+        url: "/icons/og-logo.png",
+        width: 1200,
+        height: 630,
+        alt: "OutPresence - AI Google Review Software, QR Stands & NFC Cards",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "OutPresence — Google review software for local businesses",
-    description: "A stand or tap card opens your business page. Customers copy a short review and post it to Google.",
+    title: "OutPresence - AI Google Review Software, QR Stands & NFC Cards",
+    description:
+      "Turn walk-in visits into 5-star Google reviews in seconds with custom QR stands, NFC tap cards, AI review drafts, and live business pages.",
     images: ["/icons/og-logo.png"],
   },
 };
@@ -63,17 +84,20 @@ const FAQS = [
 ];
 
 const DEMO_BRANDS = [
-  { src: "/landing/brands/demo-brand-1.svg", name: "Demo brand 1" },
-  { src: "/landing/brands/demo-brand-2.svg", name: "Demo brand 2" },
-  { src: "/landing/brands/demo-brand-3.svg", name: "Demo brand 3" },
-  { src: "/landing/brands/demo-brand-4.svg", name: "Demo brand 4" },
-  { src: "/landing/brands/demo-brand-5.svg", name: "Demo brand 5" },
+  { src: "/landing/brands/demo-brand-1.svg", name: "Local business partner 1" },
+  { src: "/landing/brands/demo-brand-2.svg", name: "Local business partner 2" },
+  { src: "/landing/brands/demo-brand-3.svg", name: "Local business partner 3" },
+  { src: "/landing/brands/demo-brand-4.svg", name: "Local business partner 4" },
+  { src: "/landing/brands/demo-brand-5.svg", name: "Local business partner 5" },
 ];
 
 const MANIFESTO = "Local trust is earned at the counter. OutPresence makes the ask easy, keeps the page current, and turns the printed stand into a path to Google.";
 
 function homeJsonLd() {
-  const origin = ENV.APP_URL.replace(/\/+$/, "");
+  const origin = resolvePublicOrigin();
+  const pageTitle = "OutPresence - AI Google Review Software, QR Stands & NFC Cards";
+  const pageDesc =
+    "Get more 5-star Google reviews from every visit. OutPresence combines custom QR stands, NFC tap cards, AI review drafting, and live local business pages.";
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -82,35 +106,112 @@ function homeJsonLd() {
         "@id": origin + "/#organization",
         name: "OutPresence",
         url: origin,
-        logo: origin + "/icons/icon-512x512.png",
-        description: "Google review software for local businesses.",
+        logo: {
+          "@type": "ImageObject",
+          "@id": origin + "/#logo",
+          url: origin + "/icons/icon-512x512.png",
+          width: 512,
+          height: 512,
+        },
+        image: origin + "/icons/og-logo.png",
+        description:
+          "AI Google review software, custom QR stands, NFC tap cards, and live local SEO business pages for cafes, clinics, salons, restaurants, and retail shops.",
+        knowsAbout: [
+          "Google Business Profile Reviews",
+          "Local SEO",
+          "QR Code Review Stands",
+          "NFC Review Tap Cards",
+          "Reputation Management",
+        ],
       },
       {
         "@type": "WebSite",
         "@id": origin + "/#website",
         url: origin,
         name: "OutPresence",
+        alternateName: "OutPresence Review Software",
+        description: pageDesc,
         publisher: { "@id": origin + "/#organization" },
-        inLanguage: "en",
+        inLanguage: "en-US",
+      },
+      {
+        "@type": "WebPage",
+        "@id": origin + "/#webpage",
+        url: origin + "/",
+        name: pageTitle,
+        description: pageDesc,
+        isPartOf: { "@id": origin + "/#website" },
+        about: { "@id": origin + "/#organization" },
+        primaryImageOfPage: {
+          "@type": "ImageObject",
+          url: origin + "/icons/og-logo.png",
+          width: 1200,
+          height: 630,
+        },
+        breadcrumb: { "@id": origin + "/#breadcrumb" },
+        inLanguage: "en-US",
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": origin + "/#breadcrumb",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: "Home",
+            item: origin + "/",
+          },
+        ],
       },
       {
         "@type": "SoftwareApplication",
+        "@id": origin + "/#software",
         name: "OutPresence",
         applicationCategory: "BusinessApplication",
-        operatingSystem: "Web, Android Chrome Web NFC, iOS",
+        applicationSubCategory: "Reputation Management & Local SEO",
+        operatingSystem: "Web, iOS, Android, Chrome Web NFC",
         url: origin,
+        image: origin + "/icons/og-logo.png",
         publisher: { "@id": origin + "/#organization" },
-        description: "A live business page, review help, printed QR stands, and tap cards for local businesses.",
+        description:
+          "A live local business page, AI review drafting assistant, custom printed QR stands, NFC tap cards, and scan-to-review analytics.",
         featureList: [
-          "Live business page with hours, contact details, and Google reviews",
-          "Short review drafts customers can edit and copy",
-          "Print-ready QR stands and PVC cards",
-          "QR and NFC support",
-          "Scan and review tracking",
+          "Live local business page with hours, contact links, and verified Google reviews",
+          "AI-assisted review drafts customers can edit, copy, and post to Google in seconds",
+          "Custom print studio for QR acrylic stands and CR80 PVC NFC tap cards",
+          "Zero-app QR scan and NFC tap experience across iOS and Android",
+          "Real-time scan, copy, and Google review conversion analytics",
+        ],
+      },
+      {
+        "@type": "HowTo",
+        name: "How to collect more Google reviews with OutPresence",
+        description:
+          "Turn counter visits into verified Google reviews in three simple steps with a printed QR stand or NFC tap card.",
+        step: [
+          {
+            "@type": "HowToStep",
+            position: 1,
+            name: "Place the QR stand or NFC card at your counter",
+            text: "A printed stand or tap card meets the customer at checkout. One scan opens your live business page with no app required.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 2,
+            name: "Customers copy a ready-to-post review draft",
+            text: "Guests pick what stood out, edit the draft in their own words, and tap once to copy and open Google Reviews.",
+          },
+          {
+            "@type": "HowToStep",
+            position: 3,
+            name: "Track scans and reviews in your dashboard",
+            text: "See which counter stand or NFC tap card generated each scan, copy, and Google review click in real time.",
+          },
         ],
       },
       {
         "@type": "FAQPage",
+        "@id": origin + "/#faq",
         mainEntity: FAQS.map((item) => ({
           "@type": "Question",
           name: item.q,

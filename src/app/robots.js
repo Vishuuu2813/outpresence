@@ -1,14 +1,17 @@
-import { ENV } from '@/lib/env.js';
+import { headers } from 'next/headers';
+import { resolvePublicOrigin } from '@/lib/env.js';
 
-export default function robots() {
-  const origin = ENV.APP_URL.replace(/\/+$/, '');
+export const dynamic = 'force-dynamic';
+
+export default async function robots() {
+  const origin = resolvePublicOrigin({ headers: await headers() });
 
   return {
     rules: [
       {
         userAgent: '*',
-        allow: '/',
-        disallow: ['/dashboard', '/admin', '/api/', '/uploads/', '/login', '/register'],
+        allow: ['/', '/p/', '/uploads/', '/icons/'],
+        disallow: ['/dashboard', '/admin', '/api/', '/login', '/register'],
       },
     ],
     sitemap: `${origin}/sitemap.xml`,

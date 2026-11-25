@@ -359,7 +359,7 @@ export function OnboardingPage() {
       });
       if (!dataUrl) throw new Error('Canvas banner generation failed');
       const uploaded = await api.uploadBase64(dataUrl, `banner_${form.slug || 'biz'}.png`).catch(() => null);
-      updateField('coverImageUrl', uploaded?.fullUrl || uploaded?.url || dataUrl);
+      updateField('coverImageUrl', uploaded?.relativePath || uploaded?.fullUrl || uploaded?.url || dataUrl);
       setNotice('Generated 1200x630 studio hero banner.');
     } catch (err) {
       setError(err.message || 'Could not generate branded banner.');

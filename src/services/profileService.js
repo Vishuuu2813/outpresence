@@ -199,7 +199,7 @@ export function buildRedirectTarget(business, { forceDirect = false } = {}) {
 /** Sitemap input: published, active businesses only. */
 export function listPublicBusinesses(limit = 5000) {
   return Business.find({ isActive: true })
-    .select('slug updatedAt')
+    .select('slug updatedAt logoUrl')
     .sort({ updatedAt: -1 })
     .limit(limit)
     .lean();

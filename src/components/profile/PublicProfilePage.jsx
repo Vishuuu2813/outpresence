@@ -56,14 +56,23 @@ function SectionCard({ title, children }) {
   );
 }
 
+function normalizePublicAssetUrl(url = '') {
+  const value = String(url || '').trim();
+  if (!value) return '';
+  if (value.startsWith('data:') || value.startsWith('blob:')) return value;
+  const idx = value.indexOf('/uploads/');
+  if (idx !== -1) return value.slice(idx);
+  return value;
+}
+
 export function PublicProfilePage({ business, profile, autoOpenReview = false }) {
   if (profile?.customDesign?.isCustom && profile?.customDesign?.htmlTemplate) {
     return <CustomThemeFrame business={business} profile={profile} autoOpenReview={autoOpenReview} />;
   }
 
   const sections = sectionsOf(profile);
-  const coverImage = profile?.branding?.coverImageUrl || '';
-  const logo = profile?.branding?.logoUrl || business.logoUrl || '';
+  const coverImage = normalizePublicAssetUrl(profile?.branding?.coverImageUrl || '');
+  const logo = normalizePublicAssetUrl(profile?.branding?.logoUrl || business.logoUrl || '');
   const accent = profile?.branding?.accentColor || '#12161f';
   const today = new Date().toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
   const hours = orderedHours(business.openingHours);

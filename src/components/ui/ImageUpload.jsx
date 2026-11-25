@@ -43,7 +43,7 @@ export function ImageUpload({
     try {
       const file = await downscaleImageIfNeeded(rawFile, 1400);
       const res = await api.upload(file, 'image');
-      const finalUrl = res?.fullUrl || res?.url || res?.relativePath;
+      const finalUrl = res?.relativePath || res?.fullUrl || res?.url;
       if (finalUrl) onChange(finalUrl);
     } catch {
       const reader = new FileReader();

@@ -478,6 +478,29 @@ button, input, textarea, select { font-family: inherit; }
 }`;
 }
 
+function resolveThemeAssetUrl(rawUrl = '') {
+  const value = String(rawUrl || '').trim();
+  if (!value) return '';
+  if (value.startsWith('data:') || value.startsWith('blob:')) return value;
+
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '';
+
+  // Normalize any /uploads/... URL (including stale localhost or preview domains)
+  // onto the live page origin so sandboxed `about:srcdoc` iframes always load it.
+  const uploadsIdx = value.indexOf('/uploads/');
+  if (uploadsIdx !== -1) {
+    const relativePath = value.slice(uploadsIdx);
+    return origin ? `${origin}${relativePath}` : relativePath;
+  }
+
+  if (value.startsWith('/')) {
+    return origin ? `${origin}${value}` : value;
+  }
+
+  return value;
+}
+
 export function compileThemeHtml({
   htmlTemplate = '',
   cssStyles = '',
@@ -492,11 +515,12 @@ export function compileThemeHtml({
   const description =
     business.description ||
     'Welcome to our business. We are committed to providing memorable service and authentic customer experiences.';
-  const coverImage =
+  const coverImage = resolveThemeAssetUrl(
     profile.branding?.coverImageUrl ||
-    business.coverImageUrl ||
-    'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200&q=80';
-  const logo = profile.branding?.logoUrl || business.logoUrl || '';
+      business.coverImageUrl ||
+      'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200&q=80'
+  );
+  const logo = resolveThemeAssetUrl(profile.branding?.logoUrl || business.logoUrl || '');
   const phone = business.phone || '';
   const whatsapp = business.whatsapp || '';
   const fullAddress = business.address?.fullAddress || business.fullAddress || '';
@@ -506,10 +530,7 @@ export function compileThemeHtml({
   const website = business.website || '';
   const email = business.email || '';
   const accentColor = profile.branding?.accentColor || business.accentColor || '#1b66f0';
-  const outpresenceLogo =
-    typeof window !== 'undefined' && window.location?.origin
-      ? `${window.location.origin}/logo-transparent.png`
-      : '/logo-transparent.png';
+  const outpresenceLogo = resolveThemeAssetUrl('/logo-transparent.png');
 
   const cleanPhoneDigits = phone.replace(/[^0-9+]/g, '');
   const phoneLink = cleanPhoneDigits ? `tel:${cleanPhoneDigits}` : '#';
@@ -599,7 +620,7 @@ export function compileThemeHtml({
 
   if (/<!DOCTYPE html>|<html[\s>]/i.test(compiledHtml)) {
     let output = compiledHtml;
-    const headInject = `${GOOGLE_FONTS_LINK_HTML}\n<style>\n${finalCss}\n</style>`;
+    const headInject = `<meta name="referrer" content="no-referrer">\n${GOOGLE_FONTS_LINK_HTML}\n<style>\n${finalCss}\n</style>`;
     if (/<\/head>/i.test(output)) {
       output = output.replace(/<\/head>/i, `${headInject}\n</head>`);
     } else if (/<body[\s>]/i.test(output)) {
@@ -622,6 +643,7 @@ export function compileThemeHtml({
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
   <title>${name}</title>
   ${GOOGLE_FONTS_LINK_HTML}
   <style>

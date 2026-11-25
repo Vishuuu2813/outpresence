@@ -16,63 +16,127 @@ const loadProfile = cache(async (slug) => {
   return getPublicProfile(slug);
 });
 
-function localBusinessJsonLd(business, profile, canonicalUrl) {
+function toPublicImageUrl(origin, rawUrl) {
+  const value = String(rawUrl || '').trim();
+  if (!value) return '';
+  const uploadsIdx = value.indexOf('/uploads/');
+  if (uploadsIdx !== -1) return `${origin}${value.slice(uploadsIdx)}`;
+  if (value.startsWith('/')) return `${origin}${value}`;
+  return value;
+}
+
+function localBusinessJsonLd(business, profile, canonicalUrl, origin) {
   const address = business.address || {};
   const socials = business.socialLinks || {};
   const places = business.googlePlaces || {};
   const coords = business.locationCoords || {};
   const hasGeo = Number.isFinite(coords.lat) && Number.isFinite(coords.lng);
   const hasRating = Number(places.rating) > 0 && Number(places.userRatingCount) > 0;
-
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'LocalBusiness',
-    '@id': canonicalUrl,
-    name: business.name,
-    url: canonicalUrl,
-    description: profile?.seo?.metaDescription || business.description || business.tagline || undefined,
-    image: profile?.seo?.ogImageUrl || profile?.branding?.coverImageUrl || business.logoUrl || undefined,
-    logo: business.logoUrl || undefined,
-    telephone: business.phone || undefined,
-    email: business.email || undefined,
-    hasMap: coords.googleMapsUrl || places.mapsUri || undefined,
-    address: {
-      '@type': 'PostalAddress',
-      streetAddress: address.street || undefined,
-      addressLocality: address.city || undefined,
-      addressRegion: address.state || undefined,
-      postalCode: address.zip || undefined,
-      addressCountry: address.country || undefined,
-    },
-    ...(hasGeo
-      ? {
-          geo: {
-            '@type': 'GeoCoordinates',
-            latitude: coords.lat,
-            longitude: coords.lng,
+  const reviews = Array.isArray(places.reviews)
+    ? places.reviews
+        .filter((rev) => rev && (rev.text || rev.rating))
+        .slice(0, 5)
+        .map((rev) => ({
+          '@type': 'Review',
+          author: {
+            '@type': 'Person',
+            name: rev.authorName || 'Google Customer',
           },
-        }
-      : {}),
-    ...(hasRating
-      ? {
-          aggregateRating: {
-            '@type': 'AggregateRating',
-            ratingValue: Number(places.rating),
-            reviewCount: Number(places.userRatingCount),
+          reviewRating: {
+            '@type': 'Rating',
+            ratingValue: Math.max(1, Math.min(5, Number(rev.rating) || 5)),
             bestRating: 5,
             worstRating: 1,
           },
-        }
-      : {}),
-    openingHoursSpecification: (business.openingHours || [])
-      .filter((entry) => entry?.day && !entry.isClosed)
-      .map((entry) => ({
-        '@type': 'OpeningHoursSpecification',
-        dayOfWeek: entry.day,
-        opens: entry.open,
-        closes: entry.close,
-      })),
-    sameAs: [socials.instagram, socials.facebook, socials.youtube, socials.twitter].filter(Boolean),
+          reviewBody: rev.text || undefined,
+        }))
+    : [];
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'LocalBusiness',
+        '@id': `${canonicalUrl}#business`,
+        name: business.name,
+        url: canonicalUrl,
+        description:
+          profile?.seo?.metaDescription || business.description || business.tagline || undefined,
+        image:
+          toPublicImageUrl(
+            origin,
+            profile?.seo?.ogImageUrl ||
+              profile?.branding?.coverImageUrl ||
+              business.logoUrl ||
+              ''
+          ) || undefined,
+        logo: toPublicImageUrl(origin, business.logoUrl || '') || undefined,
+        telephone: business.phone || undefined,
+        email: business.email || undefined,
+        hasMap: coords.googleMapsUrl || places.mapsUri || undefined,
+        address: {
+          '@type': 'PostalAddress',
+          streetAddress: address.street || undefined,
+          addressLocality: address.city || undefined,
+          addressRegion: address.state || undefined,
+          postalCode: address.zip || undefined,
+          addressCountry: address.country || undefined,
+        },
+        ...(hasGeo
+          ? {
+              geo: {
+                '@type': 'GeoCoordinates',
+                latitude: coords.lat,
+                longitude: coords.lng,
+              },
+            }
+          : {}),
+        ...(hasRating
+          ? {
+              aggregateRating: {
+                '@type': 'AggregateRating',
+                ratingValue: Number(places.rating),
+                reviewCount: Number(places.userRatingCount),
+                bestRating: 5,
+                worstRating: 1,
+              },
+            }
+          : {}),
+        ...(reviews.length > 0 ? { review: reviews } : {}),
+        openingHoursSpecification: (business.openingHours || [])
+          .filter((entry) => entry?.day && !entry.isClosed)
+          .map((entry) => ({
+            '@type': 'OpeningHoursSpecification',
+            dayOfWeek: entry.day,
+            opens: entry.open,
+            closes: entry.close,
+          })),
+        sameAs: [
+          socials.instagram,
+          socials.facebook,
+          socials.youtube,
+          socials.twitter,
+          business.website,
+        ].filter(Boolean),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'OutPresence',
+            item: `${origin}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: business.name,
+            item: canonicalUrl,
+          },
+        ],
+      },
+    ],
   };
 }
 
@@ -87,24 +151,28 @@ export async function generateMetadata({ params }) {
     };
   }
 
-  const origin = ENV.APP_URL.replace(/\/+$/, '');
+  const requestHeaders = await headers();
+  const origin = resolvePublicOrigin({ headers: requestHeaders });
   const canonicalUrl = `${origin}/p/${business.slug}`;
   const location = business.address?.city ? ` in ${business.address.city}` : '';
   const ratingSnippet =
     business.googlePlaces?.rating > 0 && business.googlePlaces?.userRatingCount > 0
-      ? `Rated ${business.googlePlaces.rating}★ (${business.googlePlaces.userRatingCount}+ reviews). `
+      ? `Rated ${Number(business.googlePlaces.rating).toFixed(1)}/5 (${business.googlePlaces.userRatingCount}+ Google reviews). `
       : '';
-  const title =
+  const rawTitle =
     profile?.seo?.metaTitle ||
-    `${business.name}${location} — Verified Reviews, Hours & Contact`;
+    `${business.name}${location} - Reviews, Hours & Contact`;
+  const title = rawTitle.replace(/\s*[—–]\s*/g, ' - ');
   const description =
     profile?.seo?.metaDescription ||
-    `${ratingSnippet}${business.tagline || business.description || `Visit ${business.name}${location}. Check hours, contact info, and share a verified Google review in seconds.`}`.slice(
+    `${ratingSnippet}${business.tagline || business.description || `Visit ${business.name}${location}. Check hours, contact details, directions, and share a Google review in seconds.`}`.slice(
       0,
-      160
+      158
     );
-  const image =
-    profile?.seo?.ogImageUrl || profile?.branding?.coverImageUrl || business.logoUrl || '';
+  const image = toPublicImageUrl(
+    origin,
+    profile?.seo?.ogImageUrl || profile?.branding?.coverImageUrl || business.logoUrl || ''
+  );
   const keywords = [
     business.name,
     business.category,
@@ -187,14 +255,17 @@ export default async function PublicProfileRoute({ params, searchParams }) {
     }
   }
 
-  const canonicalUrl = `${resolvePublicOrigin({ headers: requestHeaders })}/p/${business.slug}`;
+  const origin = resolvePublicOrigin({ headers: requestHeaders });
+  const canonicalUrl = `${origin}/p/${business.slug}`;
   const autoOpenReview = query.preview !== '1';
 
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd(business, profile, canonicalUrl)) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(localBusinessJsonLd(business, profile, canonicalUrl, origin)),
+        }}
       />
       <PublicProfilePage business={business} profile={profile} autoOpenReview={autoOpenReview} />
     </>

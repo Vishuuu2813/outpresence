@@ -1,7 +1,9 @@
 {
-  "name": "OutPresence",
+  "name": "OutPresence - AI Google Review Software, QR Stands & NFC Cards",
   "short_name": "OutPresence",
-  "description": "Dynamic public profiles, AI review assistant, and QR/NFC assets for local businesses.",
+  "lang": "en",
+  "description": "Turn walk-in customers into 5-star Google reviews with custom QR stands, NFC tap cards, AI review drafts, and live business pages.",
+  "categories": ["business", "productivity", "marketing"],
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

@@ -297,7 +297,9 @@ export async function renderSocialPreviewOrRedirect(req, res, next) {
     const profile = await Profile.findOne({ businessId: business._id, isPublished: true }).lean();
     const destinationUrl = `${baseUrl}/p/${business.slug || slug}${queryPart}`;
 
-    const rawTitle = profile?.seo?.metaTitle || `${business.name} — Reviews & Location | OutPresence`;
+    const rawTitle = (
+      profile?.seo?.metaTitle || `${business.name} - Reviews & Location - OutPresence`
+    ).replace(/\s*[—–]\s*/g, ' - ');
     const locationStr = business.address?.city ? ` in ${business.address.city}` : '';
     const rawDescription = profile?.seo?.metaDescription ||
       business.description?.substring(0, 160) ||
