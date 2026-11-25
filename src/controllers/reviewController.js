@@ -15,7 +15,7 @@ export async function getReadyReview(req, res, next) {
 
     // Fetch business first so we honor its exact rotationDays cooldown + strict dedup window
     const business = await Business.findById(businessId).select(
-      'name category address googleReviewUrl reviewKeywords reviewSettings isActive tagline description'
+      'name category address googleReviewUrl googlePlaces locationCoords reviewKeywords reviewSettings isActive tagline description'
     );
 
     if (!business || !business.isActive) {
@@ -69,6 +69,11 @@ export async function getReadyReview(req, res, next) {
     });
 
     let targetGoogleUrl = business.googleReviewUrl;
+    if (!targetGoogleUrl && business.googlePlaces?.placeId) {
+      targetGoogleUrl = `https://search.google.com/local/writereview?placeid=${encodeURIComponent(
+        business.googlePlaces.placeId
+      )}`;
+    }
     if (!targetGoogleUrl) {
       const city = business.address?.city || '';
       targetGoogleUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(

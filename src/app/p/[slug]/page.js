@@ -3,7 +3,7 @@ import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { PublicProfilePage } from '@/components/profile/PublicProfilePage.jsx';
 import { UnassignedAssetPage } from '@/components/profile/UnassignedAssetPage.jsx';
-import { ENV } from '@/lib/env.js';
+import { ENV, resolvePublicOrigin } from '@/lib/env.js';
 import { connectDB } from '@/lib/mongodb.js';
 import { ensureProfile, getPublicProfile, trackPublicVisit } from '@/services/profileService.js';
 
@@ -187,7 +187,8 @@ export default async function PublicProfileRoute({ params, searchParams }) {
     }
   }
 
-  const canonicalUrl = `${ENV.APP_URL.replace(/\/+$/, '')}/p/${business.slug}`;
+  const canonicalUrl = `${resolvePublicOrigin({ headers: requestHeaders })}/p/${business.slug}`;
+  const autoOpenReview = query.preview !== '1';
 
   return (
     <>
@@ -195,7 +196,7 @@ export default async function PublicProfileRoute({ params, searchParams }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd(business, profile, canonicalUrl)) }}
       />
-      <PublicProfilePage business={business} profile={profile} />
+      <PublicProfilePage business={business} profile={profile} autoOpenReview={autoOpenReview} />
     </>
   );
 }

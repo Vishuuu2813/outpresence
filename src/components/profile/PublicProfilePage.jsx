@@ -56,9 +56,9 @@ function SectionCard({ title, children }) {
   );
 }
 
-export function PublicProfilePage({ business, profile }) {
+export function PublicProfilePage({ business, profile, autoOpenReview = false }) {
   if (profile?.customDesign?.isCustom && profile?.customDesign?.htmlTemplate) {
-    return <CustomThemeFrame business={business} profile={profile} />;
+    return <CustomThemeFrame business={business} profile={profile} autoOpenReview={autoOpenReview} />;
   }
 
   const sections = sectionsOf(profile);
@@ -163,7 +163,11 @@ export function PublicProfilePage({ business, profile }) {
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-500">{sections.reviewAssistant.subtitle}</p>
             <div className="mt-4">
-              <ReviewAssistantModal business={business} config={sections.reviewAssistant} />
+              <ReviewAssistantModal
+                business={business}
+                config={sections.reviewAssistant}
+                autoOpen={autoOpenReview}
+              />
             </div>
           </section>
         )}

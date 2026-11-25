@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { compileThemeHtml } from '@/lib/client/themeTemplates.js';
 import { ReviewAssistantModal } from '@/components/profile/ReviewAssistantModal.jsx';
 
-export function CustomThemeFrame({ business, profile }) {
+export function CustomThemeFrame({ business, profile, autoOpenReview = false }) {
   const [iframeHeight, setIframeHeight] = useState(900);
 
   const srcDoc = useMemo(() => {
@@ -57,7 +57,12 @@ export function CustomThemeFrame({ business, profile }) {
         className="block w-full border-0"
         style={{ minHeight: '100vh', height: `${iframeHeight}px` }}
       />
-      <ReviewAssistantModal business={business} config={profile?.sectionsConfig?.reviewAssistant || {}} hideTriggerButton />
+      <ReviewAssistantModal
+        business={business}
+        config={profile?.sectionsConfig?.reviewAssistant || {}}
+        hideTriggerButton
+        autoOpen={autoOpenReview}
+      />
     </div>
   );
 }

@@ -14,8 +14,98 @@ const LANGUAGE_LABELS = [
   { key: 'hindi', label: 'हिन्दी (Hindi)' },
 ];
 
-export function ReviewAssistantModal({ business, config = {}, hideTriggerButton = false }) {
+function isIOSDevice() {
+  if (typeof navigator === 'undefined') return false;
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+function extractPlaceId(input = '') {
+  const raw = String(input || '').trim();
+  if (!raw) return '';
+  const chijMatch = raw.match(/(ChIJ[A-Za-z0-9_-]{10,})/);
+  if (chijMatch) return chijMatch[1];
+  const paramMatch = raw.match(/[?&](?:placeid|query_place_id)=([^&#]+)/i);
+  return paramMatch ? decodeURIComponent(paramMatch[1]) : '';
+}
+
+function buildGoogleReviewTargets(business, draftGoogleUrl = '') {
+  const placeId =
+    extractPlaceId(business?.googlePlaces?.placeId) ||
+    extractPlaceId(draftGoogleUrl) ||
+    extractPlaceId(business?.googleReviewUrl) ||
+    extractPlaceId(business?.locationCoords?.googleMapsUrl);
+
+  const queryText = [business?.name, business?.address?.city].filter(Boolean).join(' ').trim();
+  const mapsSearchUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    queryText || 'Google Maps'
+  )}${placeId ? `&query_place_id=${encodeURIComponent(placeId)}` : ''}`;
+
+  const webReviewUrl =
+    draftGoogleUrl ||
+    business?.googleReviewUrl ||
+    (placeId
+      ? `https://search.google.com/local/writereview?placeid=${encodeURIComponent(placeId)}`
+      : mapsSearchUrl);
+
+  const iosMapsUniversalUrl = placeId
+    ? mapsSearchUrl
+    : business?.googlePlaces?.mapsUri ||
+      business?.locationCoords?.googleMapsUrl ||
+      (/maps\.google\.|google\.com\/maps|maps\.app\.goo\.gl/i.test(webReviewUrl)
+        ? webReviewUrl
+        : mapsSearchUrl);
+
+  const iosMapsAppSchemeUrl = `comgooglemaps://?q=${encodeURIComponent(
+    queryText || business?.name || ''
+  )}`;
+
+  return { webReviewUrl, iosMapsUniversalUrl, iosMapsAppSchemeUrl };
+}
+
+function copyTextSynchronouslyAndAsync(text) {
+  let syncCopied = false;
+  if (typeof document !== 'undefined') {
+    try {
+      const el = document.createElement('textarea');
+      el.value = text;
+      el.setAttribute('readonly', '');
+      el.style.position = 'fixed';
+      el.style.top = '-9999px';
+      el.style.left = '-9999px';
+      el.style.fontSize = '16px';
+      document.body.appendChild(el);
+      el.focus();
+      el.select();
+      el.setSelectionRange(0, text.length);
+      syncCopied = document.execCommand('copy');
+      document.body.removeChild(el);
+    } catch {
+      syncCopied = false;
+    }
+  }
+
+  const asyncPromise =
+    typeof navigator !== 'undefined' && navigator.clipboard?.writeText
+      ? navigator.clipboard
+          .writeText(text)
+          .then(() => true)
+          .catch(() => syncCopied)
+      : Promise.resolve(syncCopied);
+
+  return { syncCopied, asyncPromise };
+}
+
+export function ReviewAssistantModal({
+  business,
+  config = {},
+  hideTriggerButton = false,
+  autoOpen = false,
+}) {
   const [open, setOpen] = useState(false);
+  const [isIOS, setIsIOS] = useState(false);
   const [mode, setMode] = useState('ready'); // 'ready' | 'custom'
   const [language, setLanguage] = useState(business?.reviewSettings?.defaultLanguage || 'hinglish');
   const [feedback, setFeedback] = useState('');
@@ -26,6 +116,7 @@ export function ReviewAssistantModal({ business, config = {}, hideTriggerButton 
   const [openedGoogle, setOpenedGoogle] = useState(false);
   const [error, setError] = useState('');
   const seenDraftsRef = useRef([]);
+  const autoOpenedRef = useRef(false);
 
   const allowedLanguages =
     Array.isArray(business?.reviewSettings?.languages) && business.reviewSettings.languages.length > 0
@@ -89,6 +180,16 @@ export function ReviewAssistantModal({ business, config = {}, hideTriggerButton 
   }, [business._id, loadReadyReview]);
 
   useEffect(() => {
+    setIsIOS(isIOSDevice());
+  }, []);
+
+  useEffect(() => {
+    if (!autoOpen || autoOpenedRef.current || !business?._id) return;
+    autoOpenedRef.current = true;
+    openModal();
+  }, [autoOpen, business?._id, openModal]);
+
+  useEffect(() => {
     const onMessage = (event) => {
       const msgType = event?.data?.type;
       if (
@@ -148,13 +249,17 @@ export function ReviewAssistantModal({ business, config = {}, hideTriggerButton 
     }
   };
 
+  const googleTargets = buildGoogleReviewTargets(business, draft?.googleReviewUrl);
+
   const copyOnly = async () => {
-    if (!reviewText.trim()) return;
-    try {
-      await navigator.clipboard.writeText(reviewText.trim());
+    const text = reviewText.trim();
+    if (!text) return;
+    const { syncCopied, asyncPromise } = copyTextSynchronouslyAndAsync(text);
+    const ok = (await asyncPromise) || syncCopied;
+    if (ok) {
       setCopied(true);
       setTimeout(() => setCopied(false), 3000);
-    } catch {
+    } else {
       setError('Copy failed - please select and copy the text manually.');
     }
     if (draft?.draftId) {
@@ -164,10 +269,15 @@ export function ReviewAssistantModal({ business, config = {}, hideTriggerButton 
 
   const postToGoogle = async () => {
     const text = reviewText.trim();
+    let clipPromise = Promise.resolve(false);
     if (text) {
-      await navigator.clipboard.writeText(text).catch(() => {});
+      const { syncCopied, asyncPromise } = copyTextSynchronouslyAndAsync(text);
+      clipPromise = asyncPromise;
       setCopied(true);
       setOpenedGoogle(true);
+      if (!syncCopied) {
+        // Best-effort clipboard write; asyncPromise also runs in parallel.
+      }
     }
 
     if (draft?.draftId) {
@@ -181,14 +291,15 @@ export function ReviewAssistantModal({ business, config = {}, hideTriggerButton 
       trackEvent(business._id, ANALYTICS_EVENTS.GOOGLE_REVIEW_LINK_CLICK);
     }
 
-    const url =
-      draft?.googleReviewUrl ||
-      business.googleReviewUrl ||
-      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-        `${business.name} ${business.address?.city || ''}`
-      )}`;
+    if (isIOS) {
+      // Wait briefly so iOS Safari completes clipboard write before switching to Google Maps app,
+      // avoiding Safari's mobile Google Sign-In wall on search.google.com review URLs.
+      await Promise.race([clipPromise, new Promise((resolve) => setTimeout(resolve, 140))]);
+      window.location.assign(googleTargets.iosMapsUniversalUrl);
+      return;
+    }
 
-    window.open(url, '_blank', 'noopener,noreferrer');
+    window.open(googleTargets.webReviewUrl, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -289,7 +400,7 @@ export function ReviewAssistantModal({ business, config = {}, hideTriggerButton 
                   onChange={(event) => setFeedback(event.target.value)}
                   rows={4}
                   placeholder={config.promptGuidance || 'Mention what you liked about your experience…'}
-                  className="op-input resize-none"
+                  className="op-input resize-none text-base sm:text-sm"
                 />
                 <div className="flex flex-wrap gap-1.5">
                   {SUGGESTIONS.map((suggestion) => (
@@ -344,12 +455,35 @@ export function ReviewAssistantModal({ business, config = {}, hideTriggerButton 
                   rows={4}
                   value={reviewText}
                   onChange={(e) => setReviewText(e.target.value)}
-                  className="op-input resize-y text-sm leading-relaxed"
+                  className="op-input resize-y text-base leading-relaxed sm:text-sm"
                 />
 
                 {openedGoogle && (
-                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
-                    <strong>Copied & opened Google!</strong> Just paste (Ctrl+V / long-press Paste) in Google and submit.
+                  <div className="space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+                    <p>
+                      <strong>Review copied!</strong>{' '}
+                      {isIOS
+                        ? 'In Google Maps, tap Reviews → 5★ → long-press Paste & submit.'
+                        : 'Just paste (Ctrl+V / long-press Paste) in Google and submit.'}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-3 pt-0.5 text-[11px] font-semibold">
+                      {isIOS && (
+                        <a
+                          href={googleTargets.iosMapsAppSchemeUrl}
+                          className="inline-flex items-center gap-1 text-emerald-800 underline underline-offset-2"
+                        >
+                          Open Google Maps App <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                      <a
+                        href={googleTargets.webReviewUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 text-emerald-800 underline underline-offset-2"
+                      >
+                        {isIOS ? 'Open Web Review instead' : 'Open Google link again'} <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
                   </div>
                 )}
 
@@ -359,7 +493,7 @@ export function ReviewAssistantModal({ business, config = {}, hideTriggerButton 
                   <button
                     type="button"
                     onClick={copyOnly}
-                    className="op-btn border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50"
+                    className="op-btn touch-manipulation border border-ink-200 bg-white px-4 py-2.5 text-sm font-semibold text-ink-800 hover:bg-ink-50"
                   >
                     {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
                     {copied ? 'Copied!' : 'Copy Text'}
@@ -368,13 +502,19 @@ export function ReviewAssistantModal({ business, config = {}, hideTriggerButton 
                     type="button"
                     onClick={postToGoogle}
                     disabled={!reviewText.trim()}
-                    className="op-btn bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
+                    className="op-btn touch-manipulation bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
                   >
                     <Star className="h-4 w-4 fill-amber-300 text-amber-300" />
-                    Post on Google
+                    {isIOS ? 'Copy & Open Google Maps' : 'Copy & Post on Google'}
                     <ExternalLink className="h-3.5 w-3.5" />
                   </button>
                 </div>
+
+                {isIOS && (
+                  <p className="text-center text-[11px] text-ink-500">
+                    iPhone tip: opens the Google Maps app directly so you stay signed in — tap Reviews, choose 5★ & paste.
+                  </p>
+                )}
 
                 <button
                   type="button"
