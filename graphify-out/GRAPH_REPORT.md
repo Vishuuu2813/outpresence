@@ -1,17 +1,17 @@
 # Graph Report - OutPresence  (2026-11-25)
 
 ## Corpus Check
-- 190 files · ~123,770 words
+- 190 files · ~123,206 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: .woff2 3, (none) 2, .css 2)
 
 ## Summary
-- 1049 nodes · 2727 edges · 59 communities (48 shown, 11 thin omitted)
+- 1047 nodes · 2709 edges · 60 communities (50 shown, 10 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 77 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f140381c`
+- Built from commit: `6e881550`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,38 +20,39 @@
 - plans/route.js
 - profileService.js
 - AdminUI.jsx
-- package.json
+- googleProfileScraper.js
 - bulkQrController.js
 - QrRegistryPage
-- qrService.js
-- StudioPage.jsx
-- StudioPage.jsx
-- [formatId]/route.js
-- analyticsService.js
+- AuthProvider.jsx
+- lucide-react
+- StudioPage
+- qrController.js
+- businessService.js
 - PublicProfilePage.jsx
-- OnboardingPage
+- OnboardingPage.jsx
 - Contributing
 - app/page.js
 - api.js
+- next
 - AccountsPage.jsx
-- dependencies
+- package.json
 - AGENTS.md - working rules for OutPresence
 - adminController.js
 - SettingsPage.jsx
-- QRService
-- cardCompositor.js
+- StandPatterns.jsx
+- bake-stand-artwork/route.js
 - Architecture
 - Domain Docs
 - Issue tracker: Local Markdown
 - login/layout.js
 - Local setup
 - OutPresence - Master Plan
-- scripts
+- Mockup3DPreviewModal.jsx
 - CreateBusinessModal.jsx
-- lucide-react
-- profiles/business/[businessId]/route.js
+- useAuth
+- Sidebar.jsx
 - bug_report.md
-- assign-by-code/route.js
+- bulk-delete/route.js
 - OutPresence
 - Qoder bootstrap prompts
 - feature_request.md
@@ -62,30 +63,29 @@
 - password/route.js
 - compilerOptions
 - 7. Roadmap
-- subscription/[businessId]/route.js
+- scrape-google-profile/route.js
 - opencode.json
 - bulk-download/route.js
-- register/page.js
-- profileController.js
+- reviews/business/[businessId]/route.js
+- opened-google/route.js
 - build.mjs
-- UploadedAsset.js
+- NfcWebWriterCard
+- Button.jsx
 - expressBridge.js
 
 ## God Nodes (most connected - your core abstractions)
 1. `expressRoute()` - 50 edges
-2. `Button()` - 48 edges
-3. `lucide-react` - 44 edges
+2. `Button()` - 46 edges
+3. `lucide-react` - 43 edges
 4. `react` - 41 edges
 5. `AccountsPage()` - 37 edges
-6. `success()` - 36 edges
-7. `next` - 36 edges
-8. `useAuth()` - 35 edges
-9. `QrRegistryPage()` - 34 edges
+6. `next` - 37 edges
+7. `success()` - 36 edges
+8. `QrRegistryPage()` - 34 edges
+9. `useAuth()` - 33 edges
 10. `StudioPage()` - 31 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `6. Public surface (the customer-facing path)` --references--> `generateMetadata()`  [INFERRED]
-  docs/ARCHITECTURE.md → src/app/p/[slug]/page.js
 - `5. Rules the agent must never break` --references--> `requireTenant()`  [INFERRED]
   docs/BOOTSTRAP_PROMPT.md → src/lib/auth.js
 - `4. Data model` --references--> `requireTenant()`  [INFERRED]
@@ -94,107 +94,113 @@
   START.md → src/lib/auth.js
 - `9. Adding a feature` --references--> `handler()`  [INFERRED]
   docs/ARCHITECTURE.md → src/lib/http.js
+- `6. The legacy controller layer (important)` --references--> `handler()`  [INFERRED]
+  plan.md → src/lib/http.js
 
 ## Import Cycles
 - None detected.
 
-## Communities (59 total, 11 thin omitted)
+## Communities (60 total, 10 thin omitted)
 
 ### Community 0 - "businessService.js"
-Cohesion: 0.05
-Nodes (105): Conventions, Code conventions, 4. Authentication and tenancy, Response envelope, mongoose, dynamic, GET, POST (+97 more)
+Cohesion: 0.07
+Nodes (86): Conventions, Code conventions, 4. Authentication and tenancy, Response envelope, dynamic, GET, POST, DELETE (+78 more)
 
 ### Community 1 - "plans/route.js"
 Cohesion: 0.50
 Nodes (3): dynamic, GET, getPlans()
 
 ### Community 2 - "profileService.js"
-Cohesion: 0.06
-Nodes (57): ADMIN_EMAIL, main(), PLANS, seedAdmin(), seedPlans(), dynamic, GET, metadata (+49 more)
+Cohesion: 0.08
+Nodes (43): dynamic, GET, dynamic, generateMetadata(), loadProfile, localBusinessJsonLd(), PublicProfileRoute(), toPublicImageUrl() (+35 more)
 
 ### Community 3 - "AdminUI.jsx"
 Cohesion: 0.13
-Nodes (33): AdminAuditRoute(), metadata, AdminBusinessesRoute(), metadata, AdminOverviewRoute(), metadata, ALERT_TONES, cn() (+25 more)
+Nodes (32): AdminAuditRoute(), metadata, AdminBusinessesRoute(), metadata, AdminOverviewRoute(), metadata, ALERT_TONES, cn() (+24 more)
 
-### Community 4 - "package.json"
-Cohesion: 0.15
-Nodes (15): bcryptjs@^2.4.3, openai@^4.82.0, description, devDependencies, autoprefixer@^10.4.20, postcss@^8.4.49, tailwindcss@^3.4.17, name (+7 more)
+### Community 4 - "googleProfileScraper.js"
+Cohesion: 0.23
+Nodes (14): regenerateKeywords(), CATEGORY_BANNERS, decimalCidToGPage(), extractFromMapsHtml(), hexCidToGPage(), isInvalidTitle(), placeIdToGPage(), resolveRedirectChain() (+6 more)
 
 ### Community 5 - "bulkQrController.js"
 Cohesion: 0.07
-Nodes (25): dynamic, POST, dynamic, POST, dynamic, POST, dynamic, POST (+17 more)
+Nodes (26): dynamic, POST, dynamic, POST, dynamic, POST, dynamic, POST (+18 more)
 
 ### Community 6 - "QrRegistryPage"
 Cohesion: 0.13
-Nodes (20): AdminQrRoute(), metadata, Alert(), CopyButton(), Field(), Modal(), Select(), StatusPill() (+12 more)
+Nodes (21): AdminQrRoute(), metadata, Alert(), Field(), formatDateTime(), Modal(), Select(), StatusPill() (+13 more)
 
-### Community 7 - "qrService.js"
-Cohesion: 0.16
-Nodes (10): qrcode@^1.5.4, sharp@^0.35.5, qrcode, sharp, ICONS_DIR, PUB_DIR, FALLBACK_ICON_PATH, getCompactLogoDataUri() (+2 more)
+### Community 7 - "AuthProvider.jsx"
+Cohesion: 0.22
+Nodes (10): metadata, RootLayout(), siteOrigin, viewport, AuthContext, AuthProvider(), readActiveBizId(), readSnapshot() (+2 more)
 
-### Community 8 - "StudioPage.jsx"
-Cohesion: 0.19
-Nodes (11): DashboardProfilePage(), ACCENT_SWATCHES, PATTERN_GROUPS, PRESETS, QUICK_STYLES, handleRemoveBackground(), ImageUpload(), downscaleImageIfNeeded() (+3 more)
+### Community 8 - "lucide-react"
+Cohesion: 0.14
+Nodes (16): lucide-react, qrcode, react, DashboardProfilePage(), formatExpiryInfo(), ACCENT_SWATCHES, PATTERN_GROUPS, PRESETS (+8 more)
 
-### Community 9 - "StudioPage.jsx"
-Cohesion: 0.08
-Nodes (27): AdminStudioRoute(), metadata, matchPatternGroup(), StudioPage(), captureCanvasPngDataUrl(), handleAssignQrCode(), handleDownload300Dpi(), handlePrintDirect() (+19 more)
+### Community 9 - "StudioPage"
+Cohesion: 0.13
+Nodes (13): AdminStudioRoute(), metadata, matchPatternGroup(), StudioPage(), captureCanvasPngDataUrl(), handleAssignQrCode(), handleDownload300Dpi(), handlePrintDirect() (+5 more)
 
-### Community 10 - "[formatId]/route.js"
-Cohesion: 0.15
-Nodes (8): dynamic, GET, dynamic, GET, getPrintLayout(), getPrintTemplates(), PRINT_SPECIFICATIONS, PrintService
+### Community 10 - "qrController.js"
+Cohesion: 0.11
+Nodes (17): dynamic, GET, dynamic, GET, dynamic, GET, dynamic, GET (+9 more)
 
-### Community 11 - "analyticsService.js"
-Cohesion: 0.24
-Nodes (6): dynamic, GET, dynamic, POST, getBusinessDashboard(), recordPublicEvent()
+### Community 11 - "businessService.js"
+Cohesion: 0.06
+Nodes (41): mongoose, ADMIN_EMAIL, main(), PLANS, seedAdmin(), seedPlans(), dynamic, GET (+33 more)
 
 ### Community 12 - "PublicProfilePage.jsx"
 Cohesion: 0.10
-Nodes (34): CustomThemeFrame(), categoryLabel(), DAY_ORDER, DEFAULT_SECTIONS, normalizePublicAssetUrl(), orderedHours(), PublicProfilePage(), SectionCard() (+26 more)
+Nodes (33): CustomThemeFrame(), categoryLabel(), DAY_ORDER, DEFAULT_SECTIONS, normalizePublicAssetUrl(), orderedHours(), PublicProfilePage(), SectionCard() (+25 more)
 
-### Community 13 - "OnboardingPage"
-Cohesion: 0.08
-Nodes (26): AdminOnboardingRoute(), metadata, DashboardReviewsPage(), buildBusinessLoginEmail(), generateStrongPassword(), OnboardingPage(), autoGenerateBanner(), handleSave() (+18 more)
+### Community 13 - "OnboardingPage.jsx"
+Cohesion: 0.16
+Nodes (17): AdminOnboardingRoute(), metadata, buildBusinessLoginEmail(), generateStrongPassword(), OnboardingPage(), autoGenerateBanner(), handleSave(), runScrape() (+9 more)
 
 ### Community 14 - "Contributing"
 Cohesion: 0.33
 Nodes (6): Before you open a PR, Commits, Contributing, Reporting bugs, Things that must never break, Workflow
 
 ### Community 15 - "app/page.js"
-Cohesion: 0.07
-Nodes (51): gsap, AuthLayout(), NotFound(), DEMO_BRANDS, FAQS, homeJsonLd(), LandingPage(), metadata (+43 more)
+Cohesion: 0.08
+Nodes (46): gsap, DEMO_BRANDS, FAQS, homeJsonLd(), LandingPage(), metadata, ArrowButton(), BentoReveal() (+38 more)
 
 ### Community 16 - "api.js"
 Cohesion: 0.26
 Nodes (10): ApiError, authToken, getCache, inFlight, invalidateApiCache(), parse(), perform(), readCache() (+2 more)
 
-### Community 18 - "AccountsPage.jsx"
-Cohesion: 0.10
-Nodes (18): AdminAccountsRoute(), metadata, AccountsPage(), exportCsv(), BIZ_FILTER_OPTIONS, EMPTY_FORM, ExpiryBadge(), generateRandomPassword() (+10 more)
-
-### Community 19 - "dependencies"
+### Community 17 - "next"
 Cohesion: 0.11
-Nodes (18): dependencies, cheerio@^1.2.0, gsap@^3.15.1, html2canvas@^1.4.1, jsonwebtoken@^9.0.2, jszip@^3.10.2, lucide-react@^0.468.0, mongoose@^8.9.5 (+10 more)
+Nodes (14): next, AdminLayout(), TITLES, AuthLayout(), metadata, LoginPage(), NotFound(), AdminSidebar() (+6 more)
+
+### Community 18 - "AccountsPage.jsx"
+Cohesion: 0.11
+Nodes (13): AdminAccountsRoute(), metadata, AccountsPage(), exportCsv(), BIZ_FILTER_OPTIONS, EMPTY_FORM, ExpiryBadge(), generateRandomPassword() (+5 more)
+
+### Community 19 - "package.json"
+Cohesion: 0.06
+Nodes (40): dependencies, bcryptjs@^2.4.3, cheerio@^1.2.0, gsap@^3.15.1, html2canvas@^1.4.1, jsonwebtoken@^9.0.2, jszip@^3.10.2, lucide-react@^0.468.0 (+32 more)
 
 ### Community 20 - "AGENTS.md - working rules for OutPresence"
 Cohesion: 0.25
 Nodes (8): Agent skills, AGENTS.md - working rules for OutPresence, Commands, Domain docs, Guardrails, Issue tracker, Specialist skill ecosystem, Where things live
 
 ### Community 21 - "adminController.js"
-Cohesion: 0.06
-Nodes (52): dynamic, POST, dynamic, GET, PUT, dynamic, POST, dynamic (+44 more)
+Cohesion: 0.07
+Nodes (50): sharp@^0.35.5, sharp, ICONS_DIR, PUB_DIR, dynamic, GET, PUT, generateStandImage() (+42 more)
 
 ### Community 22 - "SettingsPage.jsx"
 Cohesion: 0.15
 Nodes (9): AdminSettingsRoute(), metadata, inputClass, ASPECT_RATIOS, cleanMultiKeyText(), PROVIDER_META, PROVIDER_ORDER, RANK_LABELS (+1 more)
 
-### Community 23 - "QRService"
-Cohesion: 0.44
-Nodes (5): bulkDownloadQrZip(), getBulkQrById(), getCustomCardDesign(), getQrCode(), QRService
+### Community 23 - "StandPatterns.jsx"
+Cohesion: 0.36
+Nodes (11): GoogleGLogo(), InstagramIcon(), MapPinIcon(), NfcWaveIcon(), PatternLogo(), PhoneCallIcon(), ScannableQr(), StandFooterDock() (+3 more)
 
-### Community 24 - "cardCompositor.js"
-Cohesion: 0.43
-Nodes (6): bakeStandArtworkHandler(), bakeStandArtwork(), detectCardRegions(), loadImageBuffer(), resolveLocalPath(), uploadsDir
+### Community 24 - "bake-stand-artwork/route.js"
+Cohesion: 0.21
+Nodes (6): dynamic, POST, dynamic, POST, bakeStandArtworkHandler(), markCopied()
 
 ### Community 25 - "Architecture"
 Cohesion: 0.22
@@ -216,29 +222,29 @@ Nodes (10): 1. Prerequisites, 2. Clone and install, 3. Environment variables, 4.
 Cohesion: 0.18
 Nodes (11): 0. Reading order, 10. Definition of a finished task, 1. What OutPresence is, 2. Origin of the codebase, 3. Repository layout, 4. Data model, 5. API surface (all live), 6. The legacy controller layer (important) (+3 more)
 
-### Community 31 - "scripts"
-Cohesion: 0.33
-Nodes (6): scripts, build, dev, lint, seed, start
+### Community 31 - "Mockup3DPreviewModal.jsx"
+Cohesion: 0.38
+Nodes (5): BACKDROPS, drawPerspectiveCard(), drawPlinth(), Mockup3DPreviewModal(), SCENES
 
 ### Community 32 - "CreateBusinessModal.jsx"
-Cohesion: 0.29
-Nodes (9): Spinner(), CATEGORY_OPTIONS, cityFromAddress(), CreateBusinessModal(), EMPTY_FORM, generatePassword(), SCRAPED_CATEGORIES, STEPS (+1 more)
+Cohesion: 0.27
+Nodes (10): CopyButton(), Spinner(), CATEGORY_OPTIONS, cityFromAddress(), CreateBusinessModal(), EMPTY_FORM, generatePassword(), SCRAPED_CATEGORIES (+2 more)
 
-### Community 33 - "lucide-react"
-Cohesion: 0.08
-Nodes (34): lucide-react, next, react, AdminLayout(), TITLES, ACTION_LABELS, DashboardAnalyticsPage(), DashboardBillingPage() (+26 more)
+### Community 33 - "useAuth"
+Cohesion: 0.12
+Nodes (12): ACTION_LABELS, DashboardAnalyticsPage(), DashboardBusinessesPage(), DashboardOverviewPage(), DashboardQrPage(), DashboardReviewsPage(), TONE_OPTIONS, useAuth() (+4 more)
 
-### Community 35 - "profiles/business/[businessId]/route.js"
-Cohesion: 0.33
-Nodes (5): dynamic, GET, PUT, getProfileByBusinessId(), updateProfile()
+### Community 35 - "Sidebar.jsx"
+Cohesion: 0.53
+Nodes (4): DashboardLayout(), getExpiryMeta(), NAV, Sidebar()
 
 ### Community 36 - "bug_report.md"
 Cohesion: 0.25
 Nodes (7): Anything you already ruled out, Build log, Environment, Expected, Request details, Steps to reproduce, What happened
 
-### Community 37 - "assign-by-code/route.js"
-Cohesion: 0.40
-Nodes (4): dynamic, POST, assignByCode(), QrCodeAsset
+### Community 37 - "bulk-delete/route.js"
+Cohesion: 0.50
+Nodes (3): dynamic, POST, bulkDeleteQr()
 
 ### Community 38 - "OutPresence"
 Cohesion: 0.25
@@ -280,35 +286,39 @@ Nodes (3): compilerOptions, baseUrl, paths
 Cohesion: 0.33
 Nodes (6): 7.1 Phase 1 - public surface (shipped), 7.2 Phase 2 - authenticated app, 7.3 Phase 3 - admin console, 7.4 Phase 4 - refactor the bridge away, 7.5 Phase 5 - hardening, 7. Roadmap
 
-### Community 49 - "subscription/[businessId]/route.js"
+### Community 49 - "scrape-google-profile/route.js"
 Cohesion: 0.50
-Nodes (3): dynamic, GET, getSubscription()
+Nodes (3): dynamic, POST, scrapeGoogleProfileHandler()
 
-### Community 55 - "profileController.js"
-Cohesion: 0.13
-Nodes (11): dynamic, POST, dynamic, GET, dynamic, POST, getPublicProfile(), pairAsset() (+3 more)
+### Community 54 - "reviews/business/[businessId]/route.js"
+Cohesion: 0.50
+Nodes (3): dynamic, GET, getBusinessReviewDrafts()
+
+### Community 55 - "opened-google/route.js"
+Cohesion: 0.50
+Nodes (3): dynamic, POST, markOpenedGoogle()
 
 ### Community 66 - "expressBridge.js"
-Cohesion: 0.09
-Nodes (22): dynamic, GET, dynamic, POST, dynamic, POST, dynamic, GET (+14 more)
+Cohesion: 0.07
+Nodes (29): dynamic, POST, dynamic, GET, dynamic, POST, dynamic, POST (+21 more)
 
 ## Knowledge Gaps
-- **11 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `next` connect `lucide-react` to `businessService.js`, `profileService.js`, `AdminUI.jsx`, `package.json`, `expressBridge.js`, `QrRegistryPage`, `StudioPage.jsx`, `app/page.js`, `next.config.mjs`, `AccountsPage.jsx`, `dependencies`, `register/page.js`?**
-  _High betweenness centrality (0.289) - this node is a cross-community bridge._
+- **Why does `next` connect `next` to `businessService.js`, `useAuth`, `profileService.js`, `Sidebar.jsx`, `AdminUI.jsx`, `expressBridge.js`, `QrRegistryPage`, `AuthProvider.jsx`, `lucide-react`, `OnboardingPage.jsx`, `app/page.js`, `AccountsPage.jsx`, `package.json`?**
+  _High betweenness centrality (0.287) - this node is a cross-community bridge._
 - **Are the 4 inferred relationships involving `expressRoute()` (e.g. with `7. The Express bridge (important, temporary)` and `8. Endpoint map`) actually correct?**
   _`expressRoute()` has 4 INFERRED edges - model-reasoned connections that need verification._
 - **Should `businessService.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.05244231345519928 - nodes in this community are weakly interconnected._
-- **Why does `lucide-react` connect `lucide-react` to `CreateBusinessModal.jsx`, `profileService.js`, `AdminUI.jsx`, `package.json`, `QrRegistryPage`, `StudioPage.jsx`, `StudioPage.jsx`, `PublicProfilePage.jsx`, `app/page.js`, `AccountsPage.jsx`, `dependencies`, `SettingsPage.jsx`?**
-  _High betweenness centrality (0.079) - this node is a cross-community bridge._
+  _Cohesion score 0.06788931788931789 - nodes in this community are weakly interconnected._
+- **Why does `lucide-react` connect `lucide-react` to `CreateBusinessModal.jsx`, `useAuth`, `profileService.js`, `AdminUI.jsx`, `Sidebar.jsx`, `QrRegistryPage`, `PublicProfilePage.jsx`, `OnboardingPage.jsx`, `app/page.js`, `next`, `AccountsPage.jsx`, `package.json`, `SettingsPage.jsx`, `Button.jsx`, `Mockup3DPreviewModal.jsx`?**
+  _High betweenness centrality (0.084) - this node is a cross-community bridge._
 - **Should `profileService.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.057971014492753624 - nodes in this community are weakly interconnected._
-- **Why does `react` connect `lucide-react` to `CreateBusinessModal.jsx`, `profileService.js`, `AdminUI.jsx`, `package.json`, `QrRegistryPage`, `StudioPage.jsx`, `StudioPage.jsx`, `PublicProfilePage.jsx`, `OnboardingPage`, `app/page.js`, `AccountsPage.jsx`, `dependencies`, `SettingsPage.jsx`?**
-  _High betweenness centrality (0.073) - this node is a cross-community bridge._
+  _Cohesion score 0.08490566037735849 - nodes in this community are weakly interconnected._
+- **Why does `react` connect `lucide-react` to `CreateBusinessModal.jsx`, `useAuth`, `profileService.js`, `Sidebar.jsx`, `AdminUI.jsx`, `QrRegistryPage`, `AuthProvider.jsx`, `StudioPage`, `PublicProfilePage.jsx`, `OnboardingPage.jsx`, `app/page.js`, `next`, `AccountsPage.jsx`, `package.json`, `SettingsPage.jsx`, `StandPatterns.jsx`, `Mockup3DPreviewModal.jsx`?**
+  _High betweenness centrality (0.076) - this node is a cross-community bridge._
 - **Should `AdminUI.jsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.12846068660022147 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.13124274099883856 - nodes in this community are weakly interconnected._

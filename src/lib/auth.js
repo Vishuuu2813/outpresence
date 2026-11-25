@@ -102,5 +102,6 @@ export function publicUser(user) {
     name: user.name,
     email: user.email,
     role: user.role,
+    expiresAt: user.expiresAt || null,
   };
 }

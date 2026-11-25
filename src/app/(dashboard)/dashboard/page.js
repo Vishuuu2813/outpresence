@@ -64,7 +64,7 @@ export default function DashboardOverviewPage() {
           <p className="mt-1 text-sm text-ink-500">
             {activeBusiness
               ? `Viewing 30-day metrics for ${activeBusiness.name}.`
-              : 'Add your first business to publish a profile and start collecting reviews.'}
+              : 'Your assigned business profile will appear here once provisioned.'}
           </p>
         </div>
         {activeBusiness?.slug && (
@@ -117,14 +117,10 @@ export default function DashboardOverviewPage() {
           <p className="mt-6 text-sm text-ink-500">Loading…</p>
         ) : activeBusinesses.length === 0 ? (
           <div className="mt-6 rounded-xl border border-dashed border-ink-200 px-4 py-10 text-center">
-            <p className="text-sm font-medium text-ink-800">No business yet</p>
+            <p className="text-sm font-medium text-ink-800">No business assigned yet</p>
             <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-ink-500">
-              A business holds the public profile, the QR code and the review assistant. Create one to
-              get a shareable link.
+              Businesses are provisioned by the OutPresence team. Contact support to activate your workspace.
             </p>
-            <Link href="/dashboard/businesses" className="mt-4 inline-block">
-              <Button size="sm">Create business</Button>
-            </Link>
           </div>
         ) : (
           <ul className="mt-4 divide-y divide-ink-100">
@@ -172,7 +168,7 @@ export default function DashboardOverviewPage() {
         <div className="op-card">
           <h3 className="text-sm font-semibold text-ink-900">QR & NFC Assets</h3>
           <p className="mt-1 text-xs leading-relaxed text-ink-500">
-            Download your print-ready QR artwork or change where printed stands redirect in real time.
+            Download your print-ready QR artwork and copy your permanent QR and NFC links.
           </p>
           <Link href="/dashboard/qr" className="mt-4 inline-block">
             <Button size="sm" variant="secondary">Open QR & NFC assets</Button>

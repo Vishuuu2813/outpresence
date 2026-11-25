@@ -8,7 +8,7 @@ export const BUSINESS_CATEGORIES = [
   { value: 'realestate', label: 'Real Estate, Builders & Property Dealers' },
   { value: 'clothing', label: 'Clothing, Ethnic Wear & Fashion Boutique' },
   { value: 'jewellery', label: 'Jewellery & Luxury Ornaments' },
-  { value: 'restaurant', label: 'Restaurant, CafÃ© & Fine Dining' },
+  { value: 'restaurant', label: 'Restaurant, Café & Fine Dining' },
   { value: 'bakery', label: 'Bakery, Sweets & Confectionery' },
   { value: 'salon', label: 'Salon, Spa & Beauty Wellness' },
   { value: 'clinic', label: 'Clinic, Dental & Specialized Care' },

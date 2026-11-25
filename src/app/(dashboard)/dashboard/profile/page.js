@@ -2,14 +2,70 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ExternalLink, RefreshCw, Save, Star } from 'lucide-react';
+import { Clock, ExternalLink, RefreshCw, Save, Star } from 'lucide-react';
 import { api } from '@/lib/client/api.js';
 import { useAuth } from '@/components/auth/AuthProvider.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { ImageUpload } from '@/components/ui/ImageUpload.jsx';
 
+function formatExpiryInfo(expiresAt) {
+  if (!expiresAt) {
+    return {
+      headline: 'Active - No expiry set',
+      subtext: 'Your workspace is active with no expiration limit.',
+      pill: 'Active',
+      tone: 'border-emerald-200 bg-emerald-50/70 text-emerald-900',
+      pillTone: 'bg-emerald-100 text-emerald-800',
+    };
+  }
+  const date = new Date(expiresAt);
+  if (Number.isNaN(date.getTime())) return null;
+  const daysLeft = Math.ceil((date.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  const formattedDate = date.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+
+  if (daysLeft < 0) {
+    const ago = Math.abs(daysLeft);
+    return {
+      headline: `Expired ${ago} ${ago === 1 ? 'day' : 'days'} ago`,
+      subtext: `Validity ended on ${formattedDate}. Contact OutPresence to renew.`,
+      pill: 'Expired',
+      tone: 'border-red-200 bg-red-50/80 text-red-900',
+      pillTone: 'bg-red-100 text-red-800',
+    };
+  }
+  if (daysLeft === 0) {
+    return {
+      headline: 'Expires today',
+      subtext: `Valid until ${formattedDate}. Contact OutPresence to extend access.`,
+      pill: 'Expiring Today',
+      tone: 'border-amber-200 bg-amber-50/80 text-amber-900',
+      pillTone: 'bg-amber-100 text-amber-800',
+    };
+  }
+  if (daysLeft <= 7) {
+    return {
+      headline: `Expires in ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`,
+      subtext: `Valid until ${formattedDate}. Contact OutPresence to renew soon.`,
+      pill: 'Expiring Soon',
+      tone: 'border-amber-200 bg-amber-50/80 text-amber-900',
+      pillTone: 'bg-amber-100 text-amber-800',
+    };
+  }
+  return {
+    headline: `Expires in ${daysLeft} days`,
+    subtext: `Valid until ${formattedDate}`,
+    pill: 'Active',
+    tone: 'border-emerald-200 bg-emerald-50/70 text-emerald-900',
+    pillTone: 'bg-emerald-100 text-emerald-800',
+  };
+}
+
 export default function DashboardProfilePage() {
-  const { activeBusiness, refresh } = useAuth();
+  const { user, activeBusiness, refresh } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [syncingPlaces, setSyncingPlaces] = useState(false);
@@ -17,6 +73,7 @@ export default function DashboardProfilePage() {
   const [error, setError] = useState('');
   const [placeId, setPlaceId] = useState('');
   const [googlePlaces, setGooglePlaces] = useState(null);
+  const [expiresAt, setExpiresAt] = useState(null);
 
   const [bizForm, setBizForm] = useState({
     name: '',
@@ -72,6 +129,7 @@ export default function DashboardProfilePage() {
         });
         setPlaceId(biz.googlePlaces?.placeId || '');
         setGooglePlaces(biz.googlePlaces || null);
+        setExpiresAt(biz.expiresAt || activeBusiness?.expiresAt || user?.expiresAt || null);
       })
       .catch((err) => {
         if (!cancelled) setError(err.message || 'Could not load profile details.');
@@ -150,8 +208,10 @@ export default function DashboardProfilePage() {
   }
 
   if (!activeBusiness) {
-    return <p className="text-sm text-ink-500">Select or create a business first.</p>;
+    return <p className="text-sm text-ink-500">Select a business first.</p>;
   }
+
+  const expiryInfo = formatExpiryInfo(expiresAt || activeBusiness?.expiresAt || user?.expiresAt);
 
   return (
     <div className="space-y-6">
@@ -166,6 +226,21 @@ export default function DashboardProfilePage() {
           </Button>
         </Link>
       </header>
+
+      {expiryInfo && (
+        <div className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 ${expiryInfo.tone}`}>
+          <div className="flex items-center gap-3">
+            <Clock className="h-5 w-5 shrink-0" />
+            <div>
+              <p className="text-sm font-bold">{expiryInfo.headline}</p>
+              <p className="text-xs opacity-80">{expiryInfo.subtext}</p>
+            </div>
+          </div>
+          <span className={`rounded-full px-3 py-1 text-xs font-bold ${expiryInfo.pillTone}`}>
+            {expiryInfo.pill}
+          </span>
+        </div>
+      )}
 
       {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700">{error}</p>}
       {notice && <p className="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700">{notice}</p>}

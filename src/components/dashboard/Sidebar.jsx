@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   BarChart3,
-  CreditCard,
+  Clock,
   ExternalLink,
   LayoutDashboard,
   LogOut,
@@ -24,12 +24,23 @@ const NAV = [
   { href: '/dashboard/qr', label: 'QR & NFC assets', icon: QrCode },
   { href: '/dashboard/reviews', label: 'Review drafts', icon: MessageSquare },
   { href: '/dashboard/analytics', label: 'Analytics', icon: BarChart3 },
-  { href: '/dashboard/billing', label: 'Billing', icon: CreditCard },
 ];
+
+function getExpiryMeta(expiresAt) {
+  if (!expiresAt) return null;
+  const date = new Date(expiresAt);
+  if (Number.isNaN(date.getTime())) return null;
+  const daysLeft = Math.ceil((date.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  if (daysLeft < 0) return { label: `Expired ${Math.abs(daysLeft)}d ago`, tone: 'bg-red-50 text-red-700 border-red-200' };
+  if (daysLeft === 0) return { label: 'Expires today', tone: 'bg-amber-50 text-amber-800 border-amber-200' };
+  if (daysLeft <= 7) return { label: `Expires in ${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}`, tone: 'bg-amber-50 text-amber-800 border-amber-200' };
+  return { label: `Expires in ${daysLeft} days`, tone: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
+}
 
 export function Sidebar() {
   const pathname = usePathname();
   const { user, businesses, activeBusiness, setActiveBusiness, isSuperAdmin, logout } = useAuth();
+  const expiryMeta = getExpiryMeta(activeBusiness?.expiresAt || user?.expiresAt);
 
   return (
     <aside className="flex w-full shrink-0 flex-col border-ink-100 bg-white md:h-screen md:w-64 md:border-r">
@@ -101,6 +112,12 @@ export function Sidebar() {
         <div className="px-3 py-2">
           <p className="truncate text-sm font-medium text-ink-900">{user?.name || 'Account'}</p>
           <p className="truncate text-xs text-ink-500">{user?.email}</p>
+          {expiryMeta && (
+            <span className={`mt-2 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${expiryMeta.tone}`}>
+              <Clock className="h-3 w-3" />
+              {expiryMeta.label}
+            </span>
+          )}
         </div>
         <button
           type="button"
