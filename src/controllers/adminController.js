@@ -9,7 +9,7 @@ import { AuditLog } from '@/models/AuditLog.js';
 import { Subscription } from '@/models/Subscription.js';
 import { SystemSetting } from '@/models/SystemSetting.js';
 import { Profile } from '@/models/Profile.js';
-import { ENV } from '@/lib/env.js';
+import { ENV, resolvePublicOrigin } from '@/lib/env.js';
 import { bakeStandArtwork } from '@/lib/utils/cardCompositor.js';
 import { scrapeGoogleProfile } from '@/lib/utils/googleProfileScraper.js';
 import { getAiConfig, maskKey, parseKeys, sanitizeApiKey, invalidateAiConfigCache } from '@/services/aiProviderService.js';
@@ -943,7 +943,7 @@ export async function generateStandImage(req, res, next) {
       const uploadsDir = path.resolve(process.cwd(), 'uploads');
       const filename = `stand_${business._id}_${Date.now()}.png`;
       const outputPath = path.join(uploadsDir, filename);
-      const qrDestinationUrl = `${ENV.APP_URL || ENV.CLIENT_URL || 'http://localhost:5173'}/p/${business.slug}`;
+      const qrDestinationUrl = `${resolvePublicOrigin(req)}/p/${business.slug}`;
 
       const profile = await Profile.findOne(profileFilter).lean();
       const resolvedLogo = business.logoUrl || profile?.branding?.logoUrl || '';
@@ -1050,7 +1050,7 @@ export async function bakeStandArtworkHandler(req, res, next) {
     const uploadsDir = path.resolve(process.cwd(), 'uploads');
     const filename = `stand_${business._id}_${Date.now()}.png`;
     const outputPath = path.join(uploadsDir, filename);
-    const qrDestinationUrl = `${ENV.CLIENT_URL || 'http://localhost:5173'}/p/${business.slug}`;
+    const qrDestinationUrl = `${resolvePublicOrigin(req)}/p/${business.slug}`;
 
     const baked = await bakeStandArtwork({
       backgroundPath: backgroundUrl,

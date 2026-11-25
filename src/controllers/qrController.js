@@ -1,4 +1,4 @@
-﻿import mongoose from 'mongoose';
+import mongoose from 'mongoose';
 import { Business } from '@/models/Business.js';
 import { Profile } from '@/models/Profile.js';
 import { QRService } from '@/services/qrService.js';
@@ -35,11 +35,13 @@ export async function getQrCode(req, res, next) {
     const targetSlug = business.qrPermanentId || business.slug;
 
     const { url, svgString } = await QRService.generateSvg(targetSlug, {
+      req,
       darkColor,
       lightColor,
     });
 
     const { dataUrl } = await QRService.generatePngDataUrl(targetSlug, {
+      req,
       darkColor,
       lightColor,
       scale: 10,
@@ -54,7 +56,7 @@ export async function getQrCode(req, res, next) {
         qrRedirectMode: business.qrRedirectMode || 'smart_review',
         customRedirectUrl: business.customRedirectUrl || '',
         targetUrl: url,
-        nfcUrl: QRService.getProfileUrl(targetSlug, 'nfc'),
+        nfcUrl: QRService.getProfileUrl(targetSlug, 'nfc', req),
         svg: svgString,
         pngDataUrl: dataUrl,
       },
@@ -90,6 +92,7 @@ export async function getPrintLayout(req, res, next) {
 
     const profile = await Profile.findOne({ businessId }).lean();
     const { dataUrl } = await QRService.generatePngDataUrl(business.slug, {
+      req,
       darkColor: profile?.branding?.accentColor || '#000000',
       scale: 12,
     });
@@ -119,6 +122,7 @@ export async function getCustomCardDesign(req, res, next) {
 
     const profile = await Profile.findOne({ businessId }).lean();
     const { dataUrl, url } = await QRService.generatePngDataUrl(business.slug, {
+      req,
       darkColor: profile?.branding?.accentColor || '#000000',
       scale: 12,
     });
@@ -135,7 +139,7 @@ export async function getCustomCardDesign(req, res, next) {
     };
 
     // Replace placeholders with real business variables
-    const nfcUrl = QRService.getProfileUrl(business.slug, 'nfc');
+    const nfcUrl = QRService.getProfileUrl(business.slug, 'nfc', req);
     let compiledHtml = cardDesign.htmlTemplate || '';
     let compiledCss = cardDesign.cssStyles || '';
 

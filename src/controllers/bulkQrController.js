@@ -1,11 +1,11 @@
-﻿import crypto from 'crypto';
+import crypto from 'crypto';
 import mongoose from 'mongoose';
 import JSZip from 'jszip';
 import { QrCodeAsset } from '@/models/QrCodeAsset.js';
 import { Business } from '@/models/Business.js';
 import { AuditLog } from '@/models/AuditLog.js';
 import { QRService } from '@/services/qrService.js';
-import { ENV } from '@/lib/env.js';
+import { resolvePublicOrigin } from '@/lib/env.js';
 
 /**
  * Generate a cryptographically secure random alphanumeric code
@@ -210,8 +210,7 @@ export async function getBulkQrs(req, res, next) {
     ]);
 
     // Attach target URLs and NFC URLs to each item
-    const domain = ENV.PUBLIC_PROFILE_DOMAIN || ENV.CLIENT_URL || 'https://fuserank.fuseonestudios.com';
-    const baseUrl = domain.replace(/\/$/, '');
+    const baseUrl = resolvePublicOrigin(req);
 
     const enrichedItems = items.map((item) => ({
       ...item,
@@ -262,8 +261,8 @@ export async function getBulkQrById(req, res, next) {
       });
     }
 
-    const { url, svgString } = await QRService.generateSvg(asset.code, { withGoogleLogo: true });
-    const { dataUrl } = await QRService.generatePngDataUrl(asset.code, { scale: 12, withGoogleLogo: true });
+    const { url, svgString } = await QRService.generateSvg(asset.code, { req, withGoogleLogo: true });
+    const { dataUrl } = await QRService.generatePngDataUrl(asset.code, { req, scale: 12, withGoogleLogo: true });
 
     res.json({
       success: true,
@@ -271,7 +270,7 @@ export async function getBulkQrById(req, res, next) {
         ...asset,
         groupName: asset.groupName || asset.batchName || 'General Group',
         targetUrl: url,
-        nfcUrl: QRService.getProfileUrl(asset.code, 'nfc'),
+        nfcUrl: QRService.getProfileUrl(asset.code, 'nfc', req),
         svg: svgString,
         pngDataUrl: dataUrl,
       },
@@ -718,8 +717,7 @@ export async function bulkDownloadQrZip(req, res, next) {
       ['QR_Code_ID', 'Target_URL', 'NFC_URL', 'Status', 'Business_Name', 'Group_Name', 'Hardware_Type', 'Scan_Count', 'File_Name'],
     ];
 
-    const domain = ENV.PUBLIC_PROFILE_DOMAIN || ENV.CLIENT_URL || 'https://fuserank.fuseonestudios.com';
-    const baseUrl = domain.replace(/\/$/, '');
+    const baseUrl = resolvePublicOrigin(req);
 
     for (const item of items) {
       const code = item.code;
@@ -733,8 +731,9 @@ export async function bulkDownloadQrZip(req, res, next) {
       const fileBase = `QR_${code}_${bizName}`;
 
       if (format === 'png' || format === 'both') {
-        // High-resolution 1024x1024 PNG with center Google 'G' icon badge
+        // High-resolution 1024x1024 PNG with centered OutPresence brand badge
         const pngBuffer = await QRService.generatePngBuffer(code, {
+          origin: baseUrl,
           width: 1024,
           withGoogleLogo: true,
         });
@@ -743,6 +742,7 @@ export async function bulkDownloadQrZip(req, res, next) {
 
       if (format === 'svg' || format === 'both') {
         const { svgString } = await QRService.generateSvg(code, {
+          origin: baseUrl,
           width: 600,
           withGoogleLogo: true,
         });

@@ -1,7 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { handler, success, badRequest } from '@/lib/http.js';
-import { ENV } from '@/lib/env.js';
+import { resolvePublicOrigin } from '@/lib/env.js';
 
 const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
 
@@ -26,11 +26,7 @@ export const POST = handler(async (request) => {
   await fs.mkdir(UPLOADS_DIR, { recursive: true });
   await fs.writeFile(path.join(UPLOADS_DIR, filename), buffer);
 
-  const host = request.headers.get('host') || 'localhost:3000';
-  const isLocal = host.includes('localhost') || host.includes('127.0.0.1');
-  const configured = ENV.APP_URL?.replace(/\/+$/, '');
-  const base =
-    configured && !isLocal ? configured : `${new URL(request.url).protocol}//${host}`;
+  const base = resolvePublicOrigin(request);
 
   const relativePath = `/uploads/${filename}`;
   const fullUrl = `${base}${relativePath}`;

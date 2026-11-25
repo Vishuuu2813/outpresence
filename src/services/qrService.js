@@ -1,8 +1,8 @@
-﻿import fs from 'fs/promises';
+import fs from 'fs/promises';
 import path from 'path';
 import QRCode from 'qrcode';
 import sharp from 'sharp';
-import { ENV } from '@/lib/env.js';
+import { resolvePublicOrigin } from '@/lib/env.js';
 
 const LOGO_PATH = path.resolve(process.cwd(), 'public', 'logo-transparent.png');
 const FALLBACK_ICON_PATH = path.resolve(process.cwd(), 'public', 'icons', 'icon-192x192.png');
@@ -46,9 +46,11 @@ export class QRService {
   /**
    * Generates the dynamic public profile URL for QR or NFC assets.
    */
-  static getProfileUrl(slug, source = 'qr') {
-    const domain = ENV.PUBLIC_PROFILE_DOMAIN || ENV.CLIENT_URL || 'https://fuserank.fuseonestudios.com';
-    const baseUrl = domain.replace(/\/$/, '');
+  static getProfileUrl(slug, source = 'qr', reqOrOrigin = null) {
+    const baseUrl =
+      typeof reqOrOrigin === 'string' && reqOrOrigin.trim()
+        ? reqOrOrigin.trim().replace(/\/+$/, '')
+        : resolvePublicOrigin(reqOrOrigin);
     return `${baseUrl}/p/${slug}?src=${source}`;
   }
 
@@ -91,7 +93,7 @@ export class QRService {
    * Generates a high-res PNG Buffer with a centered OutPresence logo badge.
    */
   static async generatePngBuffer(slug, options = {}) {
-    const url = this.getProfileUrl(slug, options.source || 'qr');
+    const url = this.getProfileUrl(slug, options.source || 'qr', options.req || options.origin || null);
     const width = options.width || (options.scale ? options.scale * 40 : 800);
 
     // Error correction level 'H' (~30% recovery) ensures 100% scan reliability with center badge
@@ -122,7 +124,7 @@ export class QRService {
    * Generates an SVG string representation with a centered OutPresence logo badge.
    */
   static async generateSvg(slug, options = {}) {
-    const url = this.getProfileUrl(slug, options.source || 'qr');
+    const url = this.getProfileUrl(slug, options.source || 'qr', options.req || options.origin || null);
     let svgString = await QRCode.toString(url, {
       type: 'svg',
       errorCorrectionLevel: 'H',
@@ -174,7 +176,7 @@ export class QRService {
    * Generates a PNG Data URL with a centered OutPresence logo badge for immediate preview.
    */
   static async generatePngDataUrl(slug, options = {}) {
-    const url = this.getProfileUrl(slug, options.source || 'qr');
+    const url = this.getProfileUrl(slug, options.source || 'qr', options.req || options.origin || null);
     const buffer = await this.generatePngBuffer(slug, options);
     return {
       url,

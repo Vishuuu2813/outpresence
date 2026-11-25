@@ -1,19 +1,14 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { handler, success, badRequest, ApiError } from '@/lib/http.js';
-import { ENV } from '@/lib/env.js';
+import { resolvePublicOrigin } from '@/lib/env.js';
 
 const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'];
 const MAX_BYTES = 10 * 1024 * 1024;
 
 function publicUrl(request, filename) {
-  const configured = ENV.APP_URL?.replace(/\/+$/, '');
-  const host = request.headers.get('host') || 'localhost:3000';
-  const isLocal = host.includes('localhost') || host.includes('127.0.0.1');
-  const base = configured && !isLocal ? configured : `${new URL(request.url).protocol}//${host}`;
-
-  return `${base}/uploads/${filename}`;
+  return `${resolvePublicOrigin(request)}/uploads/${filename}`;
 }
 
 export const POST = handler(async (request) => {

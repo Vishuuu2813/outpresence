@@ -1,9 +1,9 @@
-﻿import mongoose from 'mongoose';
+import mongoose from 'mongoose';
 import { Business } from '@/models/Business.js';
 import { Profile } from '@/models/Profile.js';
 import { AnalyticsService } from '@/services/analyticsService.js';
 import { AuditLog } from '@/models/AuditLog.js';
-import { ENV } from '@/lib/env.js';
+import { resolvePublicOrigin } from '@/lib/env.js';
 
 export async function getPublicProfile(req, res, next) {
   try {
@@ -239,9 +239,10 @@ export async function renderSocialPreviewOrRedirect(req, res, next) {
     }
 
     const queryPart = req.url.includes('?') ? '?' + req.url.split('?')[1] : '';
+    const baseUrl = resolvePublicOrigin(req);
 
     if (!business) {
-      return res.redirect(302, `${ENV.CLIENT_URL}/p/${slug}${queryPart}`);
+      return res.redirect(302, `${baseUrl}/p/${slug}${queryPart}`);
     }
 
     const userAgent = req.headers['user-agent'] || '';
@@ -289,21 +290,21 @@ export async function renderSocialPreviewOrRedirect(req, res, next) {
 
       // 5. Smart Review Funnel: Open the latest assigned business slug on the client
       const targetSlug = business.slug || slug;
-      return res.redirect(302, `${ENV.CLIENT_URL}/p/${targetSlug}${queryPart}`);
+      return res.redirect(302, `${baseUrl}/p/${targetSlug}${queryPart}`);
     }
 
     // Crawlers & Social Bots: Render OpenGraph & Twitter Cards
     const profile = await Profile.findOne({ businessId: business._id, isPublished: true }).lean();
-    const destinationUrl = `${ENV.CLIENT_URL}/p/${business.slug || slug}${queryPart}`;
+    const destinationUrl = `${baseUrl}/p/${business.slug || slug}${queryPart}`;
 
-    const rawTitle = profile?.seo?.metaTitle || `${business.name} â€” Reviews & Location | FuseRank by FuseOneStudios`;
+    const rawTitle = profile?.seo?.metaTitle || `${business.name} — Reviews & Location | OutPresence`;
     const locationStr = business.address?.city ? ` in ${business.address.city}` : '';
     const rawDescription = profile?.seo?.metaDescription ||
       business.description?.substring(0, 160) ||
       business.tagline ||
       `Visit ${business.name}${locationStr}. Read verified customer reviews and share your feedback.`;
 
-    const rawImage = profile?.seo?.ogImageUrl || profile?.branding?.coverImageUrl || business.logoUrl || `${ENV.APP_URL}/uploads/fuserank-logo.png`;
+    const rawImage = profile?.seo?.ogImageUrl || profile?.branding?.coverImageUrl || business.logoUrl || `${baseUrl}/icons/og-logo.png`;
     const escapedTitle = rawTitle.replace(/"/g, '&quot;');
     const escapedDesc = rawDescription.replace(/"/g, '&quot;');
     const safeBizName = business.name.replace(/"/g, '\\"');
@@ -334,7 +335,7 @@ export async function renderSocialPreviewOrRedirect(req, res, next) {
 </html>`;
     return res.status(200).type('text/html').send(html);
   } catch (error) {
-    return res.redirect(302, `${ENV.CLIENT_URL}/p/${req.params.slug}`);
+    return res.redirect(302, `${resolvePublicOrigin(req)}/p/${req.params.slug}`);
   }
 }
 
