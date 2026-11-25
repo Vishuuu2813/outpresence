@@ -267,17 +267,15 @@ export function ReviewAssistantModal({
     }
   };
 
-  const postToGoogle = async () => {
+  const postToGoogle = async (preferDirectWeb = false) => {
+    const useDirectWeb = preferDirectWeb === true;
     const text = reviewText.trim();
     let clipPromise = Promise.resolve(false);
     if (text) {
-      const { syncCopied, asyncPromise } = copyTextSynchronouslyAndAsync(text);
+      const { asyncPromise } = copyTextSynchronouslyAndAsync(text);
       clipPromise = asyncPromise;
       setCopied(true);
       setOpenedGoogle(true);
-      if (!syncCopied) {
-        // Best-effort clipboard write; asyncPromise also runs in parallel.
-      }
     }
 
     if (draft?.draftId) {
@@ -292,10 +290,11 @@ export function ReviewAssistantModal({
     }
 
     if (isIOS) {
-      // Wait briefly so iOS Safari completes clipboard write before switching to Google Maps app,
-      // avoiding Safari's mobile Google Sign-In wall on search.google.com review URLs.
+      // Wait briefly so iOS Safari completes clipboard write before navigating.
       await Promise.race([clipPromise, new Promise((resolve) => setTimeout(resolve, 140))]);
-      window.location.assign(googleTargets.iosMapsUniversalUrl);
+      window.location.assign(
+        useDirectWeb ? googleTargets.webReviewUrl : googleTargets.iosMapsUniversalUrl
+      );
       return;
     }
 
@@ -500,7 +499,7 @@ export function ReviewAssistantModal({
                   </button>
                   <button
                     type="button"
-                    onClick={postToGoogle}
+                    onClick={() => postToGoogle(false)}
                     disabled={!reviewText.trim()}
                     className="op-btn touch-manipulation bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-60"
                   >
@@ -511,9 +510,19 @@ export function ReviewAssistantModal({
                 </div>
 
                 {isIOS && (
-                  <p className="text-center text-[11px] text-ink-500">
-                    iPhone tip: opens the Google Maps app directly so you stay signed in — tap Reviews, choose 5★ & paste.
-                  </p>
+                  <div className="space-y-1.5 rounded-xl border border-ink-100 bg-ink-50/70 px-3 py-2 text-center">
+                    <p className="text-[11px] text-ink-600">
+                      Google Maps avoids Safari login: tap <strong>Reviews</strong> → <strong>5★</strong> → <strong>Paste</strong>.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => postToGoogle(true)}
+                      disabled={!reviewText.trim()}
+                      className="touch-manipulation text-[11px] font-semibold text-brand-700 underline underline-offset-2 disabled:opacity-60"
+                    >
+                      Already signed in on Safari? Open direct 5★ review box →
+                    </button>
+                  </div>
                 )}
 
                 <button
